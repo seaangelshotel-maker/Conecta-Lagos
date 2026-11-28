@@ -12,7 +12,7 @@ import { ParticipationHub } from '../components/ParticipationHub';
 import { CouponModal } from '../components/CouponModal';
 import { WalletCard } from '../components/WalletCard';
 import { PointsCard } from '../components/PointsCard';
-import { couponPoints, couponBreakdown } from '../services/pointsRules';
+import { couponPoints, couponBreakdown, levelFor } from '../services/pointsRules';
 import { useWallet } from '../services/walletService';
 import { RedemptionView, walletStatus, WALLET_STATUS_LABEL, formatBRL } from '../services/walletRules';
 import { ImageUpload } from '../components/ImageUpload';
@@ -143,6 +143,7 @@ interface UserDashboardProps {
 export const UserDashboard: React.FC<UserDashboardProps> = ({ currentUser, onLogout, onNavigate }) => {
   const { notify } = useNotification();
   const [activeTab, setActiveTab] = useState<'overview' | 'favorites' | 'coupons'>('overview');
+  const [showPoints, setShowPoints] = useState(false);
   const [favCoupons, setFavCoupons] = useState<Coupon[]>([]);
   const [favBusinesses, setFavBusinesses] = useState<BusinessProfile[]>([]);
   const [businessesWithCoupons, setBusinessesWithCoupons] = useState<Set<string>>(new Set());
@@ -223,6 +224,19 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({ currentUser, onLog
       }
   };
 
+  if (showPoints) {
+    return (
+      <div className="pb-24 pt-8 md:pt-20 bg-slate-50 min-h-screen px-4 max-w-3xl mx-auto">
+        <SEO title="Minhas vantagens" noindex />
+        <button onClick={() => setShowPoints(false)} className="mb-4 inline-flex items-center gap-1 text-sm font-black text-ocean-600" data-testid="points-back">
+          <ChevronRight size={16} className="rotate-180" /> Voltar ao perfil
+        </button>
+        <h1 className="text-2xl md:text-3xl font-black text-ocean-950 mb-4">Minhas vantagens</h1>
+        <PointsCard points={couponPoints(history)} breakdown={couponBreakdown(history)} loading={walletLoading} />
+      </div>
+    );
+  }
+
   return (
     <div className="pb-24 pt-8 md:pt-20 bg-slate-50 min-h-screen px-4 max-w-5xl mx-auto">
       <SEO title="Minha conta" noindex />
@@ -295,7 +309,18 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({ currentUser, onLog
       <div className="mb-8"><WalletCard summary={wallet} loading={walletLoading} variant="full" /></div>
 
       {/* Nível e pontos: derivados dos cupons confirmados */}
-      <div className="mb-8"><PointsCard points={couponPoints(history)} breakdown={couponBreakdown(history)} loading={walletLoading} /></div>
+      <button
+        onClick={() => { setShowPoints(true); window.scrollTo({ top: 0 }); }}
+        className="mb-8 w-full bg-white rounded-3xl border border-slate-100 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition-all hover:border-orange-200"
+        data-testid="points-menu"
+      >
+        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 text-white flex items-center justify-center shrink-0"><Trophy size={20} /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-black text-ocean-950 text-sm truncate">Minhas vantagens</span>
+          <span className="block text-[11px] text-slate-500 truncate">{levelFor(couponPoints(history)).name} · {couponPoints(history)} pontos</span>
+        </span>
+        <ChevronRight size={18} className="text-slate-300" />
+      </button>
 
       {/* Centro da conta: uma identidade, várias formas de participar */}
       <ParticipationHub currentUser={currentUser} onNavigate={onNavigate} />
