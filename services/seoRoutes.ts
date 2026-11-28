@@ -66,10 +66,14 @@ export const CITY_LANDINGS: CityLanding[] = [
 export const cityLandingBySlug = (slug: string) => CITY_LANDINGS.find(c => c.slug === slug);
 export const cityLandingByCityId = (cityId: string) => CITY_LANDINGS.find(c => c.cityId === cityId || c.aliases.includes(cityId));
 
+/** Assuntos das páginas de perguntas (/perguntas/<slug>). Conteúdo em data/faq.ts; um teste garante que as listas batem. */
+export const FAQ_PATH_SLUGS = ['lagos-go', 'arraial-do-cabo', 'cabo-frio', 'buzios', 'regiao-dos-lagos', 'passeios-e-roteiros'];
+
 /** Páginas fixas que existem no app e podem ser indexadas. */
 export const PUBLIC_STATIC_PATHS = [
   '/', '/descubra', '/blog', '/guide', '/collections', '/ajuda', '/eventos', '/cinema', '/passeios', '/map', '/pricing-plans',
-  '/privacidade', '/termos', '/excluir-conta',
+  '/privacidade', '/termos', '/excluir-conta', '/perguntas',
+  ...FAQ_PATH_SLUGS.map(s => `/perguntas/${s}`),
   ...CITY_LANDINGS.map(c => `/${c.slug}`),
 ];
 

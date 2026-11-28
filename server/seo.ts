@@ -9,6 +9,7 @@
  */
 import type { Req, Res } from './http.js';
 import { businessPublicRating } from '../services/reviewRules.js';
+import { FAQ_TOPICS, faqTopicBySlug, faqJsonLd } from '../data/faq.js';
 import { OFFICIAL_SITE_URL, CITY_LANDINGS, cityLandingBySlug, isKnownPath, PRIVATE_PATH_RE } from '../services/seoRoutes.js';
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'conectario-dd04b';
@@ -113,6 +114,8 @@ const STATIC_PAGES: { path: string; priority: string; freq: string }[] = [
   { path: '/eventos', priority: '0.8', freq: 'daily' },
   { path: '/passeios', priority: '0.8', freq: 'daily' },
   { path: '/guide', priority: '0.8', freq: 'weekly' },
+  { path: '/perguntas', priority: '0.8', freq: 'weekly' },
+  ...FAQ_TOPICS.map(t => ({ path: `/perguntas/${t.slug}`, priority: '0.8', freq: 'weekly' })),
   { path: '/map', priority: '0.6', freq: 'weekly' },
   { path: '/collections', priority: '0.6', freq: 'weekly' },
   { path: '/ajuda', priority: '0.6', freq: 'daily' },
@@ -307,6 +310,22 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
     return { ...def, title: `${c.title} | ${BRAND}`, description: clip(c.description || `Coleção ${c.title} no ${BRAND}.`, 160), image: c.coverImage, body: `<h1>${esc(c.title)}</h1><p>${esc(c.description || '')}</p>` };
   }
 
+  if (clean === '/perguntas') {
+    const t = 'Perguntas e respostas sobre a Região dos Lagos';
+    const d = 'Dúvidas sobre Arraial do Cabo, Cabo Frio, Búzios e a Região dos Lagos: o que fazer, melhor época, como chegar, passeios e cupons.';
+    return { ...def, title: `${t} | ${BRAND}`, description: d, canonical,
+      jsonLd: [breadcrumbs(base, [['Início', '/'], ['Perguntas', '/perguntas']])],
+      body: `<h1>${esc(t)}</h1><p>${esc(d)}</p><ul>${FAQ_TOPICS.map(x => `<li><a href="/perguntas/${x.slug}">${esc(x.title)}</a></li>`).join('')}</ul>` };
+  }
+  const faqSlug = (clean.match(/^\/perguntas\/([^/]+)$/) || [])[1];
+  if (faqSlug) {
+    const topic = faqTopicBySlug(faqSlug);
+    if (!topic) return NOT_FOUND(def, 'Assunto não encontrado');
+    return { ...def, title: `${topic.title} | ${BRAND}`, description: topic.description, canonical,
+      jsonLd: [faqJsonLd(topic), breadcrumbs(base, [['Início', '/'], ['Perguntas', '/perguntas'], [topic.title, clean]])],
+      body: `<h1>${esc(topic.title)}</h1><p>${esc(topic.intro)}</p>${topic.items.map(i => `<h2>${esc(i.q)}</h2><p>${esc(i.a)}</p>`).join('')}` };
+  }
+
   const STATIC: Record<string, [string, string]> = {
     '/': [HOME_TITLE, DEFAULT_DESC],
     '/descubra': [`Lugares na Região dos Lagos | ${BRAND}`, 'Praias, restaurantes, passeios, hospedagens e serviços em Arraial do Cabo, Cabo Frio e Búzios, com filtros e comodidades.'],
@@ -334,7 +353,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
         url: 'https://play.google.com/store/apps/details?id=org.lagosgo.app', offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
         description: 'App do Lagos GO: guia da Região dos Lagos com passeios, restaurantes, hospedagens, eventos e cupons.' },
     ] : [];
-    const home = clean === '/' ? `<p>O Lagos GO é o guia e o aplicativo da Região dos Lagos (RJ). Reúne lugares conferidos, passeios, restaurantes, hospedagens, eventos e cupons de desconto em Arraial do Cabo, Cabo Frio e Búzios, sem comissão para as empresas.</p><h2>Para que serve</h2><ul><li>Descobrir onde ir e o que fazer, com informação conferida.</li><li>Ver a agenda de eventos e a programação do cinema do Shopping Park Lagos.</li><li>Usar cupons de desconto em restaurantes e hospedagens parceiras.</li><li>Reservar passeios com a Guida Trips.</li></ul>` : '';
+    const home = clean === '/' ? `<p>O Lagos GO é o guia e o aplicativo da Região dos Lagos (RJ). Reúne lugares conferidos, passeios, restaurantes, hospedagens, eventos e cupons de desconto em Arraial do Cabo, Cabo Frio e Búzios, sem comissão para as empresas.</p><h2>Para que serve</h2><ul><li>Descobrir onde ir e o que fazer, com informação conferida.</li><li>Ver a agenda de eventos e a programação do cinema do Shopping Park Lagos.</li><li>Usar cupons de desconto em restaurantes e hospedagens parceiras.</li><li>Reservar passeios com a Guida Trips.</li></ul><p><a href="/perguntas">Perguntas e respostas sobre a Região dos Lagos</a></p>` : '';
     return { ...def, title, description, jsonLd, body: `<h1>${esc(title)}</h1><p>${esc(description)}</p>${home}` };
   }
   const cityPage = cityLandingBySlug(clean.slice(1));
