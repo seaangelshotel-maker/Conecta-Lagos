@@ -166,21 +166,21 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} categories={categories}
         value={filters} onChange={setFilters} onApply={() => { setFiltersOpen(false); onNavigate('discover', { q, ...filters }); }} />
 
-      <div className="max-w-5xl mx-auto space-y-10">
+      <div className="max-w-5xl mx-auto space-y-6">
         {currentUser && (
           <div className="px-4 pt-4 -mb-5" data-testid="home-wallet">
             <WalletCard summary={wallet.summary} loading={wallet.loading} variant="compact" onOpen={() => onNavigate('user-dashboard')} />
           </div>
         )}
-        <section aria-label="Categorias" className="pt-5">
+        <section aria-label="Categorias" className="pt-3">
           <HScroller label="Categorias">
             {categories.map(c => {
               const on = cat === c.id;
               return (
                 <button key={c.id} onClick={() => setCat(cur => (cur === c.id ? '' : c.id))} aria-pressed={on} data-testid={`cat-${c.id}`}
-                  className={`flex flex-col items-center justify-start pt-3 gap-1.5 w-[88px] h-[96px] shrink-0 rounded-2xl border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
-                  <CategoryIcon name={c.icon} size={22} />
-                  <span className="text-[11px] font-bold leading-tight px-1 min-h-[26px] flex items-center">{c.label}</span>
+                  className={`flex flex-col items-center justify-start pt-2.5 gap-1 w-[76px] h-[80px] shrink-0 rounded-2xl border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
+                  <CategoryIcon name={c.icon} size={20} />
+                  <span className="text-[11px] font-bold leading-tight px-1 min-h-[24px] flex items-center">{c.label}</span>
                   <span className={`text-[10px] font-bold ${on ? 'text-white/80' : 'text-slate-400'}`}>{counts[c.id] ?? 0}</span>
                 </button>
               );
