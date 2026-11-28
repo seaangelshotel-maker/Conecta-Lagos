@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Backpack, MapPinned, Crown, Check, Clock } from 'lucide-react';
+import { Compass, Backpack, MapPinned, Crown, Ticket, Ship, UserPlus, Star, BadgeCheck, Lock, Sparkles } from 'lucide-react';
 import { EARN_RULES, LEVELS, MONTHLY_CAP, POINTS_PER_COUPON, levelProgress, type Level, type MonthLine } from '../services/pointsRules';
 
 interface Props {
@@ -13,6 +13,14 @@ const ICON: Record<Level['id'], React.ReactNode> = {
   viajante: <Backpack size={26} />,
   local: <MapPinned size={26} />,
   embaixador: <Crown size={26} />,
+};
+
+const RULE_ICON: Record<string, React.ReactNode> = {
+  coupon: <Ticket size={20} />,
+  tour: <Ship size={20} />,
+  share: <UserPlus size={20} />,
+  review: <Star size={20} />,
+  profile: <BadgeCheck size={20} />,
 };
 
 const TONE: Record<Level['id'], string> = {
@@ -75,7 +83,7 @@ export const PointsCard: React.FC<Props> = ({ points, loading, breakdown = [] })
       <h4 className="mt-8 mb-3 text-sm font-black text-slate-900">Como seus pontos foram calculados</h4>
       <div className="rounded-2xl border border-slate-100 divide-y divide-slate-100" data-testid="points-calc">
         {breakdown.length === 0 ? (
-          <p className="p-3 text-xs text-slate-500">Ainda sem cupons confirmados. Cada cupom confirmado vale {POINTS_PER_COUPON} pontos.</p>
+          <p className="p-4 text-xs md:text-sm text-slate-500 leading-relaxed">Você ainda não tem cupons confirmados, por isso está com 0 pontos. Cada cupom confirmado pelo estabelecimento vale {POINTS_PER_COUPON} pontos.</p>
         ) : breakdown.map(l => (
           <div key={l.month} className="flex items-center justify-between gap-3 p-3 text-xs md:text-sm">
             <span className="text-slate-600 font-medium">{l.month.slice(5)}/{l.month.slice(0, 4)}: {l.coupons} {l.coupons === 1 ? 'cupom' : 'cupons'} × {POINTS_PER_COUPON}{l.capped ? ` (teto de ${MONTHLY_CAP})` : ''}</span>
@@ -85,25 +93,33 @@ export const PointsCard: React.FC<Props> = ({ points, loading, breakdown = [] })
         <div className="flex items-center justify-between p-3 text-sm font-black text-slate-900"><span>Total</span><span>{points} pontos</span></div>
       </div>
 
-      <h4 className="mt-8 mb-3 text-sm font-black text-slate-900">Como ganhar pontos</h4>
-      <ul className="space-y-2" data-testid="points-rules">
+      <h4 className="mt-8 mb-1 text-sm font-black text-slate-900">Como ganhar pontos</h4>
+      <p className="mb-3 text-xs text-slate-500">Só a primeira regra vale hoje. As outras chegam em breve.</p>
+      <ul className="space-y-3" data-testid="points-rules">
         {EARN_RULES.map(r => (
-          <li key={r.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 p-3">
-            <span className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${r.active ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-              {r.active ? <Check size={14} /> : <Clock size={14} />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-slate-800">{r.title}</p>
-              <p className="text-xs text-slate-500">{r.hint}{r.limit ? ` ${r.limit}.` : ''}</p>
+          <li key={r.id} className={`rounded-2xl border p-4 ${r.active ? 'border-orange-200 bg-orange-50/50' : 'border-slate-100 bg-slate-50/60'}`}>
+            <div className="flex items-start gap-3">
+              <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${r.active ? 'bg-orange-500 text-white' : 'bg-white text-slate-400 border border-slate-200'}`}>
+                {RULE_ICON[r.id]}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={`text-sm md:text-base font-black leading-snug ${r.active ? 'text-slate-900' : 'text-slate-600'}`}>{r.title}</p>
+                <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">{r.hint}</p>
+              </div>
             </div>
-            <div className="text-right shrink-0">
-              <p className="text-sm font-black text-orange-500">{r.reward}</p>
-              {!r.active && <p className="text-[10px] font-bold uppercase text-slate-400">Em breve</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black ${r.active ? 'bg-orange-500 text-white' : 'bg-white text-slate-500 border border-slate-200'}`}>
+                <Sparkles size={12} /> {r.reward}
+              </span>
+              {r.limit && <span className="text-[11px] font-bold text-slate-400">{r.limit}</span>}
+              <span className={`ml-auto inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider ${r.active ? 'text-emerald-600' : 'text-slate-400'}`}>
+                {r.active ? 'Valendo agora' : (<><Lock size={11} /> Em breve</>)}
+              </span>
             </div>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[11px] text-slate-400">No máximo {MONTHLY_CAP} pontos por mês. Os pontos só contam depois que o Lagos GO confirma a ação.</p>
+      <p className="mt-4 text-[11px] text-slate-400 leading-relaxed">No máximo {MONTHLY_CAP} pontos por mês. Os pontos só contam depois que o Lagos GO confirma a ação.</p>
     </section>
   );
 };
