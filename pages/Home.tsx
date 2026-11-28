@@ -30,6 +30,7 @@ import { useWallet } from '../services/walletService';
 import { countByCategory, filterBusinesses } from '../services/discoverLogic';
 import { needNowCounts } from '../services/needNow';
 import { NeedNow } from '../components/NeedNow';
+import { WeatherToday } from '../components/WeatherToday';
 import { PartnerBanners } from '../components/PartnerBanners';
 import { C } from '../data/guideArticles';
 import { openExternal } from '../services/native';
@@ -204,6 +205,8 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
             )}
           </div>}
         </section>
+
+        <WeatherToday onNavigate={onNavigate} />
 
         <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
 
