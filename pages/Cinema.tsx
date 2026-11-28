@@ -2,12 +2,24 @@ import React, { useMemo } from 'react';
 import { Clapperboard, ExternalLink, MapPin, Clock, Sparkles, Instagram, Navigation } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { LegalFooter } from '../components/LegalFooter';
-import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS, filmUrl } from '../data/cinema';
+import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS, filmUrl, posterUrl } from '../data/cinema';
 import { KIND_LABEL, filmsForToday, formatDayBR, nowInSaoPaulo, ratingTone, upcomingFilms, weekListIsFresh } from '../services/cinemaRules';
 
 interface Props { onNavigate: (page: string, params?: any) => void }
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
+
+const Poster: React.FC<{ film: { path?: string; title: string }; className?: string }> = ({ film, className = '' }) => {
+  const src = posterUrl(film);
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <a href={filmUrl(film)} {...ext} aria-label={`${film.title}: ver no site do cinema`} className={`block overflow-hidden rounded-2xl bg-slate-100 aspect-[2/3] ${className}`}>
+      {src && !failed
+        ? <img src={src} alt={`Pôster de ${film.title}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="w-full h-full object-cover" />
+        : <span className="w-full h-full flex items-center justify-center text-slate-300"><Clapperboard size={28} /></span>}
+    </a>
+  );
+};
 
 export const Cinema: React.FC<Props> = ({ onNavigate }) => {
   const now = useMemo(() => new Date(), []);
@@ -42,6 +54,7 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
               {films.map(({ film, sessions }) => (
                 <li key={film.title} className="bg-white rounded-3xl border border-slate-100 p-4 shadow-sm" data-testid="cinema-film">
                   <div className="flex items-start gap-3">
+                    <Poster film={film} className="w-20 shrink-0" />
                     <span className={`shrink-0 min-w-[2.25rem] h-9 px-2 rounded-lg flex items-center justify-center text-xs font-black ${ratingTone(film.rating)}`} title="Classificação indicativa">{film.rating}</span>
                     <div className="min-w-0">
                       <h3 className="font-black text-slate-900 leading-snug"><a href={filmUrl(film)} {...ext} className="hover:underline inline-flex items-center gap-1">{film.title} <ExternalLink size={12} className="shrink-0 text-orange-500" aria-label="abre no site do cinema" /></a></h3>
@@ -67,11 +80,15 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
         ) : showWeek ? (
           <div data-testid="cinema-week">
             <p className="text-[11px] text-slate-400 mb-3">Filmes em cartaz esta semana. Os horários de hoje estão no site oficial. Lista conferida em {checkedLabel}.</p>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {CINEMA_SNAPSHOT.week.map(f => (
-                <li key={f.title} className="bg-white rounded-3xl border border-slate-100 p-4 shadow-sm flex items-start gap-3">
-                  <span className={`shrink-0 min-w-[2.25rem] h-9 px-2 rounded-lg flex items-center justify-center text-xs font-black ${ratingTone(f.rating)}`}>{f.rating}</span>
-                  <div className="min-w-0"><h3 className="font-black text-slate-900 leading-snug"><a href={filmUrl(f)} {...ext} className="hover:underline inline-flex items-center gap-1">{f.title} <ExternalLink size={12} className="shrink-0 text-orange-500" aria-label="abre no site do cinema" /></a></h3><p className="text-xs text-slate-500">{f.genre} · {f.duration}</p></div>
+                <li key={f.title} className="bg-white rounded-3xl border border-slate-100 p-2.5 shadow-sm">
+                  <div className="relative">
+                    <Poster film={f} className="w-full" />
+                    <span className={`absolute top-1.5 left-1.5 min-w-[1.75rem] h-7 px-1.5 rounded-md flex items-center justify-center text-[11px] font-black shadow ${ratingTone(f.rating)}`} title="Classificação indicativa">{f.rating}</span>
+                  </div>
+                  <h3 className="mt-2 px-1 text-[13px] font-black text-slate-900 leading-snug"><a href={filmUrl(f)} {...ext} className="hover:underline">{f.title}</a></h3>
+                  <p className="px-1 pb-1 text-[11px] text-slate-500">{f.genre} · {f.duration}</p>
                 </li>
               ))}
             </ul>

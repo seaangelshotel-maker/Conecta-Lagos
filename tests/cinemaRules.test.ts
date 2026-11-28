@@ -44,3 +44,9 @@ test('cada filme do retrato aponta para a página oficial do filme', async () =>
   }
   assert.equal(filmUrl({}), CINEMA.officialUrl);
 });
+
+test('pôster sai do id do filme; sem path não há pôster', async () => {
+  const { posterUrl } = await import('../data/cinema.ts');
+  assert.equal(posterUrl({ path: '16672/os-farofeiros-3' }), 'https://static3.moviehub.com.br/fotos/filmes/poster/16672_medio.jpg');
+  assert.equal(posterUrl({}), null);
+});

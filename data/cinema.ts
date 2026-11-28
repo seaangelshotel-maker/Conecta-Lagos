@@ -9,6 +9,8 @@ export interface CinemaFilm { title: string; rating: string; genre: string; dura
 
 const FILM_BASE = 'https://cinearaujo.com.br/multiplex-park-lagos/filme/';
 /** Página do filme no site oficial; sem `path`, cai na programação geral. */
+/** Pôster do filme, o mesmo que o site oficial do cinema exibe (CDN moviehub, id = número do `path`). */
+export const posterUrl = (f: { path?: string }) => { const id = f.path?.split('/')[0]; return id ? `https://static3.moviehub.com.br/fotos/filmes/poster/${id}_medio.jpg` : null; };
 export const filmUrl = (f: { path?: string }) => (f.path ? FILM_BASE + f.path : CINEMA.officialUrl);
 
 export const SHOPPING = {
