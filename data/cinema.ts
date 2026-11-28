@@ -5,7 +5,11 @@
  * Para atualizar: trocar `day`, `checkedAt` e `films` conforme o site oficial.
  */
 export interface CinemaSession { room: string; kind: 'DUB' | 'LEG' | 'NAC'; format: string; times: string[]; inclusive?: boolean }
-export interface CinemaFilm { title: string; rating: string; genre: string; duration: string; sessions: CinemaSession[] }
+export interface CinemaFilm { title: string; rating: string; genre: string; duration: string; sessions: CinemaSession[]; /** Caminho da página do filme no site oficial, ex.: '16672/os-farofeiros-3' */ path?: string }
+
+const FILM_BASE = 'https://cinearaujo.com.br/multiplex-park-lagos/filme/';
+/** Página do filme no site oficial; sem `path`, cai na programação geral. */
+export const filmUrl = (f: { path?: string }) => (f.path ? FILM_BASE + f.path : CINEMA.officialUrl);
 
 export const SHOPPING = {
   name: 'Shopping Park Lagos',
@@ -24,33 +28,33 @@ export const CINEMA = {
 };
 
 const DAY_2026_11_28: CinemaFilm[] = [
-    { title: 'Jogos Vorazes: Amanhecer na Colheita', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
+    { title: 'Jogos Vorazes: Amanhecer na Colheita', path: '16097/jogos-vorazes-amanhecer-na-colheita', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
       { room: 'Sala 3', kind: 'DUB', format: 'Max Screen Laser', times: ['14:10', '17:20', '20:30'] },
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['18:00'] },
       { room: 'Sala 5', kind: 'LEG', format: 'Premium', times: ['21:10'] },
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['21:30'] },
     ] },
-    { title: 'Enfeitiçadas: Bem-vindos a Hexe', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
+    { title: 'Enfeitiçadas: Bem-vindos a Hexe', path: '16921/enfeiticadas-bem-vindos-a-hexe', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['13:00'], inclusive: true },
       { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['15:00'] },
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['16:50', '19:10'] },
     ] },
-    { title: 'Os Farofeiros 3', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
+    { title: 'Os Farofeiros 3', path: '16672/os-farofeiros-3', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
       { room: 'Sala 5', kind: 'NAC', format: 'Premium', times: ['13:00'] },
       { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['17:20', '19:40'] },
       { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['19:15'] },
     ] },
-    { title: 'Entrando Numa Grande Fria', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
+    { title: 'Entrando Numa Grande Fria', path: '16872/entrando-numa-grande-fria', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
       { room: 'Sala 1', kind: 'DUB', format: 'Laser', times: ['17:00', '21:30'] },
       { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['22:00'] },
     ] },
-    { title: 'Galinha Pintadinha: O Filme', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
+    { title: 'Galinha Pintadinha: O Filme', path: '16929/galinha-pintadinha-o-filme', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
       { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['13:10'] },
     ] },
-    { title: 'Camisas Negras', rating: '12', genre: 'Documentário', duration: '1h36', sessions: [
+    { title: 'Camisas Negras', path: '17769/camisas-negras', rating: '12', genre: 'Documentário', duration: '1h36', sessions: [
       { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['14:45'] },
     ] },
-    { title: 'Eu Sou o Rocky', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
+    { title: 'Eu Sou o Rocky', path: '17326/eu-sou-o-rocky', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['15:20'] },
     ] },
 ];
@@ -60,10 +64,10 @@ const DAY_2026_11_28: CinemaFilm[] = [
  * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
  * A página nunca mostra horário de um dia que não está em `days`.
  */
-export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration'>[] } = {
+export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path'>[] } = {
   checkedAt: '2026-11-28T17:30:00-03:00',
   days: { '2026-11-28': DAY_2026_11_28 },
-  week: DAY_2026_11_28.map(({ title, rating, genre, duration }) => ({ title, rating, genre, duration })),
+  week: DAY_2026_11_28.map(({ title, rating, genre, duration, path }) => ({ title, rating, genre, duration, path })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Clapperboard, ExternalLink, MapPin, Clock, Sparkles, Instagram, Navigation } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { LegalFooter } from '../components/LegalFooter';
-import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS } from '../data/cinema';
+import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS, filmUrl } from '../data/cinema';
 import { KIND_LABEL, filmsForToday, formatDayBR, nowInSaoPaulo, ratingTone, upcomingFilms, weekListIsFresh } from '../services/cinemaRules';
 
 interface Props { onNavigate: (page: string, params?: any) => void }
@@ -44,7 +44,7 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
                   <div className="flex items-start gap-3">
                     <span className={`shrink-0 min-w-[2.25rem] h-9 px-2 rounded-lg flex items-center justify-center text-xs font-black ${ratingTone(film.rating)}`} title="Classificação indicativa">{film.rating}</span>
                     <div className="min-w-0">
-                      <h3 className="font-black text-slate-900 leading-snug">{film.title}</h3>
+                      <h3 className="font-black text-slate-900 leading-snug"><a href={filmUrl(film)} {...ext} className="hover:underline inline-flex items-center gap-1">{film.title} <ExternalLink size={12} className="shrink-0 text-orange-500" aria-label="abre no site do cinema" /></a></h3>
                       <p className="text-xs text-slate-500">{film.genre} · {film.duration}</p>
                     </div>
                   </div>
@@ -71,7 +71,7 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
               {CINEMA_SNAPSHOT.week.map(f => (
                 <li key={f.title} className="bg-white rounded-3xl border border-slate-100 p-4 shadow-sm flex items-start gap-3">
                   <span className={`shrink-0 min-w-[2.25rem] h-9 px-2 rounded-lg flex items-center justify-center text-xs font-black ${ratingTone(f.rating)}`}>{f.rating}</span>
-                  <div className="min-w-0"><h3 className="font-black text-slate-900 leading-snug">{f.title}</h3><p className="text-xs text-slate-500">{f.genre} · {f.duration}</p></div>
+                  <div className="min-w-0"><h3 className="font-black text-slate-900 leading-snug"><a href={filmUrl(f)} {...ext} className="hover:underline inline-flex items-center gap-1">{f.title} <ExternalLink size={12} className="shrink-0 text-orange-500" aria-label="abre no site do cinema" /></a></h3><p className="text-xs text-slate-500">{f.genre} · {f.duration}</p></div>
                 </li>
               ))}
             </ul>

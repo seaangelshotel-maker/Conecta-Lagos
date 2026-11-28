@@ -36,3 +36,11 @@ test('sessões de cada filme em ordem de horário', () => {
   const up = upcomingFilms(CINEMA_SNAPSHOT.days['2026-11-28'], '00:00');
   for (const u of up) { const firsts = u.sessions.map(s => s.upcoming[0]); assert.deepEqual(firsts, [...firsts].sort()); }
 });
+
+test('cada filme do retrato aponta para a página oficial do filme', async () => {
+  const { CINEMA_SNAPSHOT, CINEMA, filmUrl } = await import('../data/cinema.ts');
+  for (const f of CINEMA_SNAPSHOT.week) {
+    assert.match(filmUrl(f), /^https:\/\/cinearaujo\.com\.br\/multiplex-park-lagos\/filme\/\d+\/[a-z0-9-]+$/, f.title);
+  }
+  assert.equal(filmUrl({}), CINEMA.officialUrl);
+});
