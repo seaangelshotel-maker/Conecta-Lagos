@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { openLink } from '../services/native';
 import { Bell,
   Home, Compass, Ticket, Sparkles, HandHeart, Ship, CalendarDays, Map as MapIcon, Layers, Megaphone,
-  User as UserIcon, LogIn, Share2, Star, Mail, ShieldCheck, FileText, X, ChevronRight, Menu, RefreshCw, MessageCircle,
+  User as UserIcon, Clapperboard, LogIn, Share2, Star, Mail, ShieldCheck, FileText, X, ChevronRight, Menu, RefreshCw, MessageCircle,
 } from 'lucide-react';
 import { User as UserType } from '../types';
 import { isNativeApp } from '../services/appMode';
@@ -81,6 +81,7 @@ export const AppDrawer: React.FC<Props> = ({ currentUser, currentPage, onNavigat
     { label: 'Passeios', icon: <Ship size={20} />, page: 'tours', active: ['tours', 'tour-detail', 'my-bookings'] },
     { label: 'Conversas', icon: <MessageCircle size={20} />, page: 'chat-inbox', active: ['chat-inbox', 'chat'] },
     { label: 'Eventos', icon: <CalendarDays size={20} />, page: 'events', active: ['events', 'event-detail'] },
+    { label: 'Cinema e shopping', icon: <Clapperboard size={20} />, page: 'cinema', active: ['cinema'] },
     { label: 'Feed e dicas', icon: <Sparkles size={20} />, page: 'blog', active: ['blog', 'blog-detail'] },
     { label: 'Coleções', icon: <Layers size={20} />, page: 'collections', active: ['collections', 'collection-detail'] },
     { label: 'Ajuda colaborativa', icon: <HandHeart size={20} />, page: 'opportunities', active: ['opportunities'] },

@@ -49,6 +49,7 @@ const Tours = lazy(() => import('./pages/Tours').then(m => ({ default: m.Tours }
 const TourDetail = lazy(() => import('./pages/TourDetail').then(m => ({ default: m.TourDetail })));
 const MyBookings = lazy(() => import('./pages/MyBookings').then(m => ({ default: m.MyBookings })));
 const Events = lazy(() => import('./pages/Events').then(m => ({ default: m.Events })));
+const Cinema = lazy(() => import('./pages/Cinema').then(m => ({ default: m.Cinema })));
 const EventDetail = lazy(() => import('./pages/EventDetail').then(m => ({ default: m.EventDetail })));
 const OpportunityDetail = lazy(() => import('./pages/OpportunityDetail').then(m => ({ default: m.OpportunityDetail })));
 const OpportunityForm = lazy(() => import('./pages/OpportunityForm').then(m => ({ default: m.OpportunityForm })));
@@ -86,6 +87,7 @@ const parseUrl = (): Route => {
 
   // Agenda de eventos
   if (path === '/eventos') return { page: 'events', params: null };
+  if (path === '/cinema') return { page: 'cinema', params: null };
   const eventMatch = path.match(/^\/eventos\/([^/]+)/);
   if (eventMatch) return { page: 'event-detail', params: { eventId: decodeURIComponent(eventMatch[1]) } };
 
@@ -176,6 +178,7 @@ const buildUrl = (page: string, params?: any): string => {
     case 'my-bookings': return '/passeios/minhas';
     case 'tour-detail': return `/passeios/${id(params?.tourId)}`;
     case 'events': return '/eventos';
+    case 'cinema': return '/cinema';
     case 'event-detail': return `/eventos/${id(params?.eventId)}`;
     case 'journalist-dashboard': return '/journalist-dashboard';
     case 'create-business': return '/create-business';
@@ -398,6 +401,8 @@ function AppContent() {
         return <MyBookings currentUser={user!} onNavigate={handleNavigate} />;
       case 'events':
         return <Events currentUser={user} onNavigate={handleNavigate} />;
+      case 'cinema':
+        return <Cinema onNavigate={handleNavigate} />;
       case 'event-detail':
         return <EventDetail eventId={pageParams?.eventId} currentUser={user} onNavigate={handleNavigate} />;
       case 'opportunity-detail':

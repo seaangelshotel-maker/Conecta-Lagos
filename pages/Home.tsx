@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Gem, ArrowRight, Menu, HandHeart } from 'lucide-react';
+import { Sparkles, Gem, ArrowRight, Menu, HandHeart, Clapperboard } from 'lucide-react';
 import { CategoryIcon } from '../components/categoryIcons';
 import { useHomeConfig } from '../services/homeConfigService';
 import { BlogPost, BusinessProfile, Collection, Coupon, HomeHighlight, User } from '../types';
@@ -296,6 +296,19 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
             </div>
           </section>
         )}
+
+        <div className="px-4">
+          <button onClick={() => onNavigate('cinema')} data-testid="home-cinema-banner"
+            className="w-full flex items-center gap-4 text-left rounded-3xl bg-gradient-to-br from-orange-500 to-amber-400 text-white p-4 shadow-sm active:scale-[0.99] transition-transform">
+            <span className="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center shrink-0"><Clapperboard size={24} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-black uppercase tracking-widest opacity-90">Cabo Frio</span>
+              <span className="block font-black text-lg leading-tight">Cinema e shopping</span>
+              <span className="block text-xs font-medium opacity-95">O que passa hoje no Park Lagos</span>
+            </span>
+            <ArrowRight size={18} className="shrink-0" />
+          </button>
+        </div>
 
         <PartnerBanners />
 

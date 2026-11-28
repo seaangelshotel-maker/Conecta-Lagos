@@ -1,0 +1,73 @@
+/**
+ * Cinema e shopping de Cabo Frio (Shopping Park Lagos).
+ * Fonte da programação: site oficial do Cine Araújo (página do Multiplex Park Lagos).
+ * É um retrato de UM dia: a página só mostra horários quando `day` é hoje (ver services/cinemaRules.ts).
+ * Para atualizar: trocar `day`, `checkedAt` e `films` conforme o site oficial.
+ */
+export interface CinemaSession { room: string; kind: 'DUB' | 'LEG' | 'NAC'; format: string; times: string[]; inclusive?: boolean }
+export interface CinemaFilm { title: string; rating: string; genre: string; duration: string; sessions: CinemaSession[] }
+
+export const SHOPPING = {
+  name: 'Shopping Park Lagos',
+  city: 'Cabo Frio',
+  address: 'Rua Henrique Terra, 1700, Palmeiras, Cabo Frio',
+  instagram: 'https://www.instagram.com/parklagos/',
+  site: 'https://www.shoppingparklagos.com.br',
+  hours: ['Segunda a sábado: 10h às 22h', 'Domingos e feriados: lojas das 13h às 21h'],
+  hoursSource: 'Instagram oficial @parklagos',
+};
+
+export const CINEMA = {
+  name: 'Cine Araújo Multiplex Park Lagos',
+  officialUrl: 'https://cinearaujo.com.br/multiplex-park-lagos/programacao',
+  notice: 'A programação de filmes, eventos especiais e shows está sujeita a alterações sem aviso prévio.',
+};
+
+export const CINEMA_SNAPSHOT: { day: string; checkedAt: string; films: CinemaFilm[] } = {
+  day: '2026-11-28',
+  checkedAt: '2026-11-28T17:30:00-03:00',
+  films: [
+    { title: 'Jogos Vorazes: Amanhecer na Colheita', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
+      { room: 'Sala 3', kind: 'DUB', format: 'Max Screen Laser', times: ['14:10', '17:20', '20:30'] },
+      { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['18:00'] },
+      { room: 'Sala 5', kind: 'LEG', format: 'Premium', times: ['21:10'] },
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['21:30'] },
+    ] },
+    { title: 'Enfeitiçadas: Bem-vindos a Hexe', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['13:00'], inclusive: true },
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['15:00'] },
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['16:50', '19:10'] },
+    ] },
+    { title: 'Os Farofeiros 3', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
+      { room: 'Sala 5', kind: 'NAC', format: 'Premium', times: ['13:00'] },
+      { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['17:20', '19:40'] },
+      { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['19:15'] },
+    ] },
+    { title: 'Entrando Numa Grande Fria', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
+      { room: 'Sala 1', kind: 'DUB', format: 'Laser', times: ['17:00', '21:30'] },
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['22:00'] },
+    ] },
+    { title: 'Galinha Pintadinha: O Filme', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
+      { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['13:10'] },
+    ] },
+    { title: 'Camisas Negras', rating: '12', genre: 'Documentário', duration: '1h36', sessions: [
+      { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['14:45'] },
+    ] },
+    { title: 'Eu Sou o Rocky', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
+      { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['15:20'] },
+    ] },
+  ],
+};
+
+/** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */
+export interface ShoppingEvent { id: string; title: string; text: string; source: string; sourceLabel: string; checkedAt: string }
+export const SHOPPING_EVENTS: ShoppingEvent[] = [
+  {
+    id: 'natal-papai-noel',
+    title: 'Natal no Park Lagos: foto com o Papai Noel',
+    text: 'O shopping publicou um guia com os detalhes para tirar a foto com o Papai Noel. Dias, horários e regras estão no post oficial.',
+    source: 'https://www.instagram.com/p/DgP2Cm0M5KQ/',
+    sourceLabel: 'Instagram @parklagos, 27/11/2026',
+    checkedAt: '2026-11-28',
+  },
+];
