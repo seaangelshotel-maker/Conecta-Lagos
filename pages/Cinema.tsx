@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Clapperboard, ExternalLink, MapPin, Clock, Sparkles, Instagram, Navigation } from 'lucide-react';
+import { ArrowLeft, Clapperboard, ExternalLink, MapPin, Clock, Sparkles, Instagram, Navigation } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { LegalFooter } from '../components/LegalFooter';
 import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS, filmUrl, posterUrl } from '../data/cinema';
@@ -34,6 +34,10 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
   return (
     <div className="pb-24 pt-6 md:pt-20 bg-slate-50 min-h-screen px-4 max-w-3xl mx-auto" data-testid="cinema-page">
       <SEO title="Cinema e shopping em Cabo Frio" description="Filmes em cartaz hoje no Cine Araújo do Shopping Park Lagos e o que acontece no shopping." />
+
+      <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else onNavigate('home'); }} className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3.5 py-2 text-sm font-black text-slate-700 shadow-sm active:scale-95" data-testid="cinema-back" aria-label="Voltar">
+        <ArrowLeft size={16} /> Voltar
+      </button>
 
       <header className="mb-6">
         <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 text-orange-600 px-3 py-1 text-[11px] font-black uppercase tracking-wider"><Clapperboard size={13} /> Cabo Frio</div>
