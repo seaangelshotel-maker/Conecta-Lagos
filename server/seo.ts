@@ -15,7 +15,8 @@ const PROJECT = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PRO
 const API_KEY = process.env.VITE_FIREBASE_API_KEY || 'AIzaSyCLyaiF_RVOd4BXNE9sZ4sGNsjlqu6ihdQ';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const BRAND = 'Lagos GO';
-const DEFAULT_DESC = 'Guia da Região dos Lagos (RJ): praias, restaurantes, passeios, hospedagens, cupons, matérias e dicas de Arraial do Cabo, Cabo Frio e Búzios.';
+const HOME_TITLE = 'Lagos GO — Guia da Região dos Lagos: Arraial, Cabo Frio e Búzios';
+const DEFAULT_DESC = 'Onde ir, o que fazer e como economizar na Região dos Lagos: passeios, restaurantes, hospedagens, eventos e cupons em Arraial do Cabo, Cabo Frio e Búzios. Tudo conferido, num app só.';
 
 /* ---------- utilidades ---------- */
 
@@ -219,7 +220,7 @@ const textOf = (md: string) => String(md || '').split('\n').map(l => l.replace(/
 export const pageMeta = async (path: string, base: string): Promise<PageMeta> => {
   const clean = path.replace(/\/+$/, '') || '/';
   const canonical = base + (clean === '/' ? '/' : clean);
-  const def: PageMeta = { title: `${BRAND} — Guia da Região dos Lagos`, description: DEFAULT_DESC, type: 'website', canonical, jsonLd: [], body: '' };
+  const def: PageMeta = { title: HOME_TITLE, description: DEFAULT_DESC, type: 'website', canonical, jsonLd: [], body: '' };
 
   let m: RegExpMatchArray | null;
   if ((m = clean.match(/^\/business\/([^/]+)$/))) {
@@ -307,7 +308,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
   }
 
   const STATIC: Record<string, [string, string]> = {
-    '/': [`${BRAND} — Guia da Região dos Lagos`, DEFAULT_DESC],
+    '/': [HOME_TITLE, DEFAULT_DESC],
     '/descubra': [`Lugares na Região dos Lagos | ${BRAND}`, 'Praias, restaurantes, passeios, hospedagens e serviços em Arraial do Cabo, Cabo Frio e Búzios, com filtros e comodidades.'],
     '/blog': [`Feed: notícias, matérias e dicas | ${BRAND}`, 'Notícias, matérias, eventos e dicas da Região dos Lagos para moradores e visitantes.'],
     '/guide': [`Guia de empresas | ${BRAND}`, 'Empresas e serviços da Região dos Lagos.'],
@@ -326,9 +327,15 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
     const jsonLd = clean === '/' ? [
       { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: base + '/', inLanguage: 'pt-BR',
         potentialAction: { '@type': 'SearchAction', target: `${base}/descubra?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-      { '@context': 'https://schema.org', '@type': 'Organization', name: BRAND, url: base + '/', logo: `${base}/icons/icon-512.png` },
+      { '@context': 'https://schema.org', '@type': 'Organization', name: BRAND, url: base + '/', logo: `${base}/icons/icon-512.png`,
+        description: 'Guia e app da Região dos Lagos (RJ) com lugares conferidos, passeios, eventos e cupons.', areaServed: ['Arraial do Cabo', 'Cabo Frio', 'Búzios'],
+        sameAs: ['https://www.instagram.com/lagosgooficial/'] },
+      { '@context': 'https://schema.org', '@type': 'MobileApplication', name: BRAND, operatingSystem: 'Android', applicationCategory: 'TravelApplication', inLanguage: 'pt-BR',
+        url: 'https://play.google.com/store/apps/details?id=org.lagosgo.app', offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+        description: 'App do Lagos GO: guia da Região dos Lagos com passeios, restaurantes, hospedagens, eventos e cupons.' },
     ] : [];
-    return { ...def, title, description, jsonLd, body: `<h1>${esc(title)}</h1><p>${esc(description)}</p>` };
+    const home = clean === '/' ? `<p>O Lagos GO é o guia e o aplicativo da Região dos Lagos (RJ). Reúne lugares conferidos, passeios, restaurantes, hospedagens, eventos e cupons de desconto em Arraial do Cabo, Cabo Frio e Búzios, sem comissão para as empresas.</p><h2>Para que serve</h2><ul><li>Descobrir onde ir e o que fazer, com informação conferida.</li><li>Ver a agenda de eventos e a programação do cinema do Shopping Park Lagos.</li><li>Usar cupons de desconto em restaurantes e hospedagens parceiras.</li><li>Reservar passeios com a Guida Trips.</li></ul>` : '';
+    return { ...def, title, description, jsonLd, body: `<h1>${esc(title)}</h1><p>${esc(description)}</p>${home}` };
   }
   const cityPage = cityLandingBySlug(clean.slice(1));
   if (cityPage) {

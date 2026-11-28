@@ -35,6 +35,7 @@ import { C } from '../data/guideArticles';
 import { openExternal } from '../services/native';
 import { useCoupons } from '../hooks/useFirestore';
 import { useLanguage } from '../hooks/useLanguage';
+import { HOME_TITLE, HOME_DESCRIPTION } from '../services/siteMeta';
 import { seasonFor, seasonOverrideFromUrl } from '../services/seasons';
 import { SeasonLights } from '../components/SeasonLights';
 
@@ -127,7 +128,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
 
   return (
     <div className="bg-slate-50 min-h-screen pb-28 font-sans" data-testid="home">
-      <SEO title={t('O Guia Oficial da Região dos Lagos')} description={t('Descubra o melhor da Região dos Lagos com o Lagos GO.')} />
+      <SEO title={HOME_TITLE} description={HOME_DESCRIPTION} />
 
       {/* A. Exploração de lugares */}
       <header className={`relative bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 ${season ? 'pb-10' : 'pb-7'}`}>

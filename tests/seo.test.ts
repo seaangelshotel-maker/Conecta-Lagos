@@ -161,3 +161,15 @@ test('domínio oficial: o endereço técnico da Vercel nunca vira canônico', ()
   assert.equal(siteUrl({ headers: { host: 'localhost:3000' } } as any), 'http://localhost:3000');
   assert.match(buildRobots('https://lagosgo.com.br'), /Disallow: \/login/);
 });
+
+test('Home: título e descrição em português, iguais no servidor, no index.html e no código do app', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { HOME_TITLE, HOME_DESCRIPTION } = await import('../services/siteMeta.ts');
+  const server = readFileSync(new URL('../server/seo.ts', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../pages/Home.tsx', import.meta.url), 'utf8');
+  assert.ok(server.includes(HOME_TITLE) && server.includes(HOME_DESCRIPTION));
+  assert.ok(html.includes(`<title>${HOME_TITLE}</title>`) && html.includes(HOME_DESCRIPTION));
+  assert.ok(home.includes('<SEO title={HOME_TITLE} description={HOME_DESCRIPTION} />'), 'Home não pode traduzir o título');
+  assert.ok(!/The Official Guide/i.test(HOME_TITLE) && HOME_TITLE.length <= 70);
+});
