@@ -23,10 +23,7 @@ export const CINEMA = {
   notice: 'A programação de filmes, eventos especiais e shows está sujeita a alterações sem aviso prévio.',
 };
 
-export const CINEMA_SNAPSHOT: { day: string; checkedAt: string; films: CinemaFilm[] } = {
-  day: '2026-11-28',
-  checkedAt: '2026-11-28T17:30:00-03:00',
-  films: [
+const DAY_2026_11_28: CinemaFilm[] = [
     { title: 'Jogos Vorazes: Amanhecer na Colheita', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
       { room: 'Sala 3', kind: 'DUB', format: 'Max Screen Laser', times: ['14:10', '17:20', '20:30'] },
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['18:00'] },
@@ -56,7 +53,17 @@ export const CINEMA_SNAPSHOT: { day: string; checkedAt: string; films: CinemaFil
     { title: 'Eu Sou o Rocky', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['15:20'] },
     ] },
-  ],
+];
+
+/**
+ * Retrato da programação. `days` guarda os horários por dia (AAAA-MM-DD), só dos dias conferidos no site oficial.
+ * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
+ * A página nunca mostra horário de um dia que não está em `days`.
+ */
+export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration'>[] } = {
+  checkedAt: '2026-11-28T17:30:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28 },
+  week: DAY_2026_11_28.map(({ title, rating, genre, duration }) => ({ title, rating, genre, duration })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */

@@ -3,7 +3,7 @@ import { Clapperboard, ExternalLink, MapPin, Clock, Sparkles, Instagram, Navigat
 import { SEO } from '../components/SEO';
 import { LegalFooter } from '../components/LegalFooter';
 import { CINEMA, CINEMA_SNAPSHOT, SHOPPING, SHOPPING_EVENTS } from '../data/cinema';
-import { KIND_LABEL, formatDayBR, isSnapshotForToday, nowInSaoPaulo, ratingTone, upcomingFilms } from '../services/cinemaRules';
+import { KIND_LABEL, filmsForToday, formatDayBR, nowInSaoPaulo, ratingTone, upcomingFilms, weekListIsFresh } from '../services/cinemaRules';
 
 interface Props { onNavigate: (page: string, params?: any) => void }
 
@@ -11,10 +11,12 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export const Cinema: React.FC<Props> = ({ onNavigate }) => {
   const now = useMemo(() => new Date(), []);
-  const today = isSnapshotForToday(CINEMA_SNAPSHOT.day, now);
-  const films = useMemo(() => (today ? upcomingFilms(CINEMA_SNAPSHOT.films, nowInSaoPaulo(now).time) : []), [today, now]);
+  const todayFilms = useMemo(() => filmsForToday(CINEMA_SNAPSHOT.days, now), [now]);
+  const today = todayFilms !== null;
+  const films = useMemo(() => (todayFilms ? upcomingFilms(todayFilms, nowInSaoPaulo(now).time) : []), [todayFilms, now]);
+  const showWeek = !today && weekListIsFresh(CINEMA_SNAPSHOT.checkedAt, now) && CINEMA_SNAPSHOT.week.length > 0;
   const checked = new Date(CINEMA_SNAPSHOT.checkedAt);
-  const checkedLabel = `${formatDayBR(CINEMA_SNAPSHOT.day)} às ${checked.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
+  const checkedLabel = `${formatDayBR(nowInSaoPaulo(checked).day)} às ${checked.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${SHOPPING.name} ${SHOPPING.address}`)}`;
 
   return (
@@ -62,6 +64,19 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
               ))}
             </ul>
           </>
+        ) : showWeek ? (
+          <div data-testid="cinema-week">
+            <p className="text-[11px] text-slate-400 mb-3">Filmes em cartaz esta semana. Os horários de hoje estão no site oficial. Lista conferida em {checkedLabel}.</p>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {CINEMA_SNAPSHOT.week.map(f => (
+                <li key={f.title} className="bg-white rounded-3xl border border-slate-100 p-4 shadow-sm flex items-start gap-3">
+                  <span className={`shrink-0 min-w-[2.25rem] h-9 px-2 rounded-lg flex items-center justify-center text-xs font-black ${ratingTone(f.rating)}`}>{f.rating}</span>
+                  <div className="min-w-0"><h3 className="font-black text-slate-900 leading-snug">{f.title}</h3><p className="text-xs text-slate-500">{f.genre} · {f.duration}</p></div>
+                </li>
+              ))}
+            </ul>
+            <a href={CINEMA.officialUrl} {...ext} className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-orange-500 text-white font-black text-sm px-5 py-3.5">Ver horários e comprar ingresso <ExternalLink size={14} /></a>
+          </div>
         ) : (
           <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-6 text-center" data-testid="cinema-empty">
             <Clapperboard size={36} className="mx-auto text-slate-300 mb-2" />

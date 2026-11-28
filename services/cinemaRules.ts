@@ -9,8 +9,14 @@ export const nowInSaoPaulo = (now: Date = new Date()): { day: string; time: stri
   return { day: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` };
 };
 
-/** Só mostramos horários se o retrato é de hoje: programação de cinema muda toda semana. */
-export const isSnapshotForToday = (snapshotDay: string, now: Date = new Date()): boolean => nowInSaoPaulo(now).day === snapshotDay;
+/** Filmes com horários de hoje, ou null se o dia de hoje não foi conferido (programação de cinema muda toda semana). */
+export const filmsForToday = (days: Record<string, CinemaFilm[]>, now: Date = new Date()): CinemaFilm[] | null => days[nowInSaoPaulo(now).day] ?? null;
+
+/** A lista da semana só vale por 8 dias depois da conferência. */
+export const weekListIsFresh = (checkedAt: string, now: Date = new Date()): boolean => {
+  const t = new Date(checkedAt).getTime();
+  return Number.isFinite(t) && now.getTime() - t >= 0 && now.getTime() - t <= 8 * 24 * 3600 * 1000;
+};
 
 export interface UpcomingFilm { film: CinemaFilm; sessions: (CinemaSession & { upcoming: string[] })[] }
 
