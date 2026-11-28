@@ -59,6 +59,8 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
                     <div className="min-w-0">
                       <h3 className="font-black text-slate-900 leading-snug"><a href={filmUrl(film)} {...ext} className="hover:underline inline-flex items-center gap-1">{film.title} <ExternalLink size={12} className="shrink-0 text-orange-500" aria-label="abre no site do cinema" /></a></h3>
                       <p className="text-xs text-slate-500">{film.genre} · {film.duration}</p>
+                      {film.hook && <p className="mt-1.5 text-[13px] text-slate-600 leading-snug">{film.hook}</p>}
+                      {film.forWho && <p className="mt-1.5 inline-block rounded-full bg-orange-50 text-orange-700 text-[11px] font-black px-2.5 py-0.5">Bom para: {film.forWho}</p>}
                     </div>
                   </div>
                   <div className="mt-3 space-y-2">
@@ -88,7 +90,9 @@ export const Cinema: React.FC<Props> = ({ onNavigate }) => {
                     <span className={`absolute top-1.5 left-1.5 min-w-[1.75rem] h-7 px-1.5 rounded-md flex items-center justify-center text-[11px] font-black shadow ${ratingTone(f.rating)}`} title="Classificação indicativa">{f.rating}</span>
                   </div>
                   <h3 className="mt-2 px-1 text-[13px] font-black text-slate-900 leading-snug"><a href={filmUrl(f)} {...ext} className="hover:underline">{f.title}</a></h3>
-                  <p className="px-1 pb-1 text-[11px] text-slate-500">{f.genre} · {f.duration}</p>
+                  <p className="px-1 text-[11px] text-slate-500">{f.genre} · {f.duration}</p>
+                  {f.hook && <p className="px-1 pt-1 text-[12px] text-slate-600 leading-snug line-clamp-4">{f.hook}</p>}
+                  {f.forWho && <p className="mx-1 mt-1.5 mb-1 inline-block rounded-full bg-orange-50 text-orange-700 text-[10px] font-black px-2 py-0.5">{f.forWho}</p>}
                 </li>
               ))}
             </ul>

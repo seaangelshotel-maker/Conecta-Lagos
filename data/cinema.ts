@@ -5,7 +5,7 @@
  * Para atualizar: trocar `day`, `checkedAt` e `films` conforme o site oficial.
  */
 export interface CinemaSession { room: string; kind: 'DUB' | 'LEG' | 'NAC'; format: string; times: string[]; inclusive?: boolean }
-export interface CinemaFilm { title: string; rating: string; genre: string; duration: string; sessions: CinemaSession[]; /** Caminho da página do filme no site oficial, ex.: '16672/os-farofeiros-3' */ path?: string }
+export interface CinemaFilm { title: string; rating: string; genre: string; duration: string; sessions: CinemaSession[]; /** Caminho da página do filme no site oficial, ex.: '16672/os-farofeiros-3' */ path?: string; /** Chamada editorial (nossa, a partir da sinopse oficial) */ hook?: string; /** Para quem é o filme */ forWho?: string }
 
 const FILM_BASE = 'https://cinearaujo.com.br/multiplex-park-lagos/filme/';
 /** Página do filme no site oficial; sem `path`, cai na programação geral. */
@@ -30,33 +30,33 @@ export const CINEMA = {
 };
 
 const DAY_2026_11_28: CinemaFilm[] = [
-    { title: 'Jogos Vorazes: Amanhecer na Colheita', path: '16097/jogos-vorazes-amanhecer-na-colheita', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
+    { title: 'Jogos Vorazes: Amanhecer na Colheita', path: '16097/jogos-vorazes-amanhecer-na-colheita', hook: 'Antes de Katniss, houve Haymitch. O filme volta à arena pelos olhos do jovem do Distrito 12 e mostra que os Jogos escondiam bem mais do que uma disputa entre jovens. Com Ralph Fiennes, Jesse Plemons, Maya Hawke e Glenn Close.', forWho: 'Fã de saga e de aventura', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
       { room: 'Sala 3', kind: 'DUB', format: 'Max Screen Laser', times: ['14:10', '17:20', '20:30'] },
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['18:00'] },
       { room: 'Sala 5', kind: 'LEG', format: 'Premium', times: ['21:10'] },
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['21:30'] },
     ] },
-    { title: 'Enfeitiçadas: Bem-vindos a Hexe', path: '16921/enfeiticadas-bem-vindos-a-hexe', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
+    { title: 'Enfeitiçadas: Bem-vindos a Hexe', path: '16921/enfeiticadas-bem-vindos-a-hexe', hook: 'Uma adolescente desajeitada e a mãe perfeccionista descobrem que as manias das duas são, na verdade, poderes mágicos, e que existe um reino escondido esperando por elas.', forWho: 'Família com criança', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['13:00'], inclusive: true },
       { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['15:00'] },
       { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['16:50', '19:10'] },
     ] },
-    { title: 'Os Farofeiros 3', path: '16672/os-farofeiros-3', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
+    { title: 'Os Farofeiros 3', path: '16672/os-farofeiros-3', hook: 'A turma embarca para o Caribe, na ilha de San Sábados, para o casamento de Anita. Tem confusão com a língua, com a moeda e com a imigração, e um segredo financeiro que ninguém quer contar à noiva.', forWho: 'Grupo de amigos, noite de risada', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
       { room: 'Sala 5', kind: 'NAC', format: 'Premium', times: ['13:00'] },
       { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['17:20', '19:40'] },
       { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['19:15'] },
     ] },
-    { title: 'Entrando Numa Grande Fria', path: '16872/entrando-numa-grande-fria', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
+    { title: 'Entrando Numa Grande Fria', path: '16872/entrando-numa-grande-fria', hook: 'Ben Stiller e Robert De Niro estão de volta no quarto filme da franquia, desta vez com Ariana Grande no elenco. Comédia para quem quer sair rindo.', forWho: 'Casal ou turma que quer rir', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
       { room: 'Sala 1', kind: 'DUB', format: 'Laser', times: ['17:00', '21:30'] },
       { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['22:00'] },
     ] },
-    { title: 'Galinha Pintadinha: O Filme', path: '16929/galinha-pintadinha-o-filme', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
+    { title: 'Galinha Pintadinha: O Filme', path: '16929/galinha-pintadinha-o-filme', hook: 'Na Vila de Galinhas, uma cegonha atrapalhada troca o ovo do casal Galinha Pintadinha e Galo Carijó, e o susto vira aventura. Programa livre para os pequenos.', forWho: 'Criançada pequena', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
       { room: 'Sala 6', kind: 'NAC', format: 'Premium', times: ['13:10'] },
     ] },
-    { title: 'Camisas Negras', path: '17769/camisas-negras', rating: '12', genre: 'Documentário', duration: '1h36', sessions: [
+    { title: 'Camisas Negras', path: '17769/camisas-negras', hook: 'Documentário que mistura ficção e liga mais de um século de história para olhar o racismo no futebol e na sociedade de hoje. Foi filmado em seis países.', forWho: 'Quem gosta de futebol e de documentário', rating: '12', genre: 'Documentário', duration: '1h36', sessions: [
       { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['14:45'] },
     ] },
-    { title: 'Eu Sou o Rocky', path: '17326/eu-sou-o-rocky', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
+    { title: 'Eu Sou o Rocky', path: '17326/eu-sou-o-rocky', hook: 'Um ator fracassado escreve a história definitiva de um perdedor e luta pela chance de viver o papel da vida dele: Rocky Balboa.', forWho: 'Fã de cinema e de boxe', rating: '12', genre: 'Biografia', duration: '2h08', sessions: [
       { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['15:20'] },
     ] },
 ];
@@ -66,10 +66,10 @@ const DAY_2026_11_28: CinemaFilm[] = [
  * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
  * A página nunca mostra horário de um dia que não está em `days`.
  */
-export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path'>[] } = {
+export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
   checkedAt: '2026-11-28T17:30:00-03:00',
   days: { '2026-11-28': DAY_2026_11_28 },
-  week: DAY_2026_11_28.map(({ title, rating, genre, duration, path }) => ({ title, rating, genre, duration, path })),
+  week: DAY_2026_11_28.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */
