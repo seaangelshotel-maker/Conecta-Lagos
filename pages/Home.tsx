@@ -35,6 +35,8 @@ import { C } from '../data/guideArticles';
 import { openExternal } from '../services/native';
 import { useCoupons } from '../hooks/useFirestore';
 import { useLanguage } from '../hooks/useLanguage';
+import { seasonFor, seasonOverrideFromUrl } from '../services/seasons';
+import { SeasonLights } from '../components/SeasonLights';
 
 interface HomeProps {
   currentUser: User | null;
@@ -78,6 +80,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   const { coupons } = useCoupons();
   const { config, categories } = useHomeConfig();
   const HOME_PLACES = config.placesPerCategory;
+  const season = useMemo(() => seasonFor(new Date(), seasonOverrideFromUrl(window.location.search)), []);
 
   useEffect(() => {
     let alive = true;
@@ -127,7 +130,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
       <SEO title={t('O Guia Oficial da Região dos Lagos')} description={t('Descubra o melhor da Região dos Lagos com o Lagos GO.')} />
 
       {/* A. Exploração de lugares */}
-      <header className="bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 pb-7">
+      <header className={`relative bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 ${season ? 'pb-10' : 'pb-7'}`}>
         <div className="max-w-5xl mx-auto px-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
@@ -149,12 +152,13 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
               )}
             </div>
           </div>
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5 mt-4"><Sparkles size={13} /> Lagos GO</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5 mt-4"><Sparkles size={13} /> Lagos GO{season && <span data-testid="season-tag" className="ml-1 rounded-full bg-white/15 border border-white/25 px-2 py-0.5 text-[10px] tracking-wider text-white">{season.label}</span>}</p>
           <h1 className="text-3xl md:text-4xl font-black tracking-tight mt-1">Região dos Lagos para explorar</h1>
-          <p className="text-sm text-white/80 mt-1 max-w-xl">Lugares, experiências, ofertas e o que está acontecendo na região.</p>
+          <p className="text-sm text-white/80 mt-1 max-w-xl">{season ? season.tagline : 'Lugares, experiências, ofertas e o que está acontecendo na região.'}</p>
           <SearchBar className="mt-5" value={q} onChange={setQ} onSubmit={v => onNavigate('discover', { q: v, ...filters })}
             onFilters={() => setFiltersOpen(true)} filterCount={countFilters(filters)} />
         </div>
+        {season && <SeasonLights season={season} />}
       </header>
 
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} categories={categories}
