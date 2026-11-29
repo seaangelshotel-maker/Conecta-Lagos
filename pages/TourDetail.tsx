@@ -6,7 +6,7 @@ import { TourCalendar } from '../components/TourCalendar';
 import { LoadingState, ErrorState, Field, inputClass, primaryButton, secondaryButton } from '../components/ui/States';
 import { createBooking, getTourById, getTourSlots, getTourReviews, findReviewableBooking, saveReview } from '../services/tourService';
 import {
-  BookingErrors, bookingWhatsappText, cleanPhone, dayAvailability, departureDates, formatDateBR, findPackage, priceLabel, totalLabel, summarizeReviews, ratingText, validateBooking, whatsappLink,
+  BookingErrors, bookingWhatsappText, cleanPhone, dayAvailability, departureDates, extrasTotal, formatDateBR, findPackage, priceLabel, totalLabel, summarizeReviews, ratingText, validateBooking, whatsappLink,
 } from '../services/tourRules';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo';
 
@@ -19,6 +19,7 @@ export const TourDetail: React.FC<Props> = ({ tourId, currentUser, onNavigate })
   const [time, setTime] = useState('');
   const [people, setPeople] = useState(2);
   const [packageId, setPackageId] = useState('');
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [name, setName] = useState(currentUser?.name || '');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
@@ -77,7 +78,7 @@ export const TourDetail: React.FC<Props> = ({ tourId, currentUser, onNavigate })
   const submit = async () => {
     setFail('');
     if (!currentUser) { onNavigate('login'); return; }
-    const input = { date, time, people, customerName: name, customerPhone: phone, notes, packageId };
+    const input = { date, time, people, customerName: name, customerPhone: phone, notes, packageId, extraIds };
     const errs = validateBooking(tour, input, slots[`${tour.id}_${date}_${time.replace(':', '')}`], now);
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -106,6 +107,7 @@ export const TourDetail: React.FC<Props> = ({ tourId, currentUser, onNavigate })
             <p>{formatDateBR(done.date)} às {done.time}</p>
             <p>{done.people} pessoa{done.people > 1 ? 's' : ''} · {done.customerName}</p>
             {done.packageName && <p>Pacote: {done.packageName}</p>}
+            {(done.extras || []).length > 0 && <p>Extras: {(done.extras || []).map(x => x.name).join(', ')}{done.extrasTotal ? ` (R$ ${done.extrasTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})` : ''}</p>}
             {totalLabel(tour, done.people, done.packageId) && <p className="text-slate-500">Valor aproximado: {totalLabel(tour, done.people, done.packageId)}. A operadora confirma o valor e o pagamento pelo WhatsApp.</p>}
           </div>
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${primaryButton} w-full mt-5 !bg-emerald-600 hover:!bg-emerald-700`}><MessageCircle size={18} /> Falar com {tour.operatorName} no WhatsApp</a>
@@ -188,6 +190,23 @@ export const TourDetail: React.FC<Props> = ({ tourId, currentUser, onNavigate })
                         {pk.includes.length > 0 && <span className="block text-xs text-slate-500 mt-1">{pk.includes.join(' · ')}</span>}
                       </button>
                     ))}
+                  </div>
+                </Field>
+              )}
+              {(tour.extras || []).length > 0 && (
+                <Field label="Extras (opcional)" htmlFor="tb-extras" error={errors.extraIds}>
+                  <div id="tb-extras" className="space-y-2" data-testid="tour-extras">
+                    {tour.extras!.map(x => {
+                      const on = extraIds.includes(x.id);
+                      return (
+                        <button key={x.id} type="button" role="checkbox" aria-checked={on} onClick={() => setExtraIds(ids => on ? ids.filter(i => i !== x.id) : [...ids, x.id])}
+                          className={`w-full text-left rounded-2xl border px-4 py-3 transition-colors ${on ? 'border-ocean-600 bg-ocean-50 ring-2 ring-ocean-200' : 'border-slate-200 bg-white hover:border-ocean-300'}`}>
+                          <span className="flex items-baseline justify-between gap-2"><span className="font-black text-ocean-950">{on ? '✓ ' : '+ '}{x.name}</span><span className="font-black text-ocean-700">R$ {x.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} <span className="text-xs font-bold text-slate-400">{x.perPerson ? 'por pessoa' : 'por reserva'}</span></span></span>
+                          {x.description && <span className="block text-xs text-slate-500 mt-1">{x.description}</span>}
+                        </button>
+                      );
+                    })}
+                    {extraIds.length > 0 && <p className="text-xs font-bold text-ocean-700">Extras escolhidos: R$ {extrasTotal(tour, extraIds, people).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (somados ao passeio; a operadora confirma o valor)</p>}
                   </div>
                 </Field>
               )}

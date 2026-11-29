@@ -13,7 +13,7 @@ import { db } from './firebase';
 import { getCurrentUser } from './dataService';
 import { Tour, TourBooking, TourReview, TourSlot, User, UserRole } from '../types';
 import { TOUR_DRAFTS } from '../data/tourDrafts';
-import { BookingInput, brtDate, cleanPhone, findPackage, slotId, validateBooking } from './tourRules';
+import { BookingInput, brtDate, cleanPhone, extrasTotal, findPackage, pickExtras, slotId, validateBooking } from './tourRules';
 
 const TOURS = 'tours';
 const SLOTS = 'tourSlots';
@@ -92,11 +92,13 @@ export const createBooking = async (tour: Tour, input: BookingInput): Promise<To
   const slotRef = doc(db, SLOTS, sid);
   const bookingRef = doc(collection(db, BOOKINGS));
   const pkg = findPackage(tour, input.packageId);
+  const xs = pickExtras(tour, input.extraIds);
   const booking: TourBooking = {
     id: bookingRef.id, tourId: tour.id, tourTitle: tour.title, operatorName: tour.operatorName,
     date: input.date, time: input.time, people: input.people, customerName: input.customerName.trim(),
     customerPhone: cleanPhone(input.customerPhone), userId: user.id, status: 'pending', createdAt: new Date().toISOString(),
     ...(pkg ? { packageId: pkg.id, packageName: pkg.name, packagePrice: pkg.price } : {}),
+    ...(xs.length ? { extras: xs.map(x => ({ id: x.id, name: x.name, price: x.price, perPerson: x.perPerson })), extrasTotal: extrasTotal(tour, input.extraIds, input.people) } : {}),
     ...((input.notes || '').trim() ? { notes: input.notes!.trim() } : {}),
   };
   await runTransaction(db, async tx => {

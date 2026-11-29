@@ -7,7 +7,7 @@ import {
 } from '../../services/tourService';
 import { getBusinesses, getGlobalSettings } from '../../services/dataService';
 import {
-  TourErrors, WEEKDAYS, bookingWhatsappText, brtDate, dayAvailability, emptySchedule, formatDateBR, isDate, isTime, priceLabel, validateTour, whatsappLink,
+  TourErrors, WEEKDAYS, bookingWhatsappText, brtDate, dayAvailability, emptySchedule, formatDateBR, formatExtras, parseExtras, isDate, isTime, priceLabel, validateTour, whatsappLink,
 } from '../../services/tourRules';
 import { REGION_MUNICIPALITIES } from '../../services/regionGeo';
 import { ImageUpload } from '../ImageUpload';
@@ -36,6 +36,7 @@ const TourForm: React.FC<{
   const [blocked, setBlocked] = useState((initial?.schedule?.blockedDates || []).join(', '));
   const [extra, setExtra] = useState((initial?.schedule?.extraDates || []).map(x => `${x.date} ${x.times.join(' ')}`).join('\n'));
   const [pkgs, setPkgs] = useState<{ id: string; name: string; price: string; includes: string }[]>(() => (initial?.packages || []).map(x => ({ id: x.id, name: x.name, price: String(x.price), includes: x.includes.join('\n') })));
+  const [extrasTxt, setExtrasTxt] = useState(() => formatExtras(initial?.extras));
   const [errors, setErrors] = useState<TourErrors>({});
   const set = (p: Partial<typeof v>) => setV(prev => ({ ...prev, ...p }));
   const setSched = (p: Partial<TourSchedule>) => setV(prev => ({ ...prev, schedule: { ...prev.schedule, ...p } }));
@@ -53,7 +54,8 @@ const TourForm: React.FC<{
     const blockedDates = blocked.split(/[,\s]+/).filter(isDate);
     const extraDates = lines(extra).map(l => { const [d, ...t] = l.split(/\s+/); return { date: d, times: t.filter(isTime) }; }).filter(x => isDate(x.date) && x.times.length);
     const packages = pkgs.filter(x => x.name.trim() || x.price).map(x => ({ id: x.id, name: x.name.trim(), price: Number(String(x.price).replace(',', '.')) || 0, includes: lines(x.includes) }));
-    return { ...v, packages: packages.length ? packages : undefined, includes: lines(inc), notIncluded: lines(exc), schedule: { ...v.schedule, times: parsedTimes, blockedDates, extraDates } };
+    const extras = parseExtras(extrasTxt);
+    return { ...v, extras: extras.length ? extras : undefined, packages: packages.length ? packages : undefined, includes: lines(inc), notIncluded: lines(exc), schedule: { ...v.schedule, times: parsedTimes, blockedDates, extraDates } };
   };
   const submit = (publish: boolean) => {
     const t = build();
@@ -108,6 +110,11 @@ const TourForm: React.FC<{
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Preço por pessoa (R$)" htmlFor="t-price" error={errors.price} hint="Vazio = 'Consulte o valor'"><input id="t-price" type="number" min={0} step="0.01" className={inputClass(!!errors.price)} value={v.price ?? ''} onChange={e => set({ price: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
             <Field label="Nota do preço" htmlFor="t-pn"><input id="t-pn" className={inputClass()} placeholder="Ex.: crianças até 5 anos não pagam" value={v.priceNote || ''} onChange={e => set({ priceNote: e.target.value })} /></Field>
+          </div>
+          <div className="space-y-2" data-testid="tour-extras-editor">
+            <p className="text-xs font-black text-slate-600 uppercase tracking-wide">Produtos extras (opcional)</p>
+            <p className="text-xs text-slate-500">Itens que o cliente pode somar à reserva, como fotografia, drone ou vídeo. Um por linha: Nome | preço | pessoa ou reserva | descrição.</p>
+            <textarea id="t-extras" rows={4} className={inputClass()} value={extrasTxt} onChange={e => setExtrasTxt(e.target.value)} placeholder={'Fotografia profissional | 120 | reserva | 30 fotos tratadas no mesmo dia\nDrone | 250 | reserva | Vídeo aéreo do passeio\nVídeo com câmera de ação | 60 | pessoa'} />
           </div>
           <div className="space-y-3" data-testid="tour-packages-editor">
             <p className="text-xs font-black text-slate-600 uppercase tracking-wide">Pacotes (opcional)</p>

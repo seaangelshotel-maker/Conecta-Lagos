@@ -832,6 +832,17 @@ export interface TourReview {
   updatedAt?: string;
 }
 
+/** Produto extra opcional dentro de um passeio (fotografia, drone, etc.). */
+export interface TourExtra {
+  id: string;
+  name: string;
+  description?: string;
+  /** Preço em reais. */
+  price: number;
+  /** true = cobrado por pessoa; false = valor único por reserva. */
+  perPerson: boolean;
+}
+
 export interface Tour {
   id: string;
   title: string;
@@ -859,6 +870,8 @@ export interface Tour {
   groupPrices?: { people: number; price: number }[];
   /** Pacotes com preços diferentes (opcional). Com pacotes, o cliente escolhe um na reserva e o preço vem do pacote. */
   packages?: TourPackage[];
+  /** Extras opcionais que o cliente pode adicionar na reserva (fotografia, drone, etc.). */
+  extras?: TourExtra[];
   /** Vagas por saída. */
   capacityPerSlot: number;
   minPeople: number;
@@ -900,6 +913,9 @@ export interface TourBooking {
   packageId?: string;
   packageName?: string;
   packagePrice?: number;
+  /** Extras escolhidos (preço copiado do passeio no momento da reserva) e o total deles. */
+  extras?: { id: string; name: string; price: number; perPerson: boolean }[];
+  extrasTotal?: number;
   customerName: string;
   customerPhone: string;
   notes?: string;

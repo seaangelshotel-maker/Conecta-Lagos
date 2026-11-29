@@ -161,3 +161,16 @@ test('categoria deduzida do título e filtro por categoria/nota', async () => {
   assert.deepEqual(filterTours(tours, { minRating: 4 }, () => '', new Date(), r).map(t => t.id), ['a']);
   assert.deepEqual(filterTours(tours, { sort: 'mais-avaliado' }, () => '', new Date(), r).map(t => t.id), ['a', 'b']);
 });
+
+test('extras do passeio: leitura do admin e total por pessoa/reserva', async () => {
+  const { parseExtras, extrasTotal, formatExtras } = await import('../services/tourRules');
+  const xs = parseExtras('Fotografia profissional | 120 | reserva | 30 fotos\nDrone | 250,50 | reserva\nVídeo | 60 | pessoa\nSem preço | 0 | pessoa');
+  assert.equal(xs.length, 3);
+  assert.equal(xs[0].perPerson, false);
+  assert.equal(xs[1].price, 250.5);
+  assert.equal(xs[2].perPerson, true);
+  const t = { extras: xs };
+  assert.equal(extrasTotal(t, [xs[0].id, xs[2].id], 3), 120 + 60 * 3);
+  assert.equal(extrasTotal(t, ['nao-existe'], 3), 0);
+  assert.equal(parseExtras(formatExtras(xs)).length, 3);
+});

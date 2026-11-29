@@ -2,7 +2,7 @@
  * Passeios: regras puras de agenda, disponibilidade e reserva (sem Firestore).
  * Datas são "YYYY-MM-DD" e horários "HH:MM", sempre no horário de Brasília (UTC-3, sem horário de verão).
  */
-import type { Tour, TourBooking, TourCategory, TourReview, TourSchedule, TourSlot } from '../types';
+import type { Tour, TourBooking, TourCategory, TourExtra, TourReview, TourSchedule, TourSlot } from '../types';
 
 export const BRT_OFFSET = '-03:00';
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -94,9 +94,25 @@ export const nextDeparture = (tour: Tour, now = new Date(), horizonDays = 120): 
   departureDates(tour, now, horizonDays).find(d => dayAvailability(tour, d, {}, now).some(x => x.state === 'open'));
 
 export interface BookingInput {
-  date: string; time: string; people: number; customerName: string; customerPhone: string; notes?: string; packageId?: string;
+  date: string; time: string; people: number; customerName: string; customerPhone: string; notes?: string; packageId?: string; extraIds?: string[];
 }
 export type BookingErrors = Partial<Record<keyof BookingInput | 'slot', string>>;
+
+/** Extras do passeio escolhidos na reserva (ignora ids que não existem). */
+export const pickExtras = (t: Pick<Tour, 'extras'>, ids?: string[]) => (t.extras || []).filter(x => (ids || []).includes(x.id));
+/** Soma dos extras escolhidos para um número de pessoas. */
+export const extrasTotal = (t: Pick<Tour, 'extras'>, ids: string[] | undefined, people: number): number =>
+  pickExtras(t, ids).reduce((n, x) => n + x.price * (x.perPerson ? Math.max(1, people) : 1), 0);
+/** Lê extras digitados no admin: uma linha por extra, "Nome | preço | pessoa ou reserva | descrição". */
+export const parseExtras = (text: string): TourExtra[] =>
+  (text || '').split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => {
+    const [name, price, unit, ...desc] = l.split('|').map(x => x.trim());
+    const n = Number(String(price || '').replace(/[^0-9,.]/g, '').replace(',', '.'));
+    const slug = (name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || `extra${i + 1}`;
+    return { id: slug, name: name || '', price: Number.isFinite(n) ? n : 0, perPerson: !/reserva|grupo|unico|único/i.test(unit || ''), ...(desc.join(' | ') ? { description: desc.join(' | ') } : {}) };
+  }).filter(x => x.name && x.price > 0).slice(0, 10);
+export const formatExtras = (xs?: TourExtra[]): string =>
+  (xs || []).map(x => [x.name, String(x.price).replace('.', ','), x.perPerson ? 'pessoa' : 'reserva', x.description || ''].filter((v, i) => i < 3 || v).join(' | ')).join('\n');
 
 /** Pacote escolhido na reserva (ou undefined se o passeio não tem pacotes ou o id não existe). */
 export const findPackage = (t: Pick<Tour, 'packages'>, id?: string) => (t.packages || []).find(p => p.id === id);
@@ -121,6 +137,7 @@ export const validateBooking = (tour: Tour, b: BookingInput, slot: Pick<TourSlot
   else if (b.people < (tour.minPeople || 1)) e.people = `Mínimo de ${tour.minPeople} pessoas para esse passeio.`;
   else if (b.people > (tour.maxPeoplePerBooking || tour.capacityPerSlot)) e.people = `Máximo de ${tour.maxPeoplePerBooking || tour.capacityPerSlot} pessoas por reserva.`;
   if ((tour.packages || []).length > 0 && !findPackage(tour, b.packageId)) e.packageId = 'Escolha o pacote.';
+  if ((b.extraIds || []).some(id => !(tour.extras || []).some(x => x.id === id))) e.extraIds = 'Um dos extras escolhidos não existe mais.';
   if ((b.customerName || '').trim().length < 3) e.customerName = 'Informe seu nome.';
   const ph = cleanPhone(b.customerPhone);
   if (ph.length < 10 || ph.length > 13) e.customerPhone = 'Informe um WhatsApp com DDD.';
@@ -203,8 +220,8 @@ export const formatDateBR = (date: string): string => {
 };
 
 /** Mensagem pronta para o WhatsApp da operadora. */
-export const bookingWhatsappText = (b: Pick<TourBooking, 'tourTitle' | 'date' | 'time' | 'people' | 'customerName' | 'notes'> & Partial<Pick<TourBooking, 'packageName'>>): string =>
-  [`Olá! Fiz um pedido de reserva pelo Lagos GO.`, ``, `Passeio: ${b.tourTitle}`, b.packageName ? `Pacote: ${b.packageName}` : '', `Data: ${formatDateBR(b.date)} às ${b.time}`,
+export const bookingWhatsappText = (b: Pick<TourBooking, 'tourTitle' | 'date' | 'time' | 'people' | 'customerName' | 'notes'> & Partial<Pick<TourBooking, 'packageName' | 'extras'>>): string =>
+  [`Olá! Fiz um pedido de reserva pelo Lagos GO.`, ``, `Passeio: ${b.tourTitle}`, b.packageName ? `Pacote: ${b.packageName}` : '', (b.extras || []).length ? `Extras: ${(b.extras || []).map(x => x.name).join(', ')}` : '', `Data: ${formatDateBR(b.date)} às ${b.time}`,
     `Pessoas: ${b.people}`, `Nome: ${b.customerName}`, b.notes ? `Obs.: ${b.notes}` : '', ``, `Pode confirmar?`].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 
 export const whatsappLink = (phone: string, text: string): string => {
