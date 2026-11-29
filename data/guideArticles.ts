@@ -33,6 +33,11 @@ export const C = {
   alem: 'Arraial além das praias',
   chuva: 'O que fazer em dias de chuva',
   arredores: 'Explore os arredores',
+  cabofrio: 'Descubra Cabo Frio',
+  buzios: 'Descubra Búzios',
+  semgrana: 'Sem gastar muito',
+  comochegar: 'Como chegar e se locomover',
+  eventos: 'Eventos e agenda',
 } as const;
 
 /** Ordem em que as coleções aparecem na tela Descubra. */
