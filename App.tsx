@@ -379,7 +379,7 @@ function AppContent() {
         }
         return <AdminDashboard currentUser={user!} onNavigate={handleNavigate} onLogout={handleLogout} />;
       case 'journalist-dashboard':
-        if (user!.role !== UserRole.JOURNALIST && user!.role !== UserRole.CONTENT_CREATOR) {
+        if (user!.role !== UserRole.JOURNALIST && user!.role !== UserRole.CONTENT_CREATOR && user!.role !== UserRole.SUPER_ADMIN) {
             return <Redirect to="user-dashboard" onNavigate={handleNavigate} />;
         }
         return <JournalistDashboard currentUser={user!} onNavigate={handleNavigate} onLogout={handleLogout} />;

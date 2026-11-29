@@ -5,7 +5,7 @@ import { PostFilter, EMPTY_POST_FILTER, filterPosts, distinct } from '../../serv
 import { 
   saveDicasCategory, deleteDicasCategory, 
   saveDicasSubcategory, deleteDicasSubcategory,
-  deleteBlogPost, saveBlogPost, reassignBlogPostsAuthor
+  deleteBlogPost, saveBlogPost
 } from '../../services/dataService';
 import { 
   ChevronLeft, Plus, Trash2, Layers, BookOpen, 
@@ -16,6 +16,7 @@ interface BlogPostsManagerProps {
   blogPosts: BlogPost[];
   /** Conta principal (admin) que passa a assinar as matérias. */
   mainAuthor: { id: string; name: string };
+  onOpenEditor: () => void;
   dicasCategories: AppCategory[];
   onBack: () => void;
   onRefresh: () => void;
@@ -26,7 +27,7 @@ interface BlogPostsManagerProps {
 type TabType = 'POSTS' | 'CATEGORIES';
 
 export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
-  blogPosts, mainAuthor, dicasCategories, onBack, onRefresh, notify, confirm
+  blogPosts, mainAuthor, onOpenEditor, dicasCategories, onBack, onRefresh, notify, confirm
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('POSTS');
   const [postFilter, setPostFilter] = useState<PostFilter>(EMPTY_POST_FILTER);
@@ -103,20 +104,6 @@ export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
     }
   };
 
-  const notMine = blogPosts.filter(p => p.authorId !== mainAuthor.id || p.author !== mainAuthor.name);
-  const handleTakeOver = async () => {
-    const ok = await confirm(`Passar ${notMine.length} matéria(s) de jornalistas e outros autores para "${mainAuthor.name}"? O texto não muda; só o nome do autor. Depois você edita tudo pela sua conta.`);
-    if (!ok) return;
-    try {
-      const n = await reassignBlogPostsAuthor(notMine.map(p => p.id), mainAuthor.id, mainAuthor.name);
-      notify('success', `Pronto: ${n} matéria(s) agora estão em nome de ${mainAuthor.name}.`);
-      onRefresh();
-    } catch (e: any) {
-      console.error(e);
-      notify('error', `Não deu certo: ${e?.code || e?.message || 'erro ao salvar'}. Nenhuma matéria foi alterada além das já confirmadas.`);
-    }
-  };
-
   const handleDeletePost = async (id: string, title: string) => {
     const ok = await confirm(`Deseja excluir permanentemente a matéria "${title}"? Esta operação é irreversível.`);
     if (!ok) return;
@@ -183,13 +170,11 @@ export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
 
       {activeTab === 'POSTS' ? (
         <div className="space-y-4">
-          {notMine.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="take-over-posts">
-              <p className="text-sm font-bold text-amber-900">{notMine.length} matéria(s) estão em nome de outros autores. Passe tudo para {mainAuthor.name} para editar pela sua conta.</p>
-              <button onClick={handleTakeOver} className="shrink-0 h-11 px-5 rounded-xl bg-ocean-600 text-white text-xs font-black uppercase tracking-widest">Passar tudo para {mainAuthor.name}</button>
-            </div>
-          )}
-          
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-ocean-100 bg-ocean-50/50 p-4" data-testid="open-editor">
+            <p className="text-sm font-bold text-ocean-900">Todas as matérias do Feed aparecem em nome de {mainAuthor.name}. Para escrever ou editar, abra o editor.</p>
+            <button onClick={onOpenEditor} className="shrink-0 h-11 px-5 rounded-xl bg-ocean-600 text-white text-xs font-black uppercase tracking-widest">Abrir editor de matérias</button>
+          </div>
+
           <AdminFilterBar
             testId="filters-posts"
             search={postFilter.q}
