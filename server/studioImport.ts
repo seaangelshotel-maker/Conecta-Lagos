@@ -26,6 +26,11 @@ const goodSources = (s: unknown): string[] =>
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Data de publicação agendada válida (AAAA-MM-DD) ou ''. */
 export const scheduleDay = (v: unknown): string => (typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Hora de publicação agendada válida (HH:MM) ou ''. */
+export const scheduleTime = (v: unknown): string => (typeof v === 'string' && HM.test(v) ? v : '');
+/** Hora atual no Brasil (HH:MM). */
+export const nowHM = (): string => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).replace(/^24/, '00');
 const OFFICIAL = /oficial|prefeitura|\.gov\.br|organizador|organização/i;
 
 export const validateStudioArticle = (a: any): string | null => {
@@ -90,9 +95,16 @@ export async function handleStudioImport(req: Req, res: Res) {
             const jaNoAr = prev.exists && (prev.data() as any)?.status === 'published';
             // Matéria publicada só é atualizada quando o Studio pede (refresh): mantém publicada e a data original.
             if (jaNoAr && a.refresh !== true) return sendJson(res, 409, { error: `"${a.title}" já está publicada no site; correção de publicada é feita no painel.` });
-            const { refresh: _r, scheduledFor: _s, ...resto } = a;
-            const when = jaNoAr ? '' : scheduleDay(a.scheduledFor);
-            const clean = JSON.parse(JSON.stringify({ ...resto, sources: goodSources(a.sources), kind: 'guia', status: jaNoAr ? 'published' : 'draft', scheduledFor: when, ...(jaNoAr ? { date: (prev.data() as any)?.date || a.date } : {}), authorId: 'execute-studio', importBatch: a.importBatch || 'studio' }));
+            const { refresh: _r, scheduledFor: _s, scheduledTime: _t, publishNow: _p, ...resto } = a;
+            const agora = !jaNoAr && a.publishNow === true;
+            const when = jaNoAr || agora ? '' : scheduleDay(a.scheduledFor);
+            const hora = when ? scheduleTime(a.scheduledTime) : '';
+            const clean = JSON.parse(JSON.stringify({
+                ...resto, sources: goodSources(a.sources), kind: 'guia', status: jaNoAr || agora ? 'published' : 'draft', scheduledFor: when, scheduledTime: hora,
+                ...(jaNoAr ? { date: (prev.data() as any)?.date || a.date } : {}),
+                ...(agora ? { date: todayISO(), publishedAt: new Date().toISOString(), updatedAt: todayISO() } : {}),
+                authorId: 'execute-studio', importBatch: a.importBatch || 'studio',
+            }));
             await ref.set(clean, { merge: true });
             saved.push(a.id);
         }
@@ -102,10 +114,13 @@ export async function handleStudioImport(req: Req, res: Res) {
             const prev = await ref.get();
             const p = prev.exists ? (prev.data() as any) : null;
             if (p && p.status === 'published') return sendJson(res, 409, { error: `"${e.title}" já está publicado na agenda; correção de publicado é feita no painel.` });
+            const agora = e.publishNow === true;
+            const when = agora ? '' : scheduleDay(e.scheduledFor);
             const ev = JSON.parse(JSON.stringify({
                 ...pick(e, EVENT_KEYS), id: e.id, sources: goodSources(e.sources),
                 isFree: !!e.isFree, detailsTentative: !!e.detailsTentative,
-                source: 'admin', status: 'pending', scheduledFor: scheduleDay(e.scheduledFor), isFeatured: false, ownerId: 'execute-studio',
+                source: 'admin', status: agora ? 'published' : 'pending', scheduledFor: when, scheduledTime: when ? scheduleTime(e.scheduledTime) : '', isFeatured: false, ownerId: 'execute-studio',
+                ...(agora ? { approvedAt: now, approvedBy: 'execute-studio', rejectionReason: '' } : {}),
                 createdAt: p?.createdAt || now, updatedAt: now,
             }));
             await ref.set(ev);
@@ -198,31 +213,34 @@ export async function handleStudioEventUpdate(req: Req, res: Res) {
     }
 }
 
+/** Chegou a hora? Dia anterior sempre vale; no próprio dia, só depois da hora marcada (sem hora = o dia todo). */
+const dueTime = (x: any, today: string, hm: string) => x.scheduledFor < today || !scheduleTime(x.scheduledTime) || x.scheduledTime <= hm;
+
 /**
  * Publica o que está agendado e já chegou na data (hoje no horário do Brasil ou antes).
  * Matéria: rascunho com scheduledFor -> publicada (data da matéria = dia agendado).
  * Evento do Studio: pendente com scheduledFor -> publicado, desde que ainda não tenha acabado e continue válido.
  * Chamada pela rotina diária (api/expire-plans) e por /api/email?action=cron-publish.
  */
-export async function publishScheduled(db = adminDb(), today = todayISO()) {
+export async function publishScheduled(db = adminDb(), today = todayISO(), hm = nowHM()) {
     const now = new Date().toISOString();
     const out = { articles: [] as string[], events: [] as string[], skipped: [] as string[] };
     const arts = await db.collection('blog_posts').where('scheduledFor', '>=', '2000-01-01').where('scheduledFor', '<=', today).get();
     for (const d of arts.docs) {
         const a = d.data() as any;
-        if (a.status !== 'draft' || !scheduleDay(a.scheduledFor) || a.scheduledFor > today) continue;
+        if (a.status !== 'draft' || !scheduleDay(a.scheduledFor) || a.scheduledFor > today || !dueTime(a, today, hm)) continue;
         const err = validateStudioArticle({ ...a, id: d.id });
         if (err) { out.skipped.push(`${d.id}: ${err}`); continue; }
-        await d.ref.set({ status: 'published', date: a.scheduledFor, publishedAt: now, updatedAt: a.scheduledFor, scheduledFor: '' }, { merge: true });
+        await d.ref.set({ status: 'published', date: a.scheduledFor, publishedAt: now, updatedAt: a.scheduledFor, scheduledFor: '', scheduledTime: '' }, { merge: true });
         out.articles.push(d.id);
     }
     const evs = await db.collection('events').where('scheduledFor', '>=', '2000-01-01').where('scheduledFor', '<=', today).get();
     for (const d of evs.docs) {
         const e = d.data() as any;
-        if (e.status !== 'pending' || !scheduleDay(e.scheduledFor) || e.scheduledFor > today) continue;
+        if (e.status !== 'pending' || !scheduleDay(e.scheduledFor) || e.scheduledFor > today || !dueTime(e, today, hm)) continue;
         const err = validateStudioEvent({ ...e, id: d.id }, today);
         if (err) { out.skipped.push(`${d.id}: ${err}`); continue; }
-        await d.ref.set({ status: 'published', approvedAt: now, approvedBy: 'execute-studio-agendado', rejectionReason: '', scheduledFor: '', updatedAt: now }, { merge: true });
+        await d.ref.set({ status: 'published', approvedAt: now, approvedBy: 'execute-studio-agendado', rejectionReason: '', scheduledFor: '', scheduledTime: '', updatedAt: now }, { merge: true });
         out.events.push(d.id);
     }
     return out;
@@ -233,6 +251,15 @@ export async function handleCronPublish(req: Req, res: Res) {
     const secret = process.env.CRON_SECRET;
     if (!secret) return sendJson(res, 503, { error: 'CRON_SECRET não configurado.' });
     if (req.headers.authorization !== `Bearer ${secret}`) return sendJson(res, 401, { error: 'Não autorizado.' });
+    try { return sendJson(res, 200, { ok: true, ...(await publishScheduled()) }); }
+    catch (e: any) { return sendJson(res, 500, { error: e?.message || 'Erro ao publicar agendados.' }); }
+}
+
+/**
+ * Publica o que está vencido. Sem senha de propósito: só publica o que o próprio dono já agendou e que passou na validação
+ * ao entrar; quem chama não escolhe nada. É chamada a cada 30 minutos pelo GitHub Actions (hora exata do agendamento).
+ */
+export async function handlePublishDue(req: Req, res: Res) {
     try { return sendJson(res, 200, { ok: true, ...(await publishScheduled()) }); }
     catch (e: any) { return sendJson(res, 500, { error: e?.message || 'Erro ao publicar agendados.' }); }
 }

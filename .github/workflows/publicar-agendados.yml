@@ -1,0 +1,14 @@
+name: Publicar agendados do Studio
+# A cada 30 min chama o site para publicar o que o Execute Studio agendou e já chegou na hora.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Chamar publish-due
+        run: curl -fsS --max-time 60 "https://lagosgo.com.br/api/email?action=publish-due"
