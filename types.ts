@@ -347,6 +347,8 @@ export interface ImageCredit {
 }
 
 export interface BlogPost {
+  /** Publicação agendada (AAAA-MM-DD): continua rascunho até a data e a rotina diária publica. Vem do Execute Studio. */
+  scheduledFor?: string;
   /** Crédito da foto de capa quando ela é de terceiros. */
   imageCredit?: ImageCredit;
   /** Traduções prontas (en/es/fr) dos textos, gravadas ao salvar. */
@@ -744,6 +746,8 @@ export type EventStatus = 'pending' | 'published' | 'rejected' | 'cancelled';
 export type EventSource = 'official' | 'admin' | 'merchant';
 
 export interface AppEvent {
+  /** Aprovação agendada (AAAA-MM-DD) vinda do Execute Studio; a rotina diária publica na data. */
+  scheduledFor?: string;
   id: string;
   /** Crédito da foto quando a capa é uma foto ilustrativa de terceiros (ver data/eventPhotos.ts). */
   imageCredit?: ImageCredit;

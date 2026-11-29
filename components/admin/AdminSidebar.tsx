@@ -1,10 +1,8 @@
-
-import React from 'react';
-import { 
-  Plus, Ticket, Store, Star, 
-  Settings, BarChart3, Users,
-  Utensils, MapPin, Layers, Zap,
-  PenTool, ShoppingBag, CreditCard, QrCode, HardDrive, ShieldAlert, Network, CalendarDays, Globe2, Ship, UserPlus
+import React, { useState } from 'react';
+import {
+  Plus, Ticket, Store, Star, Settings, BarChart3, Users, Utensils, MapPin, Layers, Zap,
+  PenTool, CreditCard, QrCode, ShieldAlert, Network, CalendarDays, Globe2, Ship, UserPlus,
+  LogOut, Menu, X, Bell, Filter, Home, Image as ImageIcon, LayoutGrid, Newspaper, BadgePercent
 } from 'lucide-react';
 import { User, UserRole } from '../../types';
 
@@ -16,164 +14,140 @@ interface AdminSidebarProps {
   onLogout: () => void;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ 
-  view, setView, currentUser, onNavigate, onLogout 
-}) => {
+type Item = { v: string; label: string; icon: React.ReactNode; testid?: string; tone?: 'danger' | 'special' };
+type Group = { title: string; items: Item[] };
+
+const I = (C: any) => <C size={17} />;
+
+const superGroups: Group[] = [
+  { title: 'Visão geral', items: [{ v: 'HOME', label: 'Dashboard', icon: I(BarChart3) }] },
+  {
+    title: 'Conteúdo do site',
+    items: [
+      { v: 'ECOSYSTEM', label: 'Matérias do guia e ecossistema', icon: I(Network) },
+      { v: 'BLOG_POSTS', label: 'Feed de dicas', icon: I(PenTool) },
+      { v: 'EVENTS', label: 'Agenda de eventos', icon: I(CalendarDays), testid: 'tab-events' },
+      { v: 'TOURS', label: 'Passeios e reservas', icon: I(Ship), testid: 'tab-tours' },
+      { v: 'COLLECTIONS', label: 'Coleções', icon: I(Layers) },
+      { v: 'LOCATIONS', label: 'Locais (cidades e bairros)', icon: I(MapPin) },
+    ],
+  },
+  {
+    title: 'Home do app',
+    items: [
+      { v: 'HIGHLIGHTS', label: 'Destaques (banners)', icon: I(ImageIcon) },
+      { v: 'HOME_DISCOVERY', label: 'Categorias e lugares', icon: I(LayoutGrid) },
+      { v: 'HOME_EDITORIAL', label: 'Destaque das matérias', icon: I(Newspaper) },
+      { v: 'BLOG_ADS', label: 'Patrocínios de dicas', icon: I(Zap) },
+    ],
+  },
+  {
+    title: 'Comercial',
+    items: [
+      { v: 'BUSINESSES', label: 'Empresas', icon: I(Store) },
+      { v: 'REQUESTS', label: 'Solicitações', icon: I(Layers) },
+      { v: 'PLANS', label: 'Planos de assinatura', icon: I(BadgePercent) },
+      { v: 'FUNNEL', label: 'Funil dos planos', icon: I(Filter) },
+      { v: 'COUPONS', label: 'Cupons', icon: I(Ticket) },
+      { v: 'REDEMPTIONS', label: 'Resgates', icon: I(QrCode) },
+      { v: 'PAYMENT_SETTINGS', label: 'Pagamentos', icon: I(CreditCard), tone: 'special' },
+    ],
+  },
+  {
+    title: 'Pessoas',
+    items: [
+      { v: 'USERS', label: 'Usuários', icon: I(Users) },
+      { v: 'NEW_USERS', label: 'Novos usuários', icon: I(UserPlus) },
+      { v: 'REVIEWS', label: 'Avaliações', icon: I(Star) },
+      { v: 'MODERATION', label: 'Moderação', icon: I(ShieldAlert), tone: 'danger' },
+    ],
+  },
+  {
+    title: 'Crescimento',
+    items: [
+      { v: 'SEO', label: 'SEO', icon: I(Globe2), testid: 'tab-seo' },
+      { v: 'NOTIFICATIONS', label: 'Notificações', icon: I(Bell) },
+    ],
+  },
+];
+
+const companyGroups: Group[] = [
+  {
+    title: 'Minha empresa',
+    items: [
+      { v: 'HOME', label: 'Dashboard', icon: I(BarChart3) },
+      { v: 'MENU', label: 'Cardápio', icon: I(Utensils) },
+      { v: 'COUPONS', label: 'Meus cupons', icon: I(Ticket) },
+      { v: 'REDEMPTIONS', label: 'Resgates', icon: I(QrCode) },
+      { v: 'EVENTS', label: 'Eventos', icon: I(CalendarDays), testid: 'tab-events' },
+      { v: 'MY_PLAN', label: 'Meu plano', icon: I(Star) },
+      { v: 'PROFILE', label: 'Configurar empresa', icon: I(Settings) },
+    ],
+  },
+];
+
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ view, setView, currentUser, onLogout }) => {
   const isSuperAdmin = currentUser.role === UserRole.SUPER_ADMIN;
+  const groups = isSuperAdmin ? superGroups : companyGroups;
+  const [open, setOpen] = useState(false);
+  const current = groups.flatMap(g => g.items).find(i => i.v === view);
 
-  return (
-    <div className="flex flex-nowrap md:flex-wrap gap-2 md:gap-3 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
-      <button 
-        onClick={() => setView('HOME')} 
-        className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'HOME' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-      >
-        <BarChart3 size={16} className="md:w-[18px] md:h-[18px]" /> DASHBOARD
-      </button>
+  const go = (v: string) => { setView(v); setOpen(false); };
 
-      <button 
-        onClick={() => setView('COUPONS')} 
-        className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'COUPONS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-      >
-        <Ticket size={16} className="md:w-[18px] md:h-[18px]" /> MEUS CUPONS
-      </button>
-
-      <button 
-        onClick={() => setView('REDEMPTIONS')} 
-        className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'REDEMPTIONS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-      >
-        <QrCode size={16} className="md:w-[18px] md:h-[18px]" /> RESGATES
-      </button>
-
-      {isSuperAdmin && (
-        <button
-          onClick={() => setView('TOURS')}
-          data-testid="tab-tours"
-          className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'TOURS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-        >
-          <Ship size={16} className="md:w-[18px] md:h-[18px]" /> PASSEIOS
+  const list = (
+    <nav aria-label="Menu do painel" className="space-y-5">
+      {groups.map(g => (
+        <div key={g.title}>
+          <p className="px-3 mb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">{g.title}</p>
+          <div className="space-y-0.5">
+            {g.items.map(it => {
+              const active = view === it.v;
+              const tone = it.tone === 'danger' ? 'text-red-600 hover:bg-red-50' : 'text-slate-600 hover:bg-orange-50 hover:text-orange-700';
+              return (
+                <button
+                  key={it.v}
+                  onClick={() => go(it.v)}
+                  data-testid={it.testid}
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-bold text-left transition-colors ${active ? 'bg-orange-500 text-white shadow-md shadow-orange-500/25' : tone}`}
+                >
+                  <span className="shrink-0">{it.icon}</span>
+                  <span className="truncate">{it.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {!isSuperAdmin && (
+        <button onClick={() => go('CREATE_COUPON')} className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-orange-500 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95">
+          <Plus size={16} /> Novo cupom
         </button>
       )}
-
-      <button 
-        onClick={() => setView('EVENTS')} 
-        data-testid="tab-events"
-        className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'EVENTS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-      >
-        <CalendarDays size={16} className="md:w-[18px] md:h-[18px]" /> EVENTOS
+      <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-bold text-red-500 hover:bg-red-50 transition-colors">
+        <LogOut size={17} /> Sair
       </button>
+    </nav>
+  );
 
-      {isSuperAdmin ? (
-        <>
-          <button 
-            onClick={() => setView('BUSINESSES')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'BUSINESSES' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Store size={16} className="md:w-[18px] md:h-[18px]" /> EMPRESAS
-          </button>
-          <button 
-            onClick={() => setView('REQUESTS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'REQUESTS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Layers size={16} className="md:w-[18px] md:h-[18px]" /> SOLICITAÇÕES
-          </button>
-          <button 
-            onClick={() => setView('USERS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'USERS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Users size={16} className="md:w-[18px] md:h-[18px]" /> USUÁRIOS
-          </button>
-          <button 
-            onClick={() => setView('NEW_USERS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'NEW_USERS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <UserPlus size={16} className="md:w-[18px] md:h-[18px]" /> NOVOS USUÁRIOS
-          </button>
-          <button 
-            onClick={() => setView('LOCATIONS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'LOCATIONS' ? 'bg-emerald-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-emerald-600 shadow-sm'}`}
-          >
-            <MapPin size={16} className="md:w-[18px] md:h-[18px]" /> LOCAIS
-          </button>
-          <button 
-            onClick={() => setView('COLLECTIONS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'COLLECTIONS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Layers size={16} className="md:w-[18px] md:h-[18px]" /> COLEÇÕES
-          </button>
-          <button 
-            onClick={() => setView('REVIEWS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'REVIEWS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Star size={16} className="md:w-[18px] md:h-[18px]" /> AVALIAÇÕES
-          </button>
-          <button 
-            onClick={() => setView('BLOG_ADS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'BLOG_ADS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Zap size={16} className="md:w-[18px] md:h-[18px]" /> PATROCÍNIOS DICAS
-          </button>
-          <button 
-            onClick={() => setView('BLOG_POSTS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'BLOG_POSTS' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <PenTool size={16} className="md:w-[18px] md:h-[18px]" /> FEED DE DICAS
-          </button>
-          <button
-            onClick={() => setView('MODERATION')}
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'MODERATION' ? 'bg-red-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-red-600 shadow-sm'}`}
-          >
-            <ShieldAlert size={16} className="md:w-[18px] md:h-[18px]" /> MODERAÇÃO
-          </button>
-          <button 
-            onClick={() => setView('ECOSYSTEM')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'ECOSYSTEM' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Network size={16} className="md:w-[18px] md:h-[18px]" /> ECOSSISTEMA
-          </button>
-
-          <button 
-            onClick={() => setView('SEO')} data-testid="tab-seo" 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'SEO' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Globe2 size={16} className="md:w-[18px] md:h-[18px]" /> SEO
-          </button>
-          <button 
-            onClick={() => setView('PAYMENT_SETTINGS')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'PAYMENT_SETTINGS' ? 'bg-purple-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-purple-600 shadow-sm'}`}
-          >
-            <CreditCard size={16} className="md:w-[18px] md:h-[18px]" /> PAGAMENTOS
-          </button>
-        </>
-      ) : (
-        <>
-          <button 
-            onClick={() => setView('MENU')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'MENU' ? 'bg-ocean-600 text-white shadow-lg' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Utensils size={16} className="md:w-[18px] md:h-[18px]" /> CARDÁPIO
-          </button>
-          <button 
-            onClick={() => setView('MY_PLAN')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs shadow-lg transition-all flex items-center gap-2 group whitespace-nowrap ${view === 'MY_PLAN' ? 'bg-gold-600 text-white' : 'bg-gradient-to-tr from-gold-500 to-gold-400 text-white shadow-gold-500/20'}`}
-          >
-            <Star size={16} className="md:w-[18px] md:h-[18px] group-hover:rotate-12 transition-transform" /> 
-            <div className="text-left">
-              <p className="leading-none">MEU PLANO</p>
-              {currentUser.plan && <p className="text-[7px] md:text-[8px] opacity-80 mt-0.5 uppercase tracking-widest">{currentUser.plan}</p>}
-            </div>
-          </button>
-          <button 
-            onClick={() => setView(view === 'PROFILE' ? (isSuperAdmin ? 'BUSINESSES' : 'HOME') : 'PROFILE')} 
-            className={`px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs transition-all flex items-center gap-2 whitespace-nowrap ${view === 'PROFILE' ? 'bg-slate-200 text-slate-700' : 'bg-white border border-slate-100 text-ocean-600 shadow-sm'}`}
-          >
-            <Settings size={16} className="md:w-[18px] md:h-[18px]" /> {view === 'PROFILE' ? 'VOLTAR' : 'CONFIGURAR EMPRESA'}
-          </button>
-          <button onClick={() => setView('CREATE_COUPON')} className="bg-ocean-600 text-white px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs shadow-lg shadow-ocean-600/20 active:scale-95 transition-all whitespace-nowrap">
-            + NOVO CUPOM
-          </button>
-        </>
-      )}
-      <button onClick={onLogout} className="px-4 md:px-6 py-3 md:py-4 bg-red-50 text-red-500 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs whitespace-nowrap">SAIR</button>
-    </div>
+  return (
+    <aside className="lg:sticky lg:top-4 lg:self-start" data-testid="admin-sidebar">
+      {/* Celular: barra com o menu recolhido */}
+      <div className="lg:hidden">
+        <button
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          className="w-full flex items-center justify-between gap-3 bg-white border border-slate-100 shadow-sm rounded-2xl px-4 py-3"
+        >
+          <span className="flex items-center gap-2 text-sm font-black text-slate-800">
+            <Home size={16} className="text-orange-500" /> {current?.label || 'Painel'}
+          </span>
+          <span className="flex items-center gap-1 text-xs font-bold text-slate-500">{open ? <X size={18} /> : <Menu size={18} />} Menu</span>
+        </button>
+        {open && <div className="mt-2 bg-white border border-slate-100 shadow-lg rounded-2xl p-3 max-h-[70vh] overflow-y-auto">{list}</div>}
+      </div>
+      {/* Computador: painel lateral fixo */}
+      <div className="hidden lg:block bg-white border border-slate-100 shadow-sm rounded-3xl p-3 max-h-[calc(100vh-2rem)] overflow-y-auto">{list}</div>
+    </aside>
   );
 };

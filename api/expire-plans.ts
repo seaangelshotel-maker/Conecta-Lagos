@@ -5,6 +5,7 @@ import { adminAlert, planExpired, planExpiring } from '../server/mailTemplates.j
 import { adminRecipients, isEmail, mailConfigured, sendMail, siteUrl } from '../server/mail.js';
 import { purgeOldAccess } from '../server/access.js';
 import { processRedemptions } from '../server/redemptions.js';
+import { publishScheduled } from '../server/studioImport.js';
 import { needsDowngrade, downgradeFields, FREE_PLAN_ID } from '../services/planRules.js';
 
 /**
@@ -42,7 +43,9 @@ export default async function handler(req: Req, res: Res) {
         const redemptions = await processRedemptions(db).catch(e => { console.error('[redemptions] erro:', e); return { error: true }; });
         // Retenção de IP/acesso: apaga registros com mais de 180 dias.
         const accessPurged = await purgeOldAccess().catch(e => { console.error('[access] erro:', e); return -1; });
-        return sendJson(res, 200, { checked: snap.size, downgraded, warned, redemptions, accessPurged });
+        // Matérias e eventos agendados pelo Execute Studio que chegaram na data.
+        const scheduled = await publishScheduled(db).catch(e => { console.error('[agendados] erro:', e); return { error: true }; });
+        return sendJson(res, 200, { checked: snap.size, downgraded, warned, redemptions, accessPurged, scheduled });
     } catch (error) {
         console.error('[expire-plans] erro:', error);
         return sendJson(res, 500, { error: 'Erro ao rebaixar planos vencidos.' });

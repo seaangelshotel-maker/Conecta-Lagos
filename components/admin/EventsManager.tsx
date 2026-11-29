@@ -136,6 +136,7 @@ const EventForm: React.FC<{
 
 const statusBadge = (e: AppEvent) => {
   if (e.status === 'published') return eventPhase(e) === 'past' ? <Badge tone="slate">Encerrado</Badge> : <Badge tone="green">No ar</Badge>;
+  if (e.status === 'pending' && e.scheduledFor) return <Badge tone="amber">Agendado para {e.scheduledFor.split('-').reverse().slice(0, 2).join('/')}</Badge>;
   if (e.status === 'pending') return <Badge tone="amber">Aguardando aprovação</Badge>;
   if (e.status === 'rejected') return <Badge tone="red">Recusado</Badge>;
   return <Badge tone="slate">Cancelado</Badge>;

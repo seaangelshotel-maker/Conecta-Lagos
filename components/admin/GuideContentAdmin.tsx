@@ -44,7 +44,7 @@ export const GuideContentAdmin: React.FC = () => {
     const importStudio = () => run(async () => { const n = await importStudioArticles(studioTxt); setStudioTxt(''); notify('success', `${n} matéria(s) do Execute Studio cadastrada(s) como rascunho.`); }, 'Importação concluída.');
     const importAll = () => run(async () => { await runGuideImport(); }, 'Matérias cadastradas.');
     const toggle = (a: BlogPost, k: 'featured' | 'popular') => run(() => setGuideArticleFlags(a.id, { [k]: !a[k] }), 'Atualizado.');
-    const setStatus = (a: BlogPost) => run(() => setGuideArticleFlags(a.id, { status: a.status === 'draft' ? 'published' : 'draft' }), a.status === 'draft' ? 'Matéria publicada.' : 'Matéria despublicada.');
+    const setStatus = (a: BlogPost) => run(() => setGuideArticleFlags(a.id, { status: a.status === 'draft' ? 'published' : 'draft', scheduledFor: '' }), a.status === 'draft' ? 'Matéria publicada.' : 'Matéria despublicada.');
 
     const open = (a: BlogPost) => { setOpenId(openId === a.id ? null : a.id); setDraft({ excerpt: a.excerpt, tags: a.tags || [], collections: a.collections || [], related: a.related ? { ...a.related } : {} }); setRelQuery(''); };
     const saveDraft = (a: BlogPost) => run(() => setGuideArticleFlags(a.id, draft as any), 'Matéria salva.');
@@ -90,7 +90,7 @@ export const GuideContentAdmin: React.FC = () => {
                             <div key={a.id} className="border border-slate-100 rounded-2xl" data-testid={`guide-row-${a.slug}`}>
                                 <div className="p-3 flex flex-wrap items-center gap-2">
                                     <button onClick={() => open(a)} className="flex-1 min-w-[200px] text-left font-bold text-sm text-ocean-950">{a.title}</button>
-                                    <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${a.status === 'draft' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}`}>{a.status === 'draft' ? 'Rascunho' : 'Publicada'}</span>
+                                    <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${a.status === 'draft' ? (a.scheduledFor ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-500') : 'bg-emerald-100 text-emerald-700'}`}>{a.status === 'draft' ? (a.scheduledFor ? `Agendada ${a.scheduledFor.split('-').reverse().slice(0, 2).join('/')}` : 'Rascunho') : 'Publicada'}</span>
                                     <button disabled={busy} onClick={() => toggle(a, 'featured')} aria-label="Destacar" title="Destaque" className={`p-2 rounded-lg ${a.featured ? 'bg-amber-100 text-amber-700' : 'bg-slate-50 text-slate-400'}`}><Star size={15} /></button>
                                     <button disabled={busy} onClick={() => toggle(a, 'popular')} aria-label="Popular" title="Popular" className={`p-2 rounded-lg ${a.popular ? 'bg-rose-100 text-rose-700' : 'bg-slate-50 text-slate-400'}`}><Flame size={15} /></button>
                                     <button disabled={busy} onClick={() => setStatus(a)} aria-label={a.status === 'draft' ? 'Publicar' : 'Despublicar'} className="p-2 rounded-lg bg-slate-50 text-slate-600">{a.status === 'draft' ? <Eye size={15} /> : <EyeOff size={15} />}</button>

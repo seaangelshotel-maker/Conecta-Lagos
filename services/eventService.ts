@@ -216,7 +216,7 @@ export const setEventStatus = async (ev: AppEvent, status: EventStatus, reason?:
   const admin = requireAdmin();
   const now = new Date().toISOString();
   await updateDoc(doc(db, COL, ev.id), clean({
-    status, updatedAt: now,
+    status, updatedAt: now, scheduledFor: '',
     ...(status === 'published' ? { approvedAt: now, approvedBy: admin.id, rejectionReason: '' } : {}),
     ...(status === 'rejected' ? { rejectionReason: (reason || '').trim() } : {}),
   }));

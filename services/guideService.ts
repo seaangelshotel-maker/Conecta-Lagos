@@ -48,7 +48,7 @@ export const saveGuideArticle = async (a: BlogPost) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('dataUpdated'));
 };
 
-export const setGuideArticleFlags = async (id: string, flags: Partial<Pick<BlogPost, 'status' | 'featured' | 'popular' | 'collections' | 'tags' | 'excerpt' | 'title' | 'subtitle' | 'category' | 'related' | 'relatedSlugs' | 'order'>>) => {
+export const setGuideArticleFlags = async (id: string, flags: Partial<Pick<BlogPost, 'status' | 'scheduledFor' | 'featured' | 'popular' | 'collections' | 'tags' | 'excerpt' | 'title' | 'subtitle' | 'category' | 'related' | 'relatedSlugs' | 'order'>>) => {
   requireAdmin();
   await updateDoc(doc(db, 'blog_posts', id), clean(flags));
   if (_articles) _articles = sortArticles(_articles.map(a => (a.id === id ? { ...a, ...flags } : a)));

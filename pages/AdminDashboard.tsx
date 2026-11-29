@@ -564,8 +564,10 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const isExpired = isSubscriptionExpired();
 
   return (
-    <div className="pb-32 pt-10 px-4 max-w-7xl mx-auto space-y-8 animate-in fade-in">
+    <div className="pb-32 pt-6 px-4 max-w-[1500px] mx-auto space-y-6 lg:space-y-0 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 lg:items-start animate-in fade-in">
       <SEO title="Painel administrativo" noindex />
+      <AdminSidebar view={view} setView={setView} currentUser={currentUser} onNavigate={onNavigate} onLogout={onLogout} />
+      <div className="min-w-0 space-y-8">
       
       {isExpired && view !== 'MY_PLAN' && (
           <div className="bg-red-50 border border-red-200 p-6 rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-6 animate-in fade-in">
@@ -622,15 +624,6 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                       {showPlanPreview && <PlanPreview onClose={() => setShowPlanPreview(false)} onChoose={() => { setShowPlanPreview(false); onNavigate('pricing-plans'); }} />}
                   </div>
               </div>
-          </div>
-          <div className="w-full md:w-auto overflow-hidden">
-            <AdminSidebar 
-              view={view} 
-              setView={setView} 
-              currentUser={currentUser} 
-              onNavigate={onNavigate} 
-              onLogout={onLogout} 
-            />
           </div>
       </div>
 
@@ -3640,6 +3633,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
               </div>
           </div>
       )}
+      </div>
     </div>
   );
 };
