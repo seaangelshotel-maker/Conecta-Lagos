@@ -1,30 +1,56 @@
 import React from 'react';
-import { CloudRain, Sun, Cloud, ArrowRight } from 'lucide-react';
+import { CloudRain, Sun, Cloud } from 'lucide-react';
 import { fetchDayWeather, suggestionsFor, type DayWeather } from '../services/weather';
 
-/** Sugestões do dia conforme o tempo. Se não conseguir o tempo, não mostra nada (sem chute). */
+const TONE = {
+  chuva: { box: 'border-sky-100 bg-sky-50/60', icon: 'bg-sky-100 text-sky-600', chip: 'bg-white text-sky-800 border-sky-100' },
+  nublado: { box: 'border-slate-200 bg-slate-50', icon: 'bg-slate-100 text-slate-500', chip: 'bg-white text-slate-700 border-slate-200' },
+  sol: { box: 'border-amber-100 bg-amber-50/60', icon: 'bg-amber-100 text-amber-600', chip: 'bg-white text-amber-800 border-amber-100' },
+} as const;
+
+/** Sugestões do dia conforme o tempo. Se não conseguir o tempo, não mostra nada (sem chute).
+ *  Os atalhos ficam numa faixa só; quando não cabem, correm bem devagar (pausa ao tocar). */
 export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) => void }> = ({ onNavigate }) => {
   const [w, setW] = React.useState<DayWeather | null>(null);
+  const [slide, setSlide] = React.useState(false);
+  const [paused, setPaused] = React.useState(false);
+  const rowRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { let on = true; fetchDayWeather().then(x => { if (on) setW(x); }); return () => { on = false; }; }, []);
-  if (!w) return null;
-  const s = suggestionsFor(w.kind);
+
+  const s = w ? suggestionsFor(w.kind) : null;
+  React.useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const first = el.firstElementChild as HTMLElement | null;
+    // a primeira metade é a lista original; se ela é mais larga que a faixa, corre
+    setSlide(!reduce && !!first && first.scrollWidth > el.clientWidth + 2);
+  }, [w]);
+
+  if (!w || !s) return null;
+  const tone = TONE[w.kind];
   const Icon = w.kind === 'chuva' ? CloudRain : w.kind === 'nublado' ? Cloud : Sun;
-  const tone = w.kind === 'chuva' ? 'from-sky-500 to-cyan-400' : w.kind === 'nublado' ? 'from-slate-500 to-slate-400' : 'from-amber-400 to-orange-400';
+  const chips = (key: string) => s.items.map(i => (
+    <button key={key + i.label} type="button" onClick={() => onNavigate(i.page, i.params)}
+      className={`shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-bold active:scale-95 ${tone.chip}`}>{i.label}</button>
+  ));
   return (
     <section className="px-4" aria-label="Tempo de hoje" data-testid="weather-today">
-      <div className={`rounded-3xl bg-gradient-to-br ${tone} text-white p-3.5 shadow-sm`}>
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-2xl bg-white/25 flex items-center justify-center shrink-0"><Icon size={22} /></span>
-          <div className="min-w-0">
-            <div className="font-black leading-tight">{s.title}</div>
-            <div className="text-xs opacity-95">Cabo Frio{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
+      <style>{`@keyframes lgSlide{from{transform:translateX(0)}to{transform:translateX(-50%)}}`}</style>
+      <div className={`rounded-2xl border px-3 py-2.5 ${tone.box}`}>
+        <div className="flex items-center gap-2.5">
+          <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${tone.icon}`}><Icon size={17} /></span>
+          <div className="min-w-0 leading-tight">
+            <div className="text-sm font-black text-ocean-950">{s.title}</div>
+            <div className="text-[11px] text-slate-500">Cabo Frio{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
           </div>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {s.items.map(i => (
-            <button key={i.label} type="button" onClick={() => onNavigate(i.page, i.params)}
-              className="inline-flex items-center gap-1 rounded-full bg-white text-slate-900 px-3.5 py-2 text-sm font-black active:scale-95">{i.label} <ArrowRight size={13} /></button>
-          ))}
+        <div ref={rowRef} className={`mt-2 overflow-hidden ${slide ? '[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]' : ''}`}
+          onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          <div className="flex w-max gap-2" style={slide ? { animation: 'lgSlide 45s linear infinite', animationPlayState: paused ? 'paused' : 'running' } : undefined}>
+            <div className="flex gap-2 pr-2">{chips('a')}</div>
+            {slide && <div className="flex gap-2 pr-2" aria-hidden="true">{chips('b')}</div>}
+          </div>
         </div>
       </div>
     </section>
