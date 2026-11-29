@@ -58,8 +58,18 @@ export const BusinessMiniCard: React.FC<{ business: BusinessProfile; onOpen: (b:
 };
 
 const inline = (text: string): React.ReactNode[] =>
-  text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
-    part.startsWith('**') ? <strong key={i} className="font-black text-ocean-950">{part.slice(2, -2)}</strong> : <React.Fragment key={i}>{part}</React.Fragment>);
+  text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).filter(Boolean).map((part, i) => {
+    if (part.startsWith('**')) return <strong key={i} className="font-black text-ocean-950">{part.slice(2, -2)}</strong>;
+    const m = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (m) {
+      const href = m[2];
+      const interno = href.startsWith('/') || /^https:\/\/(www\.)?lagosgo\.com\.br/i.test(href);
+      if (interno || /^https:\/\//i.test(href)) {
+        return <a key={i} href={href} className="font-bold text-ocean-600 underline underline-offset-2" {...(interno ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{m[1]}</a>;
+      }
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
 
 const CALLOUT: Record<string, { label: string; cls: string; Icon: any }> = {
   'dica': { label: 'Dica', cls: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: Lightbulb },

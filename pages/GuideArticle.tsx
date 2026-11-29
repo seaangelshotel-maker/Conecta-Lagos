@@ -103,6 +103,20 @@ export const GuideArticle: React.FC<Props> = ({ slug, onNavigate }) => {
         <article className="bg-white rounded-3xl shadow-sm border border-slate-100 px-5 md:px-9 py-7">
           <p className="text-lg font-bold text-ocean-950 leading-relaxed">{article.excerpt}</p>
           <GuideContent text={article.content} />
+          {article.faq && article.faq.length > 0 && (
+            <section className="mt-8 pt-6 border-t border-slate-100" aria-label="Perguntas frequentes">
+              <h2 className="font-black text-ocean-950 text-xl mb-3">Perguntas frequentes</h2>
+              {article.faq.map((f, i) => (
+                <div key={i} className="mb-4">
+                  <h3 className="font-black text-ocean-950 text-[15px]">{f.q}</h3>
+                  <p className="text-[15px] text-slate-700 leading-relaxed mt-1">{f.a}</p>
+                </div>
+              ))}
+            </section>
+          )}
+          {article.updatedAt && article.updatedAt !== (article.date || '').slice(0, 10) && (
+            <p className="mt-6 text-xs font-bold text-slate-400">Atualizado em {article.updatedAt.split('-').reverse().join('/')}</p>
+          )}
           {article.tags && article.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-8 pt-6 border-t border-slate-100">
               {article.tags.map(t => <span key={t} className="text-[11px] font-bold text-ocean-600 bg-ocean-50 rounded-full px-3 py-1">#{t}</span>)}

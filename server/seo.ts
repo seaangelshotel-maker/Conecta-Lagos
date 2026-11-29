@@ -130,7 +130,7 @@ const todayBR = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0,
 export const sitemapEntries = async () => {
   const [biz, posts, cols, events] = await Promise.all([
     fsList('businesses', ['status', 'isBlocked', 'name']).catch(() => []),
-    fsList('blog_posts', ['status', 'title', 'kind', 'slug', 'date']).catch(() => []),
+    fsList('blog_posts', ['status', 'title', 'kind', 'slug', 'date', 'updatedAt']).catch(() => []),
     fsList('collections', ['active', 'title']).catch(() => []),
     fsQueryEq('events', 'status', 'published').catch(() => []),
   ]);
@@ -138,7 +138,7 @@ export const sitemapEntries = async () => {
   biz.filter(isLive).forEach(b => entries.push({ path: `/business/${encodeURIComponent(b.id)}`, priority: '0.7', freq: 'weekly' }));
   posts.filter(isPublished).forEach(p => entries.push({
     path: p.kind === 'guia' ? `/guia/${encodeURIComponent(p.slug || p.id)}` : `/blog/${encodeURIComponent(p.id)}`,
-    lastmod: isoDate(p.date), priority: p.kind === 'guia' ? '0.8' : '0.6', freq: 'monthly',
+    lastmod: isoDate(p.updatedAt) || isoDate(p.date), priority: p.kind === 'guia' ? '0.8' : '0.6', freq: p.kind === 'guia' ? 'weekly' : 'monthly',
   }));
   cols.filter(c => c.active !== false && c.title).forEach(c => entries.push({ path: `/collection/${encodeURIComponent(c.id)}`, priority: '0.5', freq: 'weekly' }));
   // Eventos publicados que ainda não acabaram (os encerrados saem do mapa do site).
@@ -251,16 +251,21 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
     const slug = decodeURIComponent(m[1]);
     const a = (await fsGet(`blog_posts/guia_${slug}`).catch(() => null)) || (await fsFindBySlug(slug).catch(() => null));
     if (!a || !isPublished(a)) return NOT_FOUND(def, 'Matéria não encontrada');
+    const faq: { q: string; a: string }[] = Array.isArray(a.faq) ? a.faq.filter((f: any) => f && f.q && f.a) : [];
+    const tipoLd = ['Article', 'BlogPosting', 'NewsArticle'].includes(String(a.schemaType || '').split(' ')[0]) ? String(a.schemaType).split(' ')[0] : 'Article';
+    const words = textOf(a.content || '').split(/\s+/).filter(Boolean).length;
     const ld = {
-      '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.excerpt, inLanguage: 'pt-BR',
-      datePublished: isoDate(a.date) || undefined, dateModified: isoDate(a.date) || undefined, image: httpImg(a.imageUrl),
-      author: { '@type': 'Organization', name: a.author || BRAND }, publisher: { '@type': 'Organization', name: BRAND },
-      mainEntityOfPage: canonical, keywords: (a.tags || []).join(', ') || undefined, articleSection: a.category,
+      '@context': 'https://schema.org', '@type': tipoLd, headline: clip(a.title, 110), description: a.excerpt, inLanguage: 'pt-BR',
+      datePublished: isoDate(a.date) || undefined, dateModified: isoDate(a.updatedAt) || isoDate(a.date) || undefined, image: httpImg(a.imageUrl),
+      author: { '@type': 'Organization', name: a.author || BRAND, url: base }, publisher: { '@type': 'Organization', name: BRAND, url: base },
+      mainEntityOfPage: canonical, keywords: (a.metaKeywords || (a.tags || []).join(', ')) || undefined, articleSection: a.category,
+      wordCount: words || undefined, isAccessibleForFree: true,
     };
+    const faqLd = faq.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null;
     return {
       title: `${a.metaTitle || a.title} | ${BRAND}`, description: clip(a.metaDescription || a.excerpt || '', 160), image: a.imageUrl, type: 'article', canonical,
-      jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Feed', '/blog'], [a.title, clean]])],
-      body: `<article><h1>${esc(a.title)}</h1>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}<p>${esc(a.excerpt)}</p>${textOf(a.content).split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}</article>`,
+      jsonLd: [ld, ...(faqLd ? [faqLd] : []), breadcrumbs(base, [['Início', '/'], ['Guia', '/guide'], [a.title, clean]])],
+      body: `<article><h1>${esc(a.title)}</h1>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}<p>${esc(a.excerpt)}</p>${textOf(a.content).split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}${faq.map(f => `<h2>${esc(f.q)}</h2><p>${esc(f.a)}</p>`).join('')}</article>`,
     };
   }
 

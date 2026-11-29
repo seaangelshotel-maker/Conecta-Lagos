@@ -83,8 +83,11 @@ export async function handleStudioImport(req: Req, res: Res) {
         for (const a of arts) {
             const ref = db.collection('blog_posts').doc(a.id);
             const prev = await ref.get();
-            if (prev.exists && (prev.data() as any)?.status === 'published') return sendJson(res, 409, { error: `"${a.title}" já está publicada no site; correção de publicada é feita no painel.` });
-            const clean = JSON.parse(JSON.stringify({ ...a, sources: goodSources(a.sources), kind: 'guia', status: 'draft', authorId: 'execute-studio', importBatch: a.importBatch || 'studio' }));
+            const jaNoAr = prev.exists && (prev.data() as any)?.status === 'published';
+            // Matéria publicada só é atualizada quando o Studio pede (refresh): mantém publicada e a data original.
+            if (jaNoAr && a.refresh !== true) return sendJson(res, 409, { error: `"${a.title}" já está publicada no site; correção de publicada é feita no painel.` });
+            const { refresh: _r, ...resto } = a;
+            const clean = JSON.parse(JSON.stringify({ ...resto, sources: goodSources(a.sources), kind: 'guia', status: jaNoAr ? 'published' : 'draft', ...(jaNoAr ? { date: (prev.data() as any)?.date || a.date } : {}), authorId: 'execute-studio', importBatch: a.importBatch || 'studio' }));
             await ref.set(clean, { merge: true });
             saved.push(a.id);
         }

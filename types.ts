@@ -384,6 +384,12 @@ export interface BlogPost {
   order?: number;
   /** Fontes conferidas (links) da matéria, vindas do Execute Studio. */
   sources?: string[];
+  /** SEO vindo do Execute Studio. */
+  imageAlt?: string;
+  updatedAt?: string;
+  faq?: { q: string; a: string }[];
+  blogType?: string;
+  schemaType?: string;
 }
 
 export interface GuideRelated {
