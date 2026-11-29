@@ -13,6 +13,7 @@ const SESSION_KEY = 'user_gps';
 // Escolha da pessoa (cidade ou "geral"): é preferência, não rastreamento; fica só no aparelho.
 const PREF_KEY = 'lagos_go_preferred_city';
 export const GENERAL = 'geral';
+const ASKED_KEY = 'lagos_go_geo_asked';
 
 export type LocationStatus = 'idle' | 'asking' | 'ok' | 'denied' | 'unavailable' | 'manual';
 type LatLng = { lat: number; lng: number };
@@ -131,6 +132,15 @@ export const useRegionLocation = (): RegionLocation => {
     document.addEventListener('visibilitychange', refresh);
     return () => { cancelled = true; document.removeEventListener('visibilitychange', refresh); };
   }, [hasGps]);
+
+  // Automático: na primeira visita (sem GPS salvo e sem escolha manual), pede a localização uma única vez por aparelho.
+  // Se a pessoa recusar ou ignorar, segue em "toda a região"; ela pode trocar a cidade quando quiser.
+  useEffect(() => {
+    if (readStored() || readChoice()) return;
+    try { if (localStorage.getItem(ASKED_KEY)) return; localStorage.setItem(ASKED_KEY, '1'); } catch { /* sem armazenamento: não insiste */ return; }
+    request();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const located = gps ? locateMunicipality(gps) : null;
   const gpsInRegion = !!located?.inRegion;

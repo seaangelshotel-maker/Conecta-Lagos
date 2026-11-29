@@ -15,7 +15,7 @@ import { ArticleCard, BusinessMiniCard } from '../components/GuideCards';
 import { CollaborationCta } from '../components/RelatedContent';
 import { SearchBar, HScroller } from '../components/DiscoverUI';
 import { FilterSheet, countFilters, type HomeFilters } from '../components/FilterSheet';
-import { nearbyAdaptive, REGION_MUNICIPALITIES } from '../services/regionGeo';
+import { nearbyAdaptive, prioritizeNear, REGION_MUNICIPALITIES } from '../services/regionGeo';
 import { useRegionLocation } from '../hooks/useRegionLocation';
 import { SEO } from '../components/SEO';
 import { cityLandingBySlug, cityLandingByCityId } from '../services/seoRoutes';
@@ -104,7 +104,9 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
   const needItem = findNeed(need);
   const results = useMemo(() => {
     const list = filterBusinesses(businesses, { categories, categoryId: cat, filterId: flt, cityId: city, query: q, where, amenities: am, amenityDefs });
-    return needItem ? list.filter(b => needMatch(b, needItem)) : list;
+    const f = needItem ? list.filter(b => needMatch(b, needItem)) : list;
+    // Sem busca e fora de "perto"/"melhores": o que está na cidade da pessoa vem na frente (nada some).
+    return !q.trim() && flt !== 'perto' && flt !== 'melhores' ? prioritizeNear(f, where) : f;
   }, [businesses, categories, cat, flt, city, q, where, am, amenityDefs, needItem]);
   const matchedArticles = useMemo(() => (q.trim() ? searchArticles(articles, q) : []), [articles, q]);
   const filterInfo = CONTEXT_FILTERS.find(f => f.id === flt);

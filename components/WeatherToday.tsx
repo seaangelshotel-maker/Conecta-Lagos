@@ -10,12 +10,12 @@ const TONE = {
 
 /** Sugestões do dia conforme o tempo. Se não conseguir o tempo, não mostra nada (sem chute).
  *  Os atalhos ficam numa faixa só; quando não cabem, correm bem devagar (pausa ao tocar). */
-export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) => void }> = ({ onNavigate }) => {
+export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) => void; where?: { lat: number; lng: number } | null; placeName?: string }> = ({ onNavigate, where, placeName }) => {
   const [w, setW] = React.useState<DayWeather | null>(null);
   const [slide, setSlide] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const rowRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => { let on = true; fetchDayWeather().then(x => { if (on) setW(x); }); return () => { on = false; }; }, []);
+  React.useEffect(() => { let on = true; fetchDayWeather(where).then(x => { if (on) setW(x); }); return () => { on = false; }; }, [where?.lat, where?.lng]);
 
   const s = w ? suggestionsFor(w.kind) : null;
   React.useLayoutEffect(() => {
@@ -42,7 +42,7 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
           <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${tone.icon}`}><Icon size={17} /></span>
           <div className="min-w-0 leading-tight">
             <div className="text-sm font-black text-ocean-950">{s.title}</div>
-            <div className="text-[11px] text-slate-500">Cabo Frio{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
+            <div className="text-[11px] text-slate-500">{placeName || 'Região dos Lagos'}{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
           </div>
         </div>
         <div ref={rowRef} className={`mt-2 overflow-hidden ${slide ? '[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]' : ''}`}

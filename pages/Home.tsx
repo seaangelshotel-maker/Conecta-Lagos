@@ -18,7 +18,7 @@ import { LeadCard, CompactCard, openContent } from '../components/FeedCards';
 import { PARTNER_DISCLOSURE } from '../services/partnerBanners';
 import { getAllBusinesses, getBlogPosts, getCollections, getHomeHighlights, redeemCoupon } from '../services/dataService';
 import { getGuideArticles } from '../services/guideService';
-import { orderFeedByGeo } from '../services/regionGeo';
+import { orderFeedByGeo, prioritizeNear } from '../services/regionGeo';
 import { pickEditorial } from '../services/editorialPick';
 import { useRegionLocation } from '../hooks/useRegionLocation';
 import { RegionChip } from '../components/RegionChip';
@@ -69,13 +69,16 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   const [businesses, setBusinesses] = useState<BusinessProfile[]>([]);
   const [placesLoading, setPlacesLoading] = useState(true);
   const [cat, setCat] = useState('');
-  const [highlights, setHighlights] = useState<HomeHighlight[]>([]);
+  const [allHighlights, setAllHighlights] = useState<HomeHighlight[]>([]);
   const [slide, setSlide] = useState(0);
   const [collections, setCollections] = useState<Collection[]>([]);
   const loc = useRegionLocation();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<HomeFilters>(EMPTY_FILTERS);
   const currentMuni = loc.municipality?.id ?? null;
+  // Banner com cidades marcadas só aparece nelas; sem marcação, aparece para todos.
+  const highlights = useMemo(() => allHighlights.filter(h => !h.cities?.length || (!!currentMuni && h.cities.includes(currentMuni))), [allHighlights, currentMuni]);
+  useEffect(() => { setSlide(0); }, [currentMuni]);
   const [guides, setGuides] = useState<BlogPost[]>([]);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
@@ -87,7 +90,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   useEffect(() => {
     let alive = true;
     getAllBusinesses().then(b => { if (alive) setBusinesses(b); }).catch(() => {}).finally(() => alive && setPlacesLoading(false));
-    getHomeHighlights().then(h => { if (alive) setHighlights((h || []).filter(x => x.active !== false)); }).catch(() => {});
+    getHomeHighlights().then(h => { if (alive) setAllHighlights((h || []).filter(x => x.active !== false)); }).catch(() => {});
     getCollections().then(c => { if (alive) setCollections((c || []).filter(x => x.active)); }).catch(() => {});
     getGuideArticles(false).then(g => { if (alive) setGuides(g); }).catch(() => {});
     getBlogPosts().then(p => { if (alive) setPosts(p || []); }).catch(() => {});
@@ -101,7 +104,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   }, [highlights.length]);
 
   const counts = useMemo(() => countByCategory(businesses, categories), [businesses, categories]);
-  const places = useMemo(() => (cat ? filterBusinesses(businesses, { categories, categoryId: cat, filterId: 'populares' }) : []), [businesses, categories, cat]);
+  const places = useMemo(() => (cat ? prioritizeNear(filterBusinesses(businesses, { categories, categoryId: cat, filterId: 'populares' }), loc.where) : []), [businesses, categories, cat, loc.where]);
   const catLabel = categories.find(c => c.id === cat)?.label || '';
   const needNow = useMemo(() => needNowCounts(businesses), [businesses]);
 
@@ -206,7 +209,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
           </div>}
         </section>
 
-        <WeatherToday onNavigate={onNavigate} />
+        <WeatherToday onNavigate={onNavigate} where={loc.where} placeName={loc.municipality?.name} />
 
         <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
 
@@ -305,7 +308,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
           </section>
         )}
 
-        <div className="px-4">
+        {(!currentMuni || currentMuni === 'cabo-frio') && <div className="px-4">
           <button onClick={() => onNavigate('cinema')} data-testid="home-cinema-banner"
             className="w-full flex items-center gap-4 text-left rounded-3xl bg-gradient-to-br from-orange-500 to-amber-400 text-white p-4 shadow-sm active:scale-[0.99] transition-transform">
             <span className="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center shrink-0"><Clapperboard size={24} /></span>
@@ -316,7 +319,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
             </span>
             <ArrowRight size={18} className="shrink-0" />
           </button>
-        </div>
+        </div>}
 
         <PartnerBanners />
 

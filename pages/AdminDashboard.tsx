@@ -4,6 +4,7 @@ import { canOrder, menuProgress, menuBytes, MENU_BYTES_WARN } from '../services/
 import React, { useState, useEffect } from 'react';
 import { useNotification } from '../components/NotificationSystem';
 import { AmenityPicker } from '../components/AmenityPicker';
+import { REGION_MUNICIPALITIES } from '../services/regionGeo';
 import { User, Coupon, BusinessProfile, DEFAULT_AMENITIES, MenuSection, MenuItem, CompanyRequest, UserRole, PricingPlan, HomeHighlight, City, Neighborhood, AppCategory, AppAmenity, BlogAd, BlogPost } from '../types';
 import { 
   getCoupons, saveCoupon, deleteCoupon, getBusinesses, getAllBusinesses, 
@@ -3789,6 +3790,19 @@ const HighlightsManager: React.FC<{ highlights: HomeHighlight[]; onBack: () => v
                                         value={editingHighlight.order} 
                                         onChange={e => setEditingHighlight({...editingHighlight, order: parseInt(e.target.value)})} 
                                     />
+                                </div>
+                                <div className="col-span-full" data-testid="highlight-cities">
+                                    <label className="block text-[10px] font-black text-slate-400 uppercase mb-2 ml-1">Aparece em quais cidades? (nenhuma marcada = todas)</label>
+                                    <div className="flex flex-wrap gap-2">
+                                        {REGION_MUNICIPALITIES.map(m => {
+                                            const on = (editingHighlight.cities || []).includes(m.id);
+                                            return (
+                                                <button key={m.id} type="button"
+                                                    onClick={() => setEditingHighlight({...editingHighlight, cities: on ? (editingHighlight.cities || []).filter(x => x !== m.id) : [...(editingHighlight.cities || []), m.id]})}
+                                                    className={`px-3 py-2 rounded-full text-xs font-black border ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-slate-600 border-slate-200'}`}>{m.name}</button>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                                 <div className="flex items-center gap-3 pt-6">
                                     <button 

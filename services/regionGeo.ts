@@ -37,6 +37,13 @@ export const MUNICIPALITY_MAX_KM = 14;
 /** Acima disso, a pessoa está fora da região: a descoberta usa a região toda como referência. */
 export const REGION_MAX_KM = 35;
 
+/** Põe na frente o que está perto da pessoa (até MUNICIPALITY_MAX_KM). Ordem estável: não esconde nada, só prioriza. */
+export const prioritizeNear = <T extends { lat?: number; lng?: number }>(items: T[], where: { lat: number; lng: number } | null | undefined): T[] => {
+  if (!where) return items;
+  const tier = (x: T) => (typeof x.lat === 'number' && typeof x.lng === 'number' && haversineKm(where, { lat: x.lat, lng: x.lng }) <= MUNICIPALITY_MAX_KM ? 0 : 1);
+  return items.map((x, i) => ({ x, i, t: tier(x) })).sort((a, b) => a.t - b.t || a.i - b.i).map(o => o.x);
+};
+
 export const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 6371;
   const toRad = (d: number) => (d * Math.PI) / 180;

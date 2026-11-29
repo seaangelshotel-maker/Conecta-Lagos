@@ -26,22 +26,25 @@ export const suggestionsFor = (kind: DayWeather['kind']): { title: string; items
 };
 
 const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=-22.8794&longitude=-42.0186&current=temperature_2m,precipitation,weather_code,wind_speed_10m&timezone=America%2FSao_Paulo';
-const KEY = 'lg_weather_v1';
+const KEY = 'lg_weather_v2';
 const TTL = 30 * 60 * 1000;
 
-export const fetchDayWeather = async (): Promise<DayWeather | null> => {
+export const fetchDayWeather = async (where?: { lat: number; lng: number } | null): Promise<DayWeather | null> => {
+  const lat = where ? where.lat.toFixed(2) : '-22.88';
+  const lng = where ? where.lng.toFixed(2) : '-42.02';
+  const key = `${KEY}:${lat}:${lng}`;
   try {
-    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(KEY) : null;
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null;
     if (raw) { const c = JSON.parse(raw); if (Date.now() - c.at < TTL) return c.w as DayWeather; }
   } catch { /* sem cache */ }
   try {
-    const r = await fetch(URL_);
+    const r = await fetch(where ? URL_.replace('latitude=-22.8794', `latitude=${lat}`).replace('longitude=-42.0186', `longitude=${lng}`) : URL_);
     if (!r.ok) return null;
     const j = await r.json();
     const c = j?.current;
     if (!c || typeof c.weather_code !== 'number') return null;
     const w: DayWeather = { kind: classifyWeather(c.weather_code, Number(c.precipitation) || 0), temp: Number.isFinite(c.temperature_2m) ? Math.round(c.temperature_2m) : null, windKmh: Number.isFinite(c.wind_speed_10m) ? Math.round(c.wind_speed_10m) : null };
-    try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), w })); } catch { /* ok */ }
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), w })); } catch { /* ok */ }
     return w;
   } catch { return null; }
 };

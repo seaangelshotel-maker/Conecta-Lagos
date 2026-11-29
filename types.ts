@@ -429,6 +429,8 @@ export interface HomeHighlight {
   active: boolean;
   /** Destaque de parceiro com link de afiliado: mostra a etiqueta "Parceiro" e o aviso de comissão. */
   partner?: boolean;
+  /** Cidades (ids de município, ex.: 'arraial-do-cabo') em que o banner aparece. Vazio ou ausente = todas. */
+  cities?: string[];
 }
 
 export interface FeaturedConfig {

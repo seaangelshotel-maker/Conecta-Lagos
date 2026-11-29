@@ -151,3 +151,16 @@ test('quem está em Arraial vê Cabo Frio ou Araruama sem perder nada', () => {
   assert.equal(c[0].title, 'Cabo Frio: festa');
   assert.equal(c.length, 3);
 });
+
+test('prioritizeNear: perto vem na frente, ordem estável e nada some', async () => {
+  const { prioritizeNear } = await import('../services/regionGeo');
+  const items = [
+    { id: 'longe', lat: -22.92, lng: -42.51 },
+    { id: 'sem-coord' },
+    { id: 'perto1', lat: -22.966, lng: -42.027 },
+    { id: 'perto2', lat: -22.97, lng: -42.03 },
+  ];
+  const out = prioritizeNear(items, { lat: -22.9662, lng: -42.0278 }).map(x => x.id);
+  assert.deepEqual(out, ['perto1', 'perto2', 'longe', 'sem-coord']);
+  assert.equal(prioritizeNear(items, null), items);
+});
