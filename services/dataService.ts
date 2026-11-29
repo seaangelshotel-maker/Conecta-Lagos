@@ -2107,6 +2107,20 @@ export const setBlogPostConnection = async (postId: string, name: string, connec
     notifyListeners();
 };
 
+/** Admin: passa a autoria de matérias do Feed/Guia para uma conta (ex.: Lagos GO). Só troca autor; não mexe em texto nem em tradução. */
+export const reassignBlogPostsAuthor = async (postIds: string[], authorId: string, authorName: string): Promise<number> => {
+    let done = 0;
+    for (let i = 0; i < postIds.length; i += 400) {
+        const batch = writeBatch(db);
+        postIds.slice(i, i + 400).forEach(id => batch.update(doc(db, 'blog_posts', id), { author: authorName, authorId }));
+        await batch.commit();
+        done += Math.min(400, postIds.length - i);
+    }
+    _posts = _posts.map(p => postIds.includes(p.id) ? { ...p, author: authorName, authorId } : p);
+    notifyListeners();
+    return done;
+};
+
 export const deleteBlogPost = async (id: string) => {
     _posts = _posts.filter(p => p.id !== id);
     await deleteDoc(doc(db, 'blog_posts', id));

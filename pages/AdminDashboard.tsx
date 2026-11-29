@@ -3186,6 +3186,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
       {view === 'BLOG_POSTS' && currentUser.role === UserRole.SUPER_ADMIN && (
           <BlogPostsManager 
             blogPosts={blogPosts}
+            mainAuthor={{ id: currentUser.id, name: 'Lagos GO' }}
             dicasCategories={dicasCategories}
             onBack={() => setView('HOME')}
             onRefresh={refreshData}

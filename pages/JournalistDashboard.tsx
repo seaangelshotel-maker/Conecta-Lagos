@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, BlogPost, AppCategory } from '../types';
+import { User, BlogPost, AppCategory, UserRole } from '../types';
 import { getBlogPosts, saveBlogPost, deleteBlogPost, getDicasCategories, saveDicasCategory, saveDicasSubcategory } from '../services/dataService';
 import { Pencil, Trash2, Plus, Image as ImageIcon, Tag, Globe, Settings, FileText, CheckCircle, XCircle, LayoutDashboard, FolderPlus, Link as LinkIcon, X, Loader2, LogOut, ChevronRight, Clock, Zap, Trophy, Store, Send } from 'lucide-react';
 import { ImageUpload } from '../components/ImageUpload';
@@ -42,7 +42,9 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
       getDicasCategories()
     ]);
     const isYuri = currentUser.email?.toLowerCase() === 'contato.yuriguida@gmail.com';
-    const myPosts = allPosts.filter(p => p.authorId === currentUser.id || (isYuri && p.authorId === 'yuri_guida'));
+    // Admin principal enxerga e edita todas as matérias do Feed (as do Guia têm painel próprio).
+    const isMainAdmin = currentUser.role === UserRole.SUPER_ADMIN;
+    const myPosts = allPosts.filter(p => isMainAdmin ? p.kind !== 'guia' : (p.authorId === currentUser.id || (isYuri && p.authorId === 'yuri_guida')));
     setPosts(myPosts);
     setCategories(cats);
   };

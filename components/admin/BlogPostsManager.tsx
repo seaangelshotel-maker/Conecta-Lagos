@@ -5,7 +5,7 @@ import { PostFilter, EMPTY_POST_FILTER, filterPosts, distinct } from '../../serv
 import { 
   saveDicasCategory, deleteDicasCategory, 
   saveDicasSubcategory, deleteDicasSubcategory,
-  deleteBlogPost, saveBlogPost 
+  deleteBlogPost, saveBlogPost, reassignBlogPostsAuthor
 } from '../../services/dataService';
 import { 
   ChevronLeft, Plus, Trash2, Layers, BookOpen, 
@@ -14,6 +14,8 @@ import {
 
 interface BlogPostsManagerProps {
   blogPosts: BlogPost[];
+  /** Conta principal (admin) que passa a assinar as matérias. */
+  mainAuthor: { id: string; name: string };
   dicasCategories: AppCategory[];
   onBack: () => void;
   onRefresh: () => void;
@@ -24,7 +26,7 @@ interface BlogPostsManagerProps {
 type TabType = 'POSTS' | 'CATEGORIES';
 
 export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
-  blogPosts, dicasCategories, onBack, onRefresh, notify, confirm
+  blogPosts, mainAuthor, dicasCategories, onBack, onRefresh, notify, confirm
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('POSTS');
   const [postFilter, setPostFilter] = useState<PostFilter>(EMPTY_POST_FILTER);
@@ -101,6 +103,20 @@ export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
     }
   };
 
+  const notMine = blogPosts.filter(p => p.authorId !== mainAuthor.id || p.author !== mainAuthor.name);
+  const handleTakeOver = async () => {
+    const ok = await confirm(`Passar ${notMine.length} matéria(s) de jornalistas e outros autores para "${mainAuthor.name}"? O texto não muda; só o nome do autor. Depois você edita tudo pela sua conta.`);
+    if (!ok) return;
+    try {
+      const n = await reassignBlogPostsAuthor(notMine.map(p => p.id), mainAuthor.id, mainAuthor.name);
+      notify('success', `Pronto: ${n} matéria(s) agora estão em nome de ${mainAuthor.name}.`);
+      onRefresh();
+    } catch (e: any) {
+      console.error(e);
+      notify('error', `Não deu certo: ${e?.code || e?.message || 'erro ao salvar'}. Nenhuma matéria foi alterada além das já confirmadas.`);
+    }
+  };
+
   const handleDeletePost = async (id: string, title: string) => {
     const ok = await confirm(`Deseja excluir permanentemente a matéria "${title}"? Esta operação é irreversível.`);
     if (!ok) return;
@@ -167,6 +183,12 @@ export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
 
       {activeTab === 'POSTS' ? (
         <div className="space-y-4">
+          {notMine.length > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="take-over-posts">
+              <p className="text-sm font-bold text-amber-900">{notMine.length} matéria(s) estão em nome de outros autores. Passe tudo para {mainAuthor.name} para editar pela sua conta.</p>
+              <button onClick={handleTakeOver} className="shrink-0 h-11 px-5 rounded-xl bg-ocean-600 text-white text-xs font-black uppercase tracking-widest">Passar tudo para {mainAuthor.name}</button>
+            </div>
+          )}
           
           <AdminFilterBar
             testId="filters-posts"
@@ -226,7 +248,7 @@ export const BlogPostsManager: React.FC<BlogPostsManagerProps> = ({
                     <div className="flex-1 min-w-0">
                       <h4 className="font-semibold text-slate-900 text-sm leading-tight mb-1 line-clamp-2 md:line-clamp-1">{post.title}</h4>
                       <p className="text-xs text-slate-400 font-bold uppercase tracking-wide">
-                        Por: <span className="text-slate-600 font-extrabold">{post.authorName || 'Jornalista'}</span>
+                        Por: <span className="text-slate-600 font-extrabold">{post.author || 'Sem autor'}</span>
                       </p>
                     </div>
 
