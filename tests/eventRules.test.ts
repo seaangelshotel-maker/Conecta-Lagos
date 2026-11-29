@@ -221,3 +221,11 @@ test('eventos da varredura: ids únicos, válidos e com fonte', () => {
   }
   assert.ok(OFFICIAL_EVENTS_EXTRA.length >= 15);
 });
+
+import { eventMissing } from '../services/eventRules.js';
+test('eventMissing: evento vazio lista o que falta; completo devolve lista vazia', () => {
+  assert.ok(eventMissing({ title: 'X' } as any).includes('imagem'));
+  const full: any = { description: 'a'.repeat(90), locationName: 'Praia Grande', address: 'Av. X, 1', startTime: '20:00', priceText: 'Gratuito', infoUrl: 'https://x.gov.br', sourceLabel: 'Prefeitura', coverImage: 'https://x/y.jpg' };
+  assert.deepEqual(eventMissing(full), []);
+  assert.ok(eventMissing({ ...full, detailsTentative: true, startTime: '' }).length === 0);
+});

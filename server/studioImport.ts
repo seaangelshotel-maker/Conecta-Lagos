@@ -2,7 +2,7 @@ import type { Req, Res } from './http.js';
 import { sendJson, readJsonBody } from './http.js';
 import { adminDb } from './firebaseAdmin.js';
 import { timingSafeEqual } from 'crypto';
-import { validateEvent, todayISO } from '../services/eventRules.js';
+import { validateEvent, todayISO, eventMissing } from '../services/eventRules.js';
 
 /**
  * Ponte Execute Studio -> Lagos GO.
@@ -129,5 +129,58 @@ export async function handleStudioStatus(req: Req, res: Res) {
         });
     } catch (e: any) {
         return sendJson(res, 500, { error: e?.message || 'Erro ao ler.' });
+    }
+}
+
+/** Lista os eventos do site (todas as situações) com o que falta em cada um. */
+export async function handleStudioEvents(req: Req, res: Res) {
+    if (!auth(req, res)) return;
+    try {
+        const snap = await adminDb().collection('events').limit(600).get();
+        const events = snap.docs.map(d => {
+            const e = { ...(d.data() as any), id: d.id };
+            return { ...e, missing: eventMissing(e) };
+        });
+        return sendJson(res, 200, { ok: true, events, checkedAt: new Date().toISOString() });
+    } catch (e: any) {
+        return sendJson(res, 500, { error: e?.message || 'Erro ao ler eventos.' });
+    }
+}
+
+const UPDATE_KEYS = [...EVENT_KEYS, 'imageSource'];
+const isHttps = (u: unknown) => typeof u === 'string' && /^https:\/\//.test(u);
+
+/**
+ * Edita um evento já cadastrado (inclusive publicado). Ação feita pelo Yuri dentro do Studio, então vale como aprovação dele.
+ * Não muda a situação (publicado continua publicado). Grava quem editou e quando, e o que ainda falta ("em análise").
+ */
+export async function handleStudioEventUpdate(req: Req, res: Res) {
+    if (!auth(req, res)) return;
+    try {
+        const body = await readJsonBody<{ id?: string; patch?: any }>(req);
+        const id = String(body.id || '');
+        if (!/^[A-Za-z0-9_-]{3,120}$/.test(id)) return sendJson(res, 400, { error: 'id de evento inválido.' });
+        const patch = pick(body.patch || {}, UPDATE_KEYS);
+        for (const k of ['coverImage', 'infoUrl', 'ticketUrl', 'sourceUrl']) {
+            if ((patch as any)[k] && !(k === 'coverImage' ? (isHttps((patch as any)[k]) || /^\/eventos\//.test((patch as any)[k])) : isHttps((patch as any)[k])))
+                return sendJson(res, 400, { error: `${k}: use um link https.` });
+        }
+        const ref = adminDb().collection('events').doc(id);
+        const prev = await ref.get();
+        if (!prev.exists) return sendJson(res, 404, { error: 'Evento não encontrado.' });
+        const merged = { ...(prev.data() as any), ...patch };
+        const errs = validateEvent({
+            title: merged.title, description: merged.description, category: merged.category, startDate: merged.startDate, endDate: merged.endDate,
+            startTime: merged.startTime, endTime: merged.endTime, cityId: merged.cityId, locationName: merged.locationName, address: merged.address,
+            infoUrl: merged.infoUrl, ticketUrl: merged.ticketUrl, priceText: merged.priceText, isFree: merged.isFree,
+        }, todayISO(), true);
+        const first = Object.values(errs)[0];
+        if (first) return sendJson(res, 400, { error: String(first) });
+        const missing = eventMissing(merged);
+        const upd = JSON.parse(JSON.stringify({ ...patch, needsReview: missing, updatedAt: new Date().toISOString(), editedBy: 'execute-studio' }));
+        await ref.set(upd, { merge: true });
+        return sendJson(res, 200, { ok: true, id, missing });
+    } catch (e: any) {
+        return sendJson(res, 500, { error: e?.message || 'Erro ao gravar.' });
     }
 }

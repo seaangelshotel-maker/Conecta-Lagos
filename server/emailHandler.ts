@@ -18,7 +18,7 @@ import { chatBlock, chatRead, chatReport, chatSend, chatStart, notifyOwnerInbox,
 import { clientInfo } from './access.js';
 import { listNewUsers, trackAccess } from './access.js';
 import { readRawBody } from './http.js';
-import { handleStudioImport, handleStudioStatus } from './studioImport.js';
+import { handleStudioImport, handleStudioStatus, handleStudioEvents, handleStudioEventUpdate } from './studioImport.js';
 
 const query = (req: Req, key: string): string => {
     const u = new URL(req.url || '/', 'http://x');
@@ -81,6 +81,8 @@ export default async function emailHandler(req: Req, res: Res) {
         // ───── Execute Studio (token próprio, só rascunho)
         if (action === 'studio-import') return await handleStudioImport(req, res);
         if (action === 'studio-status') return await handleStudioStatus(req, res);
+        if (action === 'studio-events') return await handleStudioEvents(req, res);
+        if (action === 'studio-event-update') return await handleStudioEventUpdate(req, res);
         // ───── Público
         if (action === 'confirm' || action === 'unsubscribe') {
             if (req.method === 'POST' && action === 'unsubscribe') {

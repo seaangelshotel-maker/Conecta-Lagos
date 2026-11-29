@@ -252,6 +252,23 @@ export const validateEvent = (i: EventInput, today = todayISO(), allowPast = fal
   return e;
 };
 
+/**
+ * Informação mínima de um evento (regra do Yuri, 28/11/2026). Devolve o que falta; lista vazia = completo.
+ * Evento incompleto não some do site: vai para "Em análise" no Execute Studio para ele completar.
+ */
+export const eventMissing = (e: Partial<AppEvent>): string[] => {
+  const m: string[] = [];
+  if (!(e.description || '').trim() || (e.description || '').trim().length < 80) m.push('descrição própria (80 caracteres ou mais)');
+  if (!(e.locationName || '').trim()) m.push('local');
+  if (!(e.address || '').trim()) m.push('endereço');
+  if (!e.startTime && !e.detailsTentative && !(e.scheduleNote || '').trim()) m.push('horário (ou marcar "sem horário divulgado")');
+  if (!(e.priceText || '').trim() && !e.isFree) m.push('preço (ou gratuito)');
+  if (!(e.infoUrl || '').trim() && !(e.ticketUrl || '').trim() && !(e.sourceUrl || '').trim()) m.push('link oficial');
+  if (!(e.sourceLabel || '').trim()) m.push('fonte');
+  if (!(e.coverImage || '').trim()) m.push('imagem');
+  return m;
+};
+
 /** Campos que o comerciante pode ajustar sem voltar para a aprovação (não mudam o que foi aprovado). Espelha firestore.rules. */
 export const MINOR_EVENT_KEYS = ['coverImage', 'infoUrl', 'ticketUrl', 'priceText', 'isFree', 'locationName', 'address', 'startTime', 'endTime', 'updatedAt'] as const;
 
