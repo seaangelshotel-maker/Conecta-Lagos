@@ -247,37 +247,8 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ postId, previewKey, onNa
     localStorage.setItem('lagos_go_liked_posts', JSON.stringify(updated));
   };
 
-  // Extract highlights out of text or generic content based on category
-  const getHighlightsForPost = () => {
-    if (post.category === 'Roteiros') {
-      return [
-        'Acesso prioritário às praias mais concorridas ao amanhecer.',
-        'Rotas de barcos credenciados privativos para maior exclusão.',
-        'Mirantes estratégicos com nascer e pôr do sol imbatíveis.'
-      ];
-    }
-    if (post.category === 'Gastronomia') {
-      return [
-        'Opções de peixes frescos pescados diretamente no dia.',
-        'Menu degustação harmonizado com vinhos finos ou cervejas locais.',
-        'Descontos especiais utilizando o Lagos GO em parceiros selecionados.'
-      ];
-    }
-    if (post.category === 'Eventos') {
-      return [
-        'Acesso gratuito ou ingressos antecipados exclusivos.',
-        'Cortesias exclusivas de boas-vindas na entrada de luaus.',
-        'Áreas vip/reservadas para membros ativos do Lagos GO.'
-      ];
-    }
-    return [
-      'Informações exclusivas apuradas com guias locais credenciados.',
-      'Dicas práticas de economia de tempo e fuga de congestionamentos.',
-      'Mapeamento completo de estacionamento e acessibilidade.'
-    ];
-  };
-
-  const highlights = getHighlightsForPost();
+  // Sem destaques genéricos: eram frases inventadas e iguais em toda matéria. Só entra destaque real, escrito por pessoa.
+  const highlights: string[] = [];
 
   // Helper to safely format body contents (handling list headers and plain paragraph blocks)
   const renderFormattedContent = (text: string) => {
@@ -462,29 +433,6 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ postId, previewKey, onNa
               </ul>
             </div>
           )}
-
-          {/* IDEAL LENGTH & INFORMATION BLOCK */}
-          <div className="grid grid-cols-2 gap-4 py-5 border-t border-b border-slate-100 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="bg-slate-100 p-2.5 rounded-2xl text-slate-500">
-                <Clock size={20} />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block leading-none">Tempo Ideal</span>
-                <span className="text-slate-800 font-extrabold text-sm">5 Horas</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="bg-slate-100 p-2.5 rounded-2xl text-slate-500">
-                <Navigation size={20} />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block leading-none">Dificuldade</span>
-                <span className="text-slate-800 font-extrabold text-sm">Fácil dependente</span>
-              </div>
-            </div>
-          </div>
 
           {/* ACTION BUTTON & SHARE - Mockup #2 Orange/Red Button Match */}
           <div className="flex flex-col gap-3">
