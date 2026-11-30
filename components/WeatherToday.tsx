@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain, Sun, Cloud } from 'lucide-react';
+import { CloudRain, Sun, Cloud, Moon, CloudMoon } from 'lucide-react';
 import { fetchDayWeather, suggestionsFor, type DayWeather } from '../services/weather';
 
 const TONE = {
@@ -26,7 +26,7 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
     return () => { on = false; clearInterval(every); document.removeEventListener('visibilitychange', onVisible); };
   }, [where?.lat, where?.lng]);
 
-  const s = w ? suggestionsFor(w.kind) : null;
+  const s = w ? suggestionsFor(w.kind, !!w.night, w.humidity ?? null) : null;
   React.useLayoutEffect(() => {
     const el = rowRef.current;
     if (!el) return;
@@ -38,7 +38,7 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
 
   if (!w || !s) return null;
   const tone = TONE[w.kind];
-  const Icon = w.kind === 'chuva' ? CloudRain : w.kind === 'nublado' ? Cloud : Sun;
+  const Icon = w.kind === 'chuva' ? CloudRain : w.kind === 'nublado' ? (w.night ? CloudMoon : Cloud) : (w.night ? Moon : Sun);
   const chips = (key: string) => s.items.map(i => (
     <button key={key + i.label} type="button" onClick={() => onNavigate(i.page, i.params)}
       className={`shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-bold active:scale-95 ${tone.chip}`}>{i.label}</button>
@@ -51,7 +51,7 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
           <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${tone.icon}`}><Icon size={17} /></span>
           <div className="min-w-0 leading-tight">
             <div className="text-sm font-black text-ocean-950">{s.title}</div>
-            <div className="text-[11px] text-slate-500">{placeName || 'Região dos Lagos'}{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
+            <div className="text-[11px] text-slate-500">{placeName || 'Região dos Lagos'}{w.temp !== null ? ` · ${w.temp}°C` : ''}{w.feelsLike != null && w.temp !== null && Math.abs(w.feelsLike - w.temp) >= 2 ? ` (sensação ${w.feelsLike}°)` : ''}{w.humidity != null && w.humidity >= 80 ? ` · umidade ${w.humidity}%` : ''}{w.windKmh !== null ? ` · vento ${w.windKmh} km/h` : ''}</div>
           </div>
         </div>
         <div ref={rowRef} className={`mt-2 overflow-hidden ${slide ? '[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]' : ''}`}
