@@ -399,8 +399,19 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
                                     {posts.map(post => (
                                         <tr key={post.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors group">
                                             <td className="p-6">
-                                                <div className="font-black text-ocean-950 group-hover:text-ocean-600 transition-colors">{post.title}</div>
-                                                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{post.category}</div>
+                                                <div className="flex items-center gap-4">
+                                                    {post.imageUrl ? (
+                                                        <img src={post.imageUrl} alt="" loading="lazy" data-testid="post-thumb" className="w-20 h-14 shrink-0 rounded-xl object-cover bg-slate-100 border border-slate-200" />
+                                                    ) : (
+                                                        <div data-testid="post-thumb-missing" className="w-20 h-14 shrink-0 rounded-xl bg-red-50 border border-dashed border-red-300 text-red-500 flex flex-col items-center justify-center gap-0.5">
+                                                            <ImageIcon size={16} /><span className="text-[9px] font-black uppercase tracking-wider">Sem imagem</span>
+                                                        </div>
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <div className="font-black text-ocean-950 group-hover:text-ocean-600 transition-colors">{post.title}</div>
+                                                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{post.category}</div>
+                                                    </div>
+                                                </div>
                                             </td>
                                             <td className="p-6 text-slate-500 font-bold text-sm">
                                                 {new Date(post.date).toLocaleDateString('pt-BR')}
