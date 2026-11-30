@@ -863,14 +863,36 @@ Para quem quer uma experiência diferente: o acesso é de barco, na Praia do For
     {
         id: 'cafes-charme-centro',
         title: 'Cafés Charmosos para um Final de Tarde Inesquecível',
-        excerpt: 'Lugares aconchegantes com cafés especiais, bolos caseiros e decoração rústica que são a cara do sossego de Arraial após um dia inteiro de praia.',
-        content: `Fugir do sol de meio-dia ou se preparar para o anoitecer fica muito melhor com uma pausa para o café. Arraial vem desenvolvendo uma rota deliciosa de pequenas cafeterias rústicas e empórios gourmet com um charme inigualável.
+        excerpt: 'Cafeterias reais do Centro e da Praia dos Anjos para uma pausa com espresso, bolo caseiro e gelato depois de um dia inteiro de praia em Arraial do Cabo.',
+        content: `Depois de um dia inteiro de praia, a pausa para o café é um dos melhores programas de Arraial. A cidade tem cafeterias de verdade, de gelato com espresso a bolo caseiro de vó, espalhadas entre o Centro e a Praia dos Anjos. Estes são lugares que existem e estão em atividade; horários mudam com a temporada, então vale conferir no Instagram do local antes de ir.
 
-### O Café do Canal
-Perfeito para quem busca pães artesanais de fermentação natural com crosta crocante e recheio arejado. O espresso tirado no ponto exato acompanha perfeitamente uma fatia generosa de bolo de banana com canela quentinho.
+## Cafés no Centro
 
-### Santo Grão das Ondas
-Localizado em uma simpática galeria artística próxima à Praia Grande, este café oferece métodos de extração variados (V60, Aeropress, Prensa Francesa) e opções veganas deliciosas, como cappuccinos de leite de aveia com cacau 100% puro.`,
+### Borogodó Gelato e Café
+Fica na Rua Antônio Souza Teixeira, 19B, no Centro. A casa mistura gelato artesanal com café: espresso, cappuccino e coado, além de pão artesanal, sanduíches e opções de brunch. É um bom lugar para quem quer ficar sentado sem pressa.
+
+### Cafeteria Vó Aurora Almenara
+Na Avenida Getúlio Vargas, 19, Loja A, a cafeteria aposta em bolos caseiros para acompanhar café coado e espresso. É a escolha certa para quem quer algo simples e com jeito de casa de família.
+
+### Doce Home Café
+No Centro, na Avenida Governador Leonel de Moura Brizola, 7, loja 02. Café feito com cuidado, acompanhamentos doces e uma decoração que lembra casa de vó, boa para uma pausa entre um passeio e outro.
+
+### Coffee Shop Tabacaria
+Na Rua Fernando Mello, 51. Cafeteria pequena e menos óbvia do roteiro, para quem prefere fugir da muvuca da orla.
+
+## Cafés perto da Praia dos Anjos
+
+### Café Bistro Arraial
+Na Rua Ezer Teixeira de Mello, 2, a poucos passos da Praia dos Anjos. Cafeteria com proposta de bistrô, boa para um café depois de voltar dos passeios de barco.
+
+### Arcanjos Blue Sunset
+Na Rua Santa Cruz, 3 e 5. O ponto forte é a vista panorâmica do mar, o que combina com o fim de tarde. Serve café e espresso junto com o cardápio do restaurante.
+
+### Be Happy Sorveteria e Cafeteria
+Na Rua Vera Cruz, 2, perto da Praia dos Anjos. Opção para quem quer alternar um café com sorvete depois do sol forte.
+
+## Dica para escolher
+Para o pôr do sol, vá cedo ao Arcanjos Blue Sunset. Para bolo caseiro, a Vó Aurora. Para ficar mais tempo e comer algo mais substancioso, o Borogodó.`,
         imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
         category: 'Gastronomia',
         date: '2026-05-24',
@@ -1233,6 +1255,23 @@ export const getBlogPosts = async () => {
         learnAll(_posts);
     }
     
+    // Correção de conteúdo: a matéria de cafés citava lugares que não existem.
+    // Qualquer cópia com o texto antigo é trocada pelo texto verificado (e gravada, se for admin).
+    const cafesFix = DEFAULT_POSTS.find(p => p.id === 'cafes-charme-centro');
+    if (cafesFix) {
+        for (let i = 0; i < _posts.length; i++) {
+            const p = _posts[i];
+            if (/Café do Canal|Santo Grão das Ondas/.test(p.content || '')) {
+                _posts[i] = { ...p, content: cafesFix.content, excerpt: cafesFix.excerpt };
+                if (canSeed()) {
+                    try {
+                        await setDoc(doc(db, 'blog_posts', p.id), cleanObject({ content: cafesFix.content, excerpt: cafesFix.excerpt }), { merge: true });
+                    } catch (e) { console.warn('Could not fix café post', p.id, e); }
+                }
+            }
+        }
+    }
+
     // Auto-seed checking: ensure ALL default seed posts exist in the database and local array
     let seededNew = false;
     for (const post of DEFAULT_POSTS) {
