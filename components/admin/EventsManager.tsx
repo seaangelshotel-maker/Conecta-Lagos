@@ -268,6 +268,9 @@ const AdminEvents: React.FC<{ user: User }> = ({ user }) => {
   const [defaultEvents, setDefaultEvents] = useState<number | null>(null);
   const [companies, setCompanies] = useState<User[]>([]);
   const [tab, setTab] = useState<AdminTab>('pending');
+  const [fq, setFq] = useState('');
+  const [fCity, setFCity] = useState('');
+  const [fNoImg, setFNoImg] = useState(false);
   const [form, setForm] = useState<{ open: boolean; event?: AppEvent }>({ open: false });
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -328,7 +331,13 @@ const AdminEvents: React.FC<{ user: User }> = ({ user }) => {
     { id: 'closed', label: 'Encerrados e recusados', n: groups.closed.length },
     { id: 'quotas', label: 'Cotas dos comerciantes' },
   ];
-  const list = tab === 'quotas' ? [] : groups[tab];
+  const base = tab === 'quotas' ? [] : groups[tab];
+  const needle = fq.trim().toLowerCase();
+  const list = base.filter(e =>
+    (!needle || `${e.title} ${e.locationName || ''} ${e.businessName || ''}`.toLowerCase().includes(needle))
+    && (!fCity || e.cityId === fCity)
+    && (!fNoImg || !e.coverImage));
+  const cityOpts = Array.from(new Set(base.map(e => e.cityId).filter(Boolean)));
 
   return (
     <div className="space-y-5" data-testid="admin-events">
@@ -382,9 +391,27 @@ const AdminEvents: React.FC<{ user: User }> = ({ user }) => {
       ) : list.length === 0 ? (
         <EmptyState title="Nada por aqui" message={tab === 'pending' ? 'Nenhum evento aguardando aprovação.' : tab === 'official' ? 'Use "Importar calendário 2026" para trazer os eventos da Prefeitura.' : undefined} icon={<CalendarDays size={28} />} />
       ) : (
-        <div className="space-y-3">
+        <>
+        <div className="flex flex-wrap items-center gap-2" data-testid="ev-filters">
+          <input value={fq} onChange={e => setFq(e.target.value)} placeholder="Buscar por nome ou local" aria-label="Buscar evento"
+            className="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+          <select value={fCity} onChange={e => setFCity(e.target.value)} aria-label="Cidade" className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+            <option value="">Todas as cidades</option>
+            {cityOpts.map(c => <option key={c} value={c}>{cityLabel(c)}</option>)}
+          </select>
+          <button type="button" onClick={() => setFNoImg(v => !v)} aria-pressed={fNoImg} data-testid="ev-filter-noimg"
+            className={`h-10 px-4 rounded-xl text-xs font-black border ${fNoImg ? 'bg-amber-400 border-amber-400 text-amber-950' : 'bg-white border-slate-200 text-ocean-700'}`}>Sem imagem ({base.filter(e => !e.coverImage).length})</button>
+          <span className="text-xs font-bold text-slate-400">{list.length} de {base.length}</span>
+        </div>
+        {list.length === 0 && <EmptyState title="Nenhum evento com esse filtro" />}
+        <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
           {list.map(e => (
-            <div key={e.id} className="bg-white rounded-3xl border border-slate-100 p-4 md:p-5" data-testid="admin-event">
+            <div key={e.id} className="bg-white rounded-3xl border border-slate-100 p-3 md:p-4 min-w-0" data-testid="admin-event">
+              <div className="aspect-square rounded-2xl overflow-hidden bg-slate-100 mb-3 flex items-center justify-center">
+                {e.coverImage
+                  ? <img src={e.coverImage} alt={e.title} loading="lazy" className="w-full h-full object-cover" />
+                  : <span className="text-[11px] font-black text-slate-400 text-center px-3">Sem imagem<br />ainda</span>}
+              </div>
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 {statusBadge(e)}
                 {e.source === 'official' && <Badge tone="ocean">Oficial</Badge>}
@@ -421,6 +448,7 @@ const AdminEvents: React.FC<{ user: User }> = ({ user }) => {
             </div>
           ))}
         </div>
+        </>
       )}
 
       {form.open && <EventForm mode="admin" initial={form.event} saving={saving} onSave={save} onClose={() => setForm({ open: false })} />}
