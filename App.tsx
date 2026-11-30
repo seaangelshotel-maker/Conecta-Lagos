@@ -234,6 +234,7 @@ installScrollMemory();
 function AppContent() {
   const [route, setRoute] = useState<Route>(() => parseUrl());
   const [user, setUser] = useState<User | null>(getCurrentUser());
+  const [loginSheet, setLoginSheet] = useState(false);
   const [isAuthReady, setIsAuthReady] = useState(isAuthInitialized());
   const [afterLogin, setAfterLogin] = useState<Route | null>(null);
   const { page, params: pageParams } = route;
@@ -287,6 +288,8 @@ function AppContent() {
   };
 
   const handleNavigate = (newPage: string, params?: any) => {
+      // Pedir login não tira a pessoa da página: abre o painel de entrar por cima.
+      if (newPage === 'login' && !user && page !== 'login') { setLoginSheet(true); return; }
       const nextParams = params ?? null;
       if (page === newPage && JSON.stringify(nextParams) === JSON.stringify(pageParams)) return;
       setNavigationOrigin(page);
@@ -301,6 +304,20 @@ function AppContent() {
     if (u.role === UserRole.SUPER_ADMIN || u.role === UserRole.COMPANY) return 'admin-dashboard';
     if (u.role === UserRole.JOURNALIST) return 'journalist-dashboard';
     return 'home';
+  };
+
+  const handleSheetLogin = () => {
+    setLoginSheet(false);
+    const u = getCurrentUser();
+    setUser(u);
+    try {
+      const raw = u ? sessionStorage.getItem('lagosgo_return_coupon') : null;
+      if (raw) {
+        sessionStorage.removeItem('lagosgo_return_coupon');
+        const { id } = JSON.parse(raw);
+        if (typeof id === 'string' && id) handleNavigate('search', { couponId: id });
+      }
+    } catch { /* fica na mesma página */ }
   };
 
   const handleLoginSuccess = async () => {
@@ -459,6 +476,18 @@ function AppContent() {
       <main className={`animate-in fade-in duration-300 ${showChrome ? 'md:pt-16' : ''}`}>
         {content}
       </main>
+      {loginSheet && !user && (
+        <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-ocean-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Entrar na conta" data-testid="login-sheet"
+          onClick={e => { if (e.target === e.currentTarget) setLoginSheet(false); }}>
+          <div className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] bg-white animate-in slide-in-from-bottom-8 duration-200">
+            <button type="button" onClick={() => setLoginSheet(false)} aria-label="Fechar" data-testid="login-sheet-close"
+              className="absolute right-3 top-3 z-10 w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-black text-lg leading-none active:scale-95">×</button>
+            <div className="[&>div]:min-h-0 [&>div]:bg-transparent [&>div]:p-2 [&>div]:md:py-4 [&>div>div]:shadow-none">
+              <Login onLogin={handleSheetLogin} onNavigate={(pg, pr) => { setLoginSheet(false); handleNavigate(pg, pr); }} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

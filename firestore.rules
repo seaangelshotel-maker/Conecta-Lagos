@@ -330,7 +330,7 @@ service cloud.firestore {
 
       // "Conectar" a um post (Feed): qualquer visitante só pode acrescentar ou retirar
       // UM nome da lista connectedUsers. Nenhum outro campo do post pode ser alterado.
-      allow update: if changedKeys().hasOnly(['connectedUsers'])
+      allow update: if isAuthenticated() && isNotBlocked() && changedKeys().hasOnly(['connectedUsers'])
         && request.resource.data.connectedUsers is list
         && request.resource.data.connectedUsers.size() <= 5000
         && (
@@ -458,6 +458,21 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.date is string && request.resource.data.date.size() == 10;
       allow delete: if isAuthenticated() && resource.data.uid == uid();
+      allow update: if false;
+    }
+
+    // "Eu vou" nos eventos: só com conta, um registro por pessoa e evento. Nome curto ("Bruno G.").
+    // Leitura pública (contagem e primeiros nomes aparecem no evento); o painel mostra a lista ao dono e ao admin.
+    match /event_going/{id} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isNotBlocked()
+        && request.resource.data.keys().hasOnly(['uid', 'eventId', 'name', 'createdAt'])
+        && request.resource.data.uid == uid()
+        && id == uid() + '_' + request.resource.data.eventId
+        && request.resource.data.eventId is string && request.resource.data.eventId.size() <= 128
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
+      allow delete: if isAuthenticated() && (resource.data.uid == uid() || isAdmin());
       allow update: if false;
     }
 

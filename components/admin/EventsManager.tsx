@@ -12,8 +12,23 @@ import {
 } from '../../services/eventRules';
 import { REGION_MUNICIPALITIES } from '../../services/regionGeo';
 import { ImageUpload } from '../ImageUpload';
+import { listGoing, type Going } from '../../services/eventGoing';
 import { useNotification } from '../NotificationSystem';
 import { Badge, EmptyState, Field, inputClass, primaryButton, secondaryButton } from '../ui/States';
+
+
+/** Quem confirmou "Eu vou" neste evento (dado real; só aparece depois que alguém confirma). */
+const GoingList: React.FC<{ eventId: string }> = ({ eventId }) => {
+  const [list, setList] = useState<Going[] | null>(null);
+  useEffect(() => { let on = true; listGoing(eventId).then(l => { if (on) setList(l); }); return () => { on = false; }; }, [eventId]);
+  if (!list) return null;
+  return (
+    <details className="mt-2 text-sm" data-testid="event-going-admin">
+      <summary className="cursor-pointer font-black text-ocean-700">{list.length === 0 ? 'Ninguém confirmou ainda' : `${list.length} ${list.length === 1 ? 'pessoa confirmou' : 'pessoas confirmaram'} presença`}</summary>
+      {list.length > 0 && <ul className="mt-1 space-y-0.5 pl-4 list-disc text-slate-600">{list.map(g => <li key={g.uid}>{g.name} <span className="text-slate-400 text-xs">{new Date(g.createdAt).toLocaleDateString('pt-BR')}</span></li>)}</ul>}
+    </details>
+  );
+};
 
 type Mode = 'merchant' | 'admin';
 
@@ -223,6 +238,7 @@ const MerchantEvents: React.FC<{ user: User; business?: BusinessProfile | null; 
               <p className="font-black text-ocean-950 text-lg leading-snug">{e.title}</p>
               <p className="text-sm font-semibold text-slate-500">{formatEventDates(e)}{e.startTime ? ` · ${e.startTime}` : ''}</p>
               {e.status === 'rejected' && e.rejectionReason && <p className="text-sm font-bold text-red-600 mt-1.5">Motivo: {e.rejectionReason}</p>}
+              {e.status === 'published' && <GoingList eventId={e.id} />}
               <div className="flex flex-wrap gap-2 mt-3">
                 {e.status === 'published' && <button onClick={() => onNavigate('event-detail', { eventId: e.id })} className={`${secondaryButton} !py-2 !px-4 text-sm`}><Eye size={15} /> Ver na agenda</button>}
                 {e.status !== 'cancelled' && <button onClick={() => setForm({ open: true, event: e })} className={`${secondaryButton} !py-2 !px-4 text-sm`}><Pencil size={15} /> Editar</button>}
@@ -380,6 +396,7 @@ const AdminEvents: React.FC<{ user: User }> = ({ user }) => {
               <p className="font-black text-ocean-950 text-lg leading-snug">{e.title}</p>
               <p className="text-sm font-semibold text-slate-500">{formatEventDates(e)}{e.startTime ? ` · ${e.startTime}` : ''}{e.locationName ? ` · ${e.locationName}` : ''}</p>
               {e.description && <p className="text-sm text-slate-500 mt-1 line-clamp-2">{e.description}</p>}
+              {e.status === 'published' && <GoingList eventId={e.id} />}
               {e.status === 'pending' && Array.isArray((e as any).sources) && (e as any).sources.length > 0 && (
                 <details className="mt-2 text-xs text-slate-500"><summary className="cursor-pointer font-bold">Fontes conferidas ({(e as any).sources.length})</summary>
                   <ul className="mt-1 space-y-0.5 list-disc pl-4">{(e as any).sources.map((s: string, i: number) => <li key={i} className="break-all">{s}</li>)}</ul>

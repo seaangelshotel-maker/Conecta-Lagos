@@ -37,12 +37,14 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ postId, previewKey, onNa
     if (!post) return;
     
     let finalName = '';
-    if (currentUser) {
-      finalName = `${currentUser.name} ${currentUser.surname || ''}`.trim();
-    } else if (customName) {
-      finalName = customName.trim();
+    const who = currentUser || getCurrentUser();
+    if (who) {
+      if (!currentUser) setCurrentUser(who);
+      finalName = `${who.name} ${who.surname || ''}`.trim();
     } else {
-      setShowConnectNameModal(true);
+      // Só com conta: abre o painel de entrar por cima desta página.
+      notify('info', 'Entre na sua conta para se conectar.');
+      onNavigate('login');
       return;
     }
 
