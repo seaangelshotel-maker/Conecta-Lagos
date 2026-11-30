@@ -25,7 +25,7 @@ infraestrutura atual.
 
 O que a Vercel publica:
 - `dist/` — o app (arquivos estáticos, PWA, service worker).
-- `api/*.ts` — funções serverless: `/api/health`, `/api/webhook`, `/api/create-checkout-session`, `/api/ai/generate`.
+- `api/*.ts` — funções serverless: `/api/health`, `/api/webhook`, `/api/create-checkout-session`.
 - O `server.ts` (Express) **não** é usado na Vercel; serve só para rodar localmente.
 
 ## 2. Variáveis de ambiente
@@ -79,7 +79,7 @@ Variáveis **antigas que não devem ser recriadas**: `API_KEY`, `GEMINI_API_KEY_
 
 | Serviço | Situação | O que fazer |
 | --- | --- | --- |
-| Gemini (IA do painel admin) | Agora roda no servidor (`/api/ai/generate`), só para admins | Definir `GEMINI_API_KEY` e `FIREBASE_SERVICE_ACCOUNT`. Sem elas, a IA mostra "indisponível" e o resto funciona. |
+| Gemini (tradução) | Roda no servidor (`/api/translate`) | Definir `GEMINI_API_KEY` e `FIREBASE_SERVICE_ACCOUNT`. Sem elas, a IA mostra "indisponível" e o resto funciona. |
 | PagBank | Preparado, **desativado** | Nada nesta etapa. Ver `docs/PAGAMENTOS.md`. |
 | Tailwind (CDN), Leaflet (unpkg), Google Fonts | Carregados por CDN | Nada. O service worker guarda cópia para uso offline. |
 | Domínio | `lagosgo.com.br` (metatags no `index.html`) | Conectar no novo projeto só na troca (seção 7). |

@@ -12,7 +12,7 @@ Branch: `lagos-go-evolucao`. Nenhuma alteração foi publicada nem aplicada ao b
 | 4 | Crítica | `?status=success&plan_id=X` ativava plano pelo navegador | Removido |
 | 5 | Alta | Admin por e-mail sem exigir e-mail verificado | Exige `email_verified` |
 | 6 | Alta | Qualquer logado lia todos os usuários (e-mail, telefone); blog e páginas públicas baixavam a lista inteira | Leitura só própria/admin; blog usa `public_profiles` (sem contato) |
-| 7 | Alta | Chave do Gemini embutida no JavaScript público | IA via `/api/ai/generate` com chave no servidor, só para admins |
+| 7 | Alta | Chave do Gemini embutida no JavaScript público | Chave removida do JavaScript público (a IA do painel foi retirada em 29/11/2026; a tradução segue no servidor) |
 | 8 | Média | Dono da empresa podia se dar destaque, plano, aprovação e notas | Campos protegidos nas regras e no código |
 | 9 | Média | Qualquer logado podia pôr qualquer valor no contador de resgates | Só incremento de 1, respeitando o limite |
 | 10 | Média | Empresa podia autoaprovar cupons e avaliações nasciam com qualquer status | Cupom/avaliação nascem pendentes |

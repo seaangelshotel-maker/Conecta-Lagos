@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar, Legend } from 'recharts';
 import { ImageUpload } from '../components/ImageUpload';
-import { AIAgentTeam } from './AIAgentTeam';
 import { LocationPicker } from '../components/LocationPicker';
 import { BusinessHoursEditor } from '../components/BusinessHoursEditor';
 import { AdminSidebar } from '../components/admin/AdminSidebar';
@@ -96,7 +95,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const [showPlanPreview, setShowPlanPreview] = useState(false);
   const NUDGE_KEY = 'lagos_menu_nudge_v1';
   const [menuNudge, setMenuNudge] = useState(false);
-  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'AGENT_TEAM' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'FUNNEL'>(() => {
+  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'FUNNEL'>(() => {
     try { const v = new URLSearchParams(window.location.search).get('view'); return v === 'events' ? 'EVENTS' : v === 'tours' ? 'TOURS' : 'HOME'; } catch { return 'HOME'; }
   });
   const [blogAds, setBlogAds] = useState<BlogAd[]>([]);
@@ -546,9 +545,6 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const filteredUsers = filterUsers(users, userFilter);
   const filteredCoupons = filterCoupons(coupons, couponFilter);
 
-  if (view === 'AGENT_TEAM' && currentUser.role === UserRole.SUPER_ADMIN) {
-      return <AIAgentTeam onBack={() => setView('HOME')} />;
-  }
 
   const renderName = () => {
       const name = myBusiness?.name || (currentUser.companyName !== 'Minha Empresa' ? currentUser.companyName : null) || currentUser.name;
@@ -680,36 +676,6 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
               {currentUser.role === UserRole.SUPER_ADMIN ? (
                   <div className="lg:col-span-12 space-y-6 md:space-y-8">
-                      {/* AI AGENT TEAM SECTION */}
-                      <div className="bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-700 rounded-[2.5rem] p-8 md:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl overflow-hidden relative group">
-                          <div className="absolute right-0 top-0 opacity-10 pointer-events-none translate-x-10 -translate-y-10 group-hover:scale-110 transition-transform duration-700">
-                              <Sparkles size={300} className="text-white" />
-                          </div>
-                          
-                          <div className="flex items-start gap-6 relative z-10 w-full lg:w-auto">
-                              <div className="bg-ocean-500 p-5 rounded-3xl text-white shadow-lg shadow-ocean-500/20">
-                                  <Bot size={36} />
-                              </div>
-                              <div className="space-y-2">
-                                  <div className="flex items-center gap-3">
-                                      <span className="bg-ocean-500/20 text-ocean-400 text-[10px] font-black px-3 py-1 rounded-full border border-ocean-500/20 uppercase tracking-widest">Protocolo Alpha</span>
-                                      <h3 className="font-black text-white text-xl uppercase tracking-tighter">Célula de Inteligência Lagos GO</h3>
-                                  </div>
-                                  <p className="text-slate-400 font-medium max-w-xl leading-relaxed text-sm md:text-base">
-                                      Acione nossa equipe de 5 agentes especialistas (Pesquisador, Analista, Decisor, Copy e Revisor) para criar novos pontos turísticos com qualidade máxima.
-                                  </p>
-                              </div>
-                          </div>
-
-                          <button 
-                              onClick={() => setView('AGENT_TEAM')}
-                              className="relative z-10 bg-ocean-600 text-white hover:bg-ocean-500 px-10 py-6 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl transition-all active:scale-95 flex items-center gap-4 group/btn min-w-[280px] justify-center"
-                          >
-                              <Sparkles size={20} className="animate-pulse" />
-                              ACESSAR WAR ROOM
-                          </button>
-                      </div>
-
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
                           <div className="bg-amber-500 p-6 md:p-8 rounded-[2rem] md:rounded-[2.5rem] text-white shadow-2xl relative overflow-hidden group cursor-pointer" onClick={() => setView('REQUESTS')}>
                               <Layers className="absolute -right-4 -bottom-4 w-20 h-20 md:w-24 md:h-24 text-white/10 group-hover:scale-110 transition-transform" />

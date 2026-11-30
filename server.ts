@@ -11,7 +11,6 @@ import dotenv from "dotenv";
 import path from "path";
 import { handleWebhook, handleCreateCheckout, paymentsEnabled } from "./server/payments.js";
 import handleEmail from "./server/emailHandler.js";
-import { handleAiGenerate } from "./server/ai.js";
 import { handleTranslate } from "./server/translate.js";
 
 dotenv.config();
@@ -32,12 +31,11 @@ async function startServer() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", paymentsEnabled: paymentsEnabled(), aiEnabled: !!process.env.GEMINI_API_KEY });
+    res.json({ status: "ok", paymentsEnabled: paymentsEnabled() });
   });
   app.post("/api/create-checkout-session", (req, res) => { handleCreateCheckout(req as any, res); });
   app.all("/api/email", (req, res) => { handleEmail(req as any, res); });
   app.post("/api/translate", (req, res) => { handleTranslate(req as any, res); });
-  app.post("/api/ai/generate", (req, res) => { handleAiGenerate(req as any, res); });
 
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
