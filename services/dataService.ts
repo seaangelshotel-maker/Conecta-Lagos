@@ -2101,6 +2101,7 @@ let _posts: BlogPost[] = [];
 export const getBlogPostById = async (id: string) => {
     const cached = _posts.find(p => p.id === id);
     if (cached) {
+        applyPostRevisions([cached]);
         // Enforce Yuri ownership even if returned from memory cache
         const yuriId = await resolveYuriAuthorId();
         cached.authorId = yuriId;
@@ -2112,6 +2113,7 @@ export const getBlogPostById = async (id: string) => {
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
         const post = withOpenPhoto({ id: docSnap.id, ...docSnap.data() } as BlogPost);
+        applyPostRevisions([post]); // a página abre direto pelo id: também recebe o texto revisado
         learnI18n(post);
         
         // Dynamically map all post author IDs and names to Yuri's actual account
