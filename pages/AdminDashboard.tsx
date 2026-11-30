@@ -17,7 +17,7 @@ import {
   deleteCity, deleteNeighborhood, updateBusinessPlan, getCollections, 
   saveCollection, deleteCollection, getPendingReviews, approveReview, 
   rejectReview, updateUser, getPaymentSettings, savePaymentSettings, 
-  getRedemptionsByBusiness, validateRedemption, decideRedemption, getAmenities, saveAmenity, ensureSubcategory,
+  getRedemptionsByBusiness, getAllRedemptions, validateRedemption, decideRedemption, getAmenities, saveAmenity, ensureSubcategory,
   getBlogAds, saveBlogAd, deleteBlogAd, getBlogPosts, saveBlogPost, deleteBlogPost,
   getExpiredCoupons, renewExpiredCoupons, resetAllRatings,
   getDicasCategories, saveDicasCategory, deleteDicasCategory, deleteDicasSubcategory, saveDicasSubcategory
@@ -267,12 +267,16 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
     return () => window.removeEventListener('dataUpdated', handleUpdate);
   }, [currentUser]);
 
+  // Admin vê os resgates de todas as empresas; empresa vê só os da sua.
+  const loadRedemptions = async (): Promise<any[] | null> => {
+    if (currentUser.role === UserRole.SUPER_ADMIN) return getAllRedemptions();
+    const busId = myBusiness?.id || (currentUser.role === UserRole.COMPANY ? currentUser.id : '');
+    return busId ? getRedemptionsByBusiness(busId) : null;
+  };
+
   useEffect(() => {
     if (view === 'REDEMPTIONS') {
-        const busId = myBusiness?.id || (currentUser.role === UserRole.COMPANY ? currentUser.id : '');
-        if (busId) {
-            getRedemptionsByBusiness(busId).then(setRedemptions);
-        }
+        loadRedemptions().then(r => { if (r) setRedemptions(r); }).catch(() => notify('error', 'Não foi possível carregar os resgates agora.'));
     }
   }, [view, myBusiness, currentUser]);
 
@@ -360,11 +364,8 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
     try {
         await validateRedemption(redemptionId, verificationCode);
         notify('success', "Cupom validado com sucesso!");
-        const busId = myBusiness?.id || (currentUser.role === UserRole.COMPANY ? currentUser.id : '');
-        if (busId) {
-            const rdms = await getRedemptionsByBusiness(busId);
-            setRedemptions(rdms);
-        }
+        const rdms = await loadRedemptions();
+        if (rdms) setRedemptions(rdms);
     } catch (error: any) {
         notify('error', error.message || "Erro ao validar cupom.");
     } finally {
@@ -383,8 +384,8 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
     try {
         await decideRedemption(redemptionId, decision, reason);
         notify('success', decision === 'confirm' ? 'Uso confirmado!' : 'Registrado: não foi usado.');
-        const busId = myBusiness?.id || (currentUser.role === UserRole.COMPANY ? currentUser.id : '');
-        if (busId) setRedemptions(await getRedemptionsByBusiness(busId));
+        const rdms = await loadRedemptions();
+        if (rdms) setRedemptions(rdms);
     } catch (error: any) {
         notify('error', error.message || 'Não foi possível registrar agora.');
     } finally {
@@ -3421,6 +3422,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                       <div className="space-y-1">
                                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{redemption.userName}</p>
                                           <h3 className="font-black text-lg text-ocean-950 leading-tight">{redemption.couponTitle}</h3>
+                                          {currentUser.role === UserRole.SUPER_ADMIN && redemption.companyName && <p className="text-[11px] font-bold text-slate-400">{redemption.companyName}</p>}
                                       </div>
                                       {redemption.status === 'USED' ? (
                                           <div className="bg-green-100 text-green-600 p-2.5 rounded-2xl">

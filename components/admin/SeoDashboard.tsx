@@ -44,8 +44,10 @@ const Bar: React.FC<{ value: number; goal: number }> = ({ value, goal }) => (
   </div>
 );
 
-const hasText = (v?: string) => !!(v && v.trim());
-const isPhoto = (v?: string) => hasText(v) && !/placeholder|picsum|unsplash\.com\/photo-1$/i.test(v || '');
+// Dados vindos do banco nem sempre são texto (horário pode ser objeto, campo pode vir vazio): nunca chamar .trim() direto.
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const hasText = (v?: unknown) => (typeof v === 'string' ? v.trim().length > 0 : !!v && typeof v === 'object' && Object.values(v as object).some(x => hasText(x)));
+const isPhoto = (v?: unknown) => typeof v === 'string' && hasText(v) && !/placeholder|picsum|unsplash\.com\/photo-1$/i.test(v);
 
 export const SeoDashboard: React.FC<{ onNavigate?: (page: string, params?: any) => void }> = ({ onNavigate }) => {
   const [checks, setChecks] = useState<Check[]>([]);
@@ -102,7 +104,7 @@ export const SeoDashboard: React.FC<{ onNavigate?: (page: string, params?: any) 
     const pct = (f: (b: BusinessProfile) => boolean) => (businesses.filter(f).length / n) * 100;
     return {
       total: businesses.length,
-      description: pct(b => (b.description || '').trim().length >= MIN_DESC),
+      description: pct(b => str(b.description).trim().length >= MIN_DESC),
       cover: pct(b => isPhoto(b.coverImage)),
       address: pct(b => hasText(b.address)),
       phone: pct(b => hasText(b.phone) || hasText(b.whatsapp)),
@@ -112,16 +114,16 @@ export const SeoDashboard: React.FC<{ onNavigate?: (page: string, params?: any) 
   const weak = useMemo(() => businesses
     .map(b => {
       const miss: string[] = [];
-      if ((b.description || '').trim().length < MIN_DESC) miss.push('descrição');
+      if (str(b.description).trim().length < MIN_DESC) miss.push('descrição');
       if (!isPhoto(b.coverImage)) miss.push('foto');
       if (!hasText(b.address)) miss.push('endereço');
       if (!hasText(b.phone) && !hasText(b.whatsapp)) miss.push('telefone');
       // Padrão de curadoria: ficha rica (descrição longa, galeria de 5+ fotos, horário, Instagram, comodidades).
-      if ((b.description || '').trim().length >= MIN_DESC && (b.description || '').trim().length < RICH_DESC) miss.push('descrição curta');
-      if ((b.gallery || []).filter(isPhoto).length < RICH_GALLERY) miss.push('galeria (5+ fotos)');
+      if (str(b.description).trim().length >= MIN_DESC && str(b.description).trim().length < RICH_DESC) miss.push('descrição curta');
+      if ((Array.isArray(b.gallery) ? b.gallery : []).filter(isPhoto).length < RICH_GALLERY) miss.push('galeria (5+ fotos)');
       if (!Object.values(b.openingHours || {}).some(hasText)) miss.push('horário');
       if (!hasText(b.instagram)) miss.push('Instagram');
-      if (!(b.amenities || []).length) miss.push('comodidades');
+      if (!(Array.isArray(b.amenities) ? b.amenities : []).length) miss.push('comodidades');
       return { b, miss };
     })
     .filter(x => x.miss.length)

@@ -2536,6 +2536,12 @@ export const redeemCoupon = async (uid: string, c: Coupon): Promise<string> => {
     return verificationCode;
 };
 
+/** Todos os resgates (só o admin consegue ler a coleção inteira; as regras já exigem isso). */
+export const getAllRedemptions = async (max = 500) => {
+    const snap = await getDocs(query(collection(db, 'redemptions'), orderBy('redeemedAt', 'desc'), limit(max)));
+    return snap.docs.map(d => d.data());
+};
+
 export const getRedemptionsByBusiness = async (businessId: string) => {
     const q = query(collection(db, 'redemptions'), where('companyId', '==', businessId), orderBy('redeemedAt', 'desc'));
     const snap = await getDocs(q);
