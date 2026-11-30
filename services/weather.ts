@@ -18,6 +18,8 @@ export const classifyWeather = (code: number, precipMm = 0, x: WeatherExtra = {}
   // Garoa que o satélite não pega: ar saturado, céu fechado e boa chance de chuva na hora.
   if (prob >= 60 && cloud >= 70) return 'chuva';
   if (hum >= 92 && cloud >= 85) return 'chuva';
+  // À noite o modelo erra mais: com ar úmido não afirma céu limpo (evita "céu limpo" com garoa na rua).
+  if (x.night && hum >= 80) return 'nublado';
   if (code === 3 || (code >= 45 && code <= 48) || code === 2 || cloud >= 60 || (hum >= 90 && cloud >= 40)) return 'nublado';
   return 'sol';
 };
@@ -28,7 +30,7 @@ export const suggestionsFor = (kind: DayWeather['kind'], night = false, humidity
   if (night) {
     const noite: Suggestion[] = [{ label: 'Restaurantes', page: 'discover', params: { q: 'restaurante' } }, { label: 'Eventos', page: 'events' }, { label: 'Cinema', page: 'cinema' }];
     if (kind === 'chuva') return { title: 'Noite de chuva: plano B', items: [{ label: 'Cinema', page: 'cinema' }, ...noite.filter(i => i.page !== 'cinema')] };
-    if (kind === 'nublado') return { title: humidity !== null && humidity >= 85 ? 'Noite nublada e úmida' : 'Noite nublada', items: noite };
+    if (kind === 'nublado') return { title: humidity !== null && humidity >= 80 ? 'Noite úmida' : 'Noite nublada', items: noite };
     return { title: 'Noite de céu limpo', items: noite };
   }
   if (kind === 'chuva') return { title: 'Hoje tem chuva: plano B', items: [

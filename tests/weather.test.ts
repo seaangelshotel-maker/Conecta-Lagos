@@ -31,6 +31,13 @@ test('à noite a frase e as sugestões mudam (sem praia nem mapa)', () => {
   const n = suggestionsFor('sol', true);
   assert.equal(n.title, 'Noite de céu limpo');
   assert.ok(!n.items.some(i => i.page === 'map' || i.params?.q === 'praia'));
-  assert.equal(suggestionsFor('nublado', true, 90).title, 'Noite nublada e úmida');
+  assert.equal(suggestionsFor('nublado', true, 90).title, 'Noite úmida');
   assert.equal(suggestionsFor('chuva', true).items[0].page, 'cinema');
+});
+
+test('noite úmida com céu quase limpo (24°, 84% de umidade) não vira "céu limpo"', () => {
+  const k = classifyWeather(1, 0, { cloud: 39, humidity: 84, rainProb: 8, night: true });
+  assert.equal(k, 'nublado');
+  assert.equal(suggestionsFor(k, true, 84).title, 'Noite úmida');
+  assert.equal(classifyWeather(0, 0, { cloud: 10, humidity: 60, night: true }), 'sol');
 });
