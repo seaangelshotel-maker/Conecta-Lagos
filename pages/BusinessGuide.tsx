@@ -61,6 +61,7 @@ import { useNotification } from "../components/NotificationSystem";
 import { nearbyAdaptive } from "../services/regionGeo";
 import { useRegionLocation } from "../hooks/useRegionLocation";
 import { RegionChip } from "../components/RegionChip";
+import { LeveNaMala } from "../components/LeveNaMala";
 import { CategoryIcon, guessCategoryIcon } from "../components/categoryIcons";
 import { useLanguage, Translate } from "../hooks/useLanguage";
 
@@ -1076,6 +1077,8 @@ export const BusinessGuide: React.FC<BusinessGuideProps> = ({
             🌴 Fim do guia. Explore outros rumos!
           </div>
         )}
+
+        <LeveNaMala />
       </div>
 
       {activeModal && (
