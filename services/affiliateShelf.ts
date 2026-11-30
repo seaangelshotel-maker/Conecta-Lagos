@@ -16,3 +16,14 @@ export const LEVE_NA_MALA_SOURCE = 'Mercado Livre';
 
 /** Loja do Influenciador Magalu: qualquer compra feita depois do clique gera comissão. */
 export const MAGALU_STORE = { name: 'Magazine Luiza', url: 'https://www.magazinevoce.com.br/magazinelagosgo' };
+
+/** Banner de parceiro cujo botão ainda não tem destino real (vazio ou "#parceiro"): usa o link de afiliado do parceiro pelo título. */
+export const affiliateLinkForBanner = (title: string, buttonLink?: string): string | null => {
+  const link = (buttonLink || '').trim();
+  const placeholder = !link || link === '#' || /^https?:\/\/(www\.)?lagosgo\.com\.br\/?(#.*)?$/i.test(link);
+  if (!placeholder) return null;
+  const t = (title || '').toLowerCase();
+  if (t.includes('mercado livre')) return LEVE_NA_MALA[0].url;
+  if (t.includes('magazine') || t.includes('magalu')) return MAGALU_STORE.url;
+  return null;
+};

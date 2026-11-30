@@ -30,6 +30,7 @@ import { useWallet } from '../services/walletService';
 import { countByCategory, filterBusinesses } from '../services/discoverLogic';
 import { needNowCounts } from '../services/needNow';
 import { NeedNow } from '../components/NeedNow';
+import { affiliateLinkForBanner } from '../services/affiliateShelf';
 import { WeatherToday } from '../components/WeatherToday';
 import { PartnerBanners } from '../components/PartnerBanners';
 import { C } from '../data/guideArticles';
@@ -122,7 +123,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   );
 
   const openHighlight = (h: HomeHighlight) => {
-    const link = h.buttonLink || '';
+    const link = (h.partner && affiliateLinkForBanner(h.title, h.buttonLink)) || h.buttonLink || '';
     if (link.startsWith('http')) openExternal(link); else onNavigate(link.replace(/^\//, '') || 'home');
   };
   const handleRedeem = async (coupon: Coupon) => {

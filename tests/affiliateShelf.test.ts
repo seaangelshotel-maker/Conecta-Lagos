@@ -11,3 +11,11 @@ test('prateleira Leve na mala: links https do meli.la, sem repetição', () => {
 });
 
 test('loja Magalu: https no domínio magazinevoce', () => { assert.match(MAGALU_STORE.url, /^https:\/\/www\.magazinevoce\.com\.br\/magazine\w+$/); });
+
+import { affiliateLinkForBanner } from '../services/affiliateShelf';
+test('banner de parceiro sem destino real vira link de afiliado', () => {
+  assert.equal(affiliateLinkForBanner('Magazine Luiza', 'https://lagosgo.com.br/#parceiro'), MAGALU_STORE.url);
+  assert.equal(affiliateLinkForBanner('Mercado Livre', ''), LEVE_NA_MALA[0].url);
+  assert.equal(affiliateLinkForBanner('Mercado Livre', 'https://meli.la/abc'), null);
+  assert.equal(affiliateLinkForBanner('Outro', ''), null);
+});

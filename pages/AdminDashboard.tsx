@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNotification } from '../components/NotificationSystem';
 import { AmenityPicker } from '../components/AmenityPicker';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo';
+import { affiliateLinkForBanner } from '../services/affiliateShelf';
 import { User, Coupon, BusinessProfile, DEFAULT_AMENITIES, MenuSection, MenuItem, CompanyRequest, UserRole, PricingPlan, HomeHighlight, City, Neighborhood, AppCategory, AppAmenity, BlogAd, BlogPost } from '../types';
 import { 
   getCoupons, saveCoupon, deleteCoupon, getBusinesses, getAllBusinesses, 
@@ -3649,7 +3650,7 @@ const HighlightsManager: React.FC<{ highlights: HomeHighlight[]; onBack: () => v
                         { title: 'Magazine Luiza', description: 'Ofertas para a sua viagem', imageUrl: 'https://lagosgo.com.br/brand/parceiros/ofertas-viagem.png' },
                     ].filter(p => !highlights.some(h => h.title === p.title)).map(p => (
                         <button key={p.title} data-testid={`highlight-preset-${p.title}`}
-                            onClick={() => setEditingHighlight({ ...p, buttonText: 'Ver ofertas', buttonLink: 'https://lagosgo.com.br/#parceiro', order: highlights.length, active: true, partner: true })}
+                            onClick={() => setEditingHighlight({ ...p, buttonText: 'Ver ofertas', buttonLink: affiliateLinkForBanner(p.title) || '', order: highlights.length, active: true, partner: true })}
                             className="bg-ocean-50 text-ocean-600 px-5 py-3 rounded-2xl font-black text-xs flex items-center gap-2">
                             <Plus size={16} /> {p.title.toUpperCase()}
                         </button>
