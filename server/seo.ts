@@ -199,7 +199,7 @@ const longDate = (iso?: string) => {
 /** Só endereço de imagem vale para o Google: foto gravada como texto (base64) fica de fora dos dados estruturados. */
 /** Foto gravada como texto (base64) não serve para prévia de link: vira endereço /api/img que entrega a imagem de verdade. */
 export const ogImg = (base: string, collection: string, id: string, field: string, value?: string): string | undefined =>
-  value && value.startsWith('data:image/') ? `${base}/api/img?c=${collection}&id=${encodeURIComponent(id)}&f=${field}` : value;
+  value && value.startsWith('data:image/') ? `${base}/api/render?img=1&c=${collection}&id=${encodeURIComponent(id)}&f=${field}` : value;
 export const httpImg = (u?: string): string | undefined => (u && /^https?:\/\//.test(u) ? u : undefined);
 
 const NOT_FOUND = (def: PageMeta, title: string): PageMeta => ({ ...def, title: `${title} | ${BRAND}`, noindex: true, notFound: true, body: `<h1>${esc(title)}</h1><p>Esta página não existe ou foi retirada. Volte ao <a href="/">início do ${BRAND}</a>.</p>` });
@@ -452,6 +452,7 @@ export const handleRobots = (req: Req, res: Res) => send(res, 200, 'text/plain; 
 export const handleRender = async (req: Req, res: Res) => {
   const base = siteUrl(req);
   const url = new URL(req.url || '/', base);
+  if (url.searchParams.get('img')) return handleImg(req, res);
   const path = url.searchParams.get('path') || '/';
   try {
     const [htmlRes, meta] = await Promise.all([fetch(`${base}/index.html`, { headers: { 'x-seo-render': '1' } }), pageMeta(path, base)]);
