@@ -743,7 +743,7 @@ export const BusinessGuide: React.FC<BusinessGuideProps> = ({
 
       {/* 5. FEATURED COLLECTIONS (Vale Conhecer highlight slider) */}
       {collections.length > 0 && selectedCategory === "Todos" && (
-        <div className="px-4 mb-8 max-w-7xl mx-auto w-full">
+        <div className="px-4 mt-2 mb-10 max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-2 mb-4 px-1">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
               <MapIcon size={14} className="text-ocean-500" /> Histórias &
@@ -751,14 +751,14 @@ export const BusinessGuide: React.FC<BusinessGuideProps> = ({
             </h3>
           </div>
 
-          <div className="flex gap-4.5 overflow-x-auto hide-scrollbar pb-2 -mx-4 px-4 md:mx-0 md:px-0.5">
+          <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2 -mx-4 px-4 md:mx-0 md:px-0.5">
             {collections.map((col) => (
               <div
                 key={col.id}
                 onClick={() =>
                   onNavigate("collection-detail", { collectionId: col.id })
                 }
-                className="shrink-0 w-64 h-36 rounded-[1.8rem] overflow-hidden relative cursor-pointer group shadow-sm hover:shadow-md transition-all duration-300"
+                className="shrink-0 w-60 h-[8.5rem] rounded-[1.8rem] overflow-hidden relative cursor-pointer group shadow-sm hover:shadow-md transition-all duration-300"
               >
                 <img
                   src={col.coverImage}
