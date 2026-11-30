@@ -1,7 +1,7 @@
 import { merchantImpact, formatBRL, couponSaving } from '../services/walletRules';
 import { chatAllowed } from '../services/chatRules';
 import { canOrder, menuProgress, menuBytes, MENU_BYTES_WARN } from '../services/orderModel';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNotification } from '../components/NotificationSystem';
 import { AmenityPicker } from '../components/AmenityPicker';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo';
@@ -540,6 +540,18 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
         refreshData();
     }
   };
+
+  // Link direto "?empresa=<id>": abre a edição dessa empresa (usado pelo EDITAR em nova guia).
+  const openedFromUrl = useRef(false);
+  useEffect(() => {
+    if (openedFromUrl.current || allBusinesses.length === 0) return;
+    try {
+      const id = new URLSearchParams(window.location.search).get('empresa');
+      if (!id) { openedFromUrl.current = true; return; }
+      const biz = allBusinesses.find(b => b.id === id);
+      if (biz) { openedFromUrl.current = true; setEditBusiness(biz); setView('PROFILE'); }
+    } catch { openedFromUrl.current = true; }
+  }, [allBusinesses]);
 
   if (loading && !stats) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-ocean-600" size={48} /></div>;
 
@@ -2304,15 +2316,20 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                     </div>
                     
                     <div className="flex gap-2 w-full md:w-auto">
-                        <button 
-                            onClick={() => {
+                        <a
+                            href={`/admin-dashboard?empresa=${encodeURIComponent(biz.id)}`}
+                            data-testid="edit-business-link"
+                            onClick={(e) => {
+                                // Clique normal edita aqui; Ctrl/Cmd/botão do meio/botão direito abrem em outra guia.
+                                if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                                e.preventDefault();
                                 setEditBusiness(biz);
                                 setView('PROFILE');
                             }}
                             className="flex-1 md:flex-none bg-ocean-600 text-white px-4 py-3 rounded-xl font-black text-[10px] flex items-center justify-center gap-2 hover:bg-ocean-700 transition-all shadow-lg shadow-ocean-600/20"
                         >
                             <PenTool size={16} /> EDITAR
-                        </button>
+                        </a>
 
                         <button 
                             onClick={async () => {
