@@ -370,6 +370,109 @@ A Bandeira Azul vai além da qualidade da água: analisa gestão ambiental, educ
 Em Arraial do Cabo, a Praia Lagunar de Caiçara já tinha a certificação. Na região, também têm o selo Tucuns, em Búzios, e Peró, em Cabo Frio.`,
     },
   },
+  // ---- 2ª revisão (29/11/2026): dicas completas, mínimo de 6 itens (H3) cada ----
+  {
+    id: 'mirantes-imperdiveis',
+    marker: /dá vistas amplas do mar azul-turquesa/,
+    patch: {
+      excerpt: 'Seis pontos de vista em Arraial do Cabo: Pontal do Atalaia, escadaria das Prainhas, Praia do Forno, Morro da Cabocla, Boa Vista e Praia Grande.',
+      content: `O relevo de Arraial do Cabo dá vistas amplas do mar azul-turquesa e das praias lá embaixo. Estes são pontos de vista que existem e podem ser visitados. Trilhas e acessos mudam, então confira as condições antes de ir.
+
+## Mirantes para ver o mar de cima
+
+### Mirante do Pontal do Atalaia
+Fica no alto do Pontal do Atalaia, com vista de 360 graus do oceano, das praias e da Ilha do Farol. É um dos pontos mais procurados para ver o pôr do sol. Hoje o acesso de carros particulares é restrito: vá a pé, de táxi ou aplicativo, e confirme como chegar antes de sair.
+
+### Escadaria das Prainhas do Pontal do Atalaia
+A descida de madeira até as Prainhas tem mais de 250 degraus e funciona como mirante natural, com paradas que mostram o mar por ângulos diferentes. Há também pontos nas pedras ao longo do caminho que visitantes usam para fotografar.
+
+### Mirante da Praia do Forno
+Fica na trilha que sai da Praia dos Anjos, com cerca de 600 metros e 15 minutos. A subida é íngreme, mas curta, e o mirante tem um banco para parar e olhar a paisagem.
+
+### Mirante da Cabocla
+Fica no Morro da Cabocla, entre a Prainha e a Praia do Forno. De lá se vê a Praia dos Anjos, o Farol, o Forno e o Pontal do Atalaia. A travessia é mais longa que a do Forno: quem faz o circuito costuma contratar guia local por segurança.
+
+### Mirante da Boa Vista
+Dá vista da Praia Grande e de parte da cidade. É um bom ponto para quem está hospedado no entorno e quer um mirante perto.
+
+## Para o pôr do sol
+
+### Praia Grande
+Não é mirante, mas é um dos lugares citados por guias para ver o sol se pôr sobre a água, com a faixa de areia ampla e a Ilha do Cabo Frio ao fundo. Fica mais longe do centro do que parece: confira o deslocamento antes de ir no fim da tarde.`,
+    },
+  },
+  {
+    id: 'pontal-atalaia-sem-estresse',
+    marker: /Antes de descer às Prainhas/,
+    patch: {
+      excerpt: 'Carros particulares não entram mais no Pontal do Atalaia. Como chegar, como é a praia, quando ir e o que levar para as Prainhas.',
+      content: `O Pontal do Atalaia, com o mirante e a escadaria que desce às Prainhas, é um dos cartões-postais de Arraial do Cabo. O acesso de veículos mudou: a prefeitura passou a proibir carros de passeio e outros veículos particulares na região, com exceções previstas no termo de compromisso ambiental. Também acabou o estacionamento rotativo ao longo da via. Regras mudam, então confirme antes de ir.
+
+## Como chegar
+
+### A pé
+É possível ir caminhando. A trilha a partir da Praia dos Anjos leva cerca de uma hora.
+
+### Táxi
+Táxis estão permitidos para transportar visitantes.
+
+### Aplicativo
+Carros de aplicativo podem apenas embarcar e desembarcar passageiros.
+
+### Barco-táxi
+Sai da Praia dos Anjos e depende do clima e das condições de navegação. Combine com o barqueiro o horário de volta.
+
+## Na praia
+
+### A escadaria
+São 264 degraus de madeira até as Prainhas. A descida é íngreme: leve água, use calçado fechado e pare nos mirantes do caminho.
+
+### Duas praias que viram uma
+As Prainhas são duas praias que se unem na maré baixa e formam uma só faixa de areia. Não confunda com a Prainha, perto da entrada da cidade, nem com a Praia do Pontal, que divide a areia com a Praia do Forte, em Cabo Frio.
+
+### Estrutura
+Não há banheiro nem chuveiro na praia. Em fins de semana costuma haver ambulantes vendendo comida, bebida, cadeiras e barracas; em dia de semana pode não haver ninguém. Leve água e o que for comer.
+
+### Quando ir
+Em dias de semana e de manhã o movimento tende a ser menor. O espaço de areia mais perto da descida é o que enche primeiro.
+
+### Reserva marinha
+As Prainhas ficam na Reserva Extrativista Marinha, administrada pelo ICMBio, e seguem regras de conservação. O desembarque de embarcações grandes já foi suspenso temporariamente: se for de barco, confirme a parada com a operadora.`,
+    },
+  },
+  {
+    id: 'compras-ruabiquinis',
+    marker: /Reviews de visitantes dizem/,
+    patch: {
+      excerpt: 'A Rua dos Biquínis, no bairro Gamboa, tem mais de cem lojas de moda praia. Onde fica, o que levar em conta e como comprar bem.',
+      content: `A Rua dos Biquínis fica no bairro Gamboa, em Cabo Frio, e se chama oficialmente Shopping Gamboa. É uma rua de pedestres a céu aberto com mais de cem lojas de moda praia, fitness e acessórios. Reportagem da Super Rádio Tupi diz que o Guinness a reconheceu como o maior shopping de moda praia do mundo. Horários e preços mudam por loja, então confirme no local.
+
+## Antes de ir
+
+### Onde fica
+O endereço é Rua José Rodrigues Póvoas, 123, Gamboa, Cabo Frio, CEP 28924-180. Há pontos de ônibus próximos e a rodoviária de Cabo Frio atende a cidade.
+
+### O que encontrar
+Biquínis, maiôs, saídas de praia, moda fitness e acessórios. Nem tudo é só moda praia: algumas lojas vendem também camisetas e lembranças.
+
+## Na hora de comprar
+
+### Monte o biquíni como quiser
+A grande vantagem das lojas é poder comprar parte de cima e de baixo separadas, combinando modelos e tamanhos.
+
+### Compare antes de fechar
+Muitas marcas se repetem em várias lojas, mas sempre há algo novo em cada uma. Dê uma volta antes de decidir.
+
+### Qualidade e troca
+Confira a qualidade das peças e da costura e pergunte sobre a política de troca antes de pagar, porque nem todas as lojas aceitam troca.
+
+### Varejo e atacado
+O preço costuma ser mais baixo no atacado. Quem compra em quantidade deve perguntar a condição antes.
+
+### Preço
+Avaliações de visitantes dizem que os preços já não são tão atrativos como foram, mas a rua virou ponto turístico da cidade. Vale comparar com o que você viu em outras lojas e na internet.`,
+    },
+  },
 ];
 
 /** Aplica a revisão nas matérias que ainda têm o texto antigo. Devolve as que mudaram. */
