@@ -15,7 +15,16 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
   const [slide, setSlide] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const rowRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => { let on = true; fetchDayWeather(where).then(x => { if (on) setW(x); }); return () => { on = false; }; }, [where?.lat, where?.lng]);
+  React.useEffect(() => {
+    let on = true;
+    const load = () => fetchDayWeather(where).then(x => { if (on && x) setW(x); });
+    load();
+    // O tempo muda durante o dia: atualiza a cada 30 min e quando a pessoa volta para o app/aba.
+    const every = setInterval(load, 30 * 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { on = false; clearInterval(every); document.removeEventListener('visibilitychange', onVisible); };
+  }, [where?.lat, where?.lng]);
 
   const s = w ? suggestionsFor(w.kind) : null;
   React.useLayoutEffect(() => {
