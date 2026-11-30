@@ -197,6 +197,9 @@ const longDate = (iso?: string) => {
   try { return new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch { return d; }
 };
 /** Só endereço de imagem vale para o Google: foto gravada como texto (base64) fica de fora dos dados estruturados. */
+/** Foto gravada como texto (base64) não serve para prévia de link: vira endereço /api/img que entrega a imagem de verdade. */
+export const ogImg = (base: string, collection: string, id: string, field: string, value?: string): string | undefined =>
+  value && value.startsWith('data:image/') ? `${base}/api/img?c=${collection}&id=${encodeURIComponent(id)}&f=${field}` : value;
 export const httpImg = (u?: string): string | undefined => (u && /^https?:\/\//.test(u) ? u : undefined);
 
 const NOT_FOUND = (def: PageMeta, title: string): PageMeta => ({ ...def, title: `${title} | ${BRAND}`, noindex: true, notFound: true, body: `<h1>${esc(title)}</h1><p>Esta página não existe ou foi retirada. Volte ao <a href="/">início do ${BRAND}</a>.</p>` });
@@ -241,7 +244,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       aggregateRating: rating ? { '@type': 'AggregateRating', ratingValue: rating.avg.toFixed(1), reviewCount: rating.n } : undefined,
     };
     return {
-      title: `${b.name}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: b.coverImage, type: 'website', canonical,
+      title: `${b.name}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: ogImg(base, 'businesses', b.id, 'coverImage', b.coverImage), type: 'website', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Lugares', '/descubra'], [b.name, clean]])],
       body: `<h1>${esc(b.name)}</h1><p>${esc(b.subcategory || b.category || '')}${city ? ` — ${esc(city)}` : ''}</p>${b.address ? `<p>${esc(b.address)}</p>` : ''}<p>${esc(b.description || '')}</p>`,
     };
@@ -263,7 +266,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
     };
     const faqLd = faq.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null;
     return {
-      title: `${a.metaTitle || a.title} | ${BRAND}`, description: clip(a.metaDescription || a.excerpt || '', 160), image: a.imageUrl, type: 'article', canonical,
+      title: `${a.metaTitle || a.title} | ${BRAND}`, description: clip(a.metaDescription || a.excerpt || '', 160), image: ogImg(base, 'blog_posts', a.id, 'imageUrl', a.imageUrl), type: 'article', canonical,
       jsonLd: [ld, ...(faqLd ? [faqLd] : []), breadcrumbs(base, [['Início', '/'], ['Guia', '/guide'], [a.title, clean]])],
       body: `<article><h1>${esc(a.title)}</h1>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}<p>${esc(a.excerpt)}</p>${textOf(a.content).split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}${faq.map(f => `<h2>${esc(f.q)}</h2><p>${esc(f.a)}</p>`).join('')}</article>`,
     };
@@ -279,7 +282,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       author: { '@type': 'Person', name: p.author || BRAND }, publisher: { '@type': 'Organization', name: BRAND }, mainEntityOfPage: canonical,
     };
     return {
-      title: `${p.title} | ${BRAND}`, description: clip(p.excerpt || '', 160), image: p.imageUrl, type: 'article', canonical,
+      title: `${p.title} | ${BRAND}`, description: clip(p.excerpt || '', 160), image: ogImg(base, 'blog_posts', p.id, 'imageUrl', p.imageUrl), type: 'article', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Feed', '/blog'], [p.title, clean]])],
       body: `<article><h1>${esc(p.title)}</h1><p>${esc(p.excerpt)}</p><div>${esc(textOf(p.content || '')).slice(0, 4000)}</div></article>`,
     };
@@ -303,7 +306,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       isAccessibleForFree: e.isFree ? true : undefined, url: canonical,
     };
     return {
-      title: `${e.title}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: e.coverImage, type: 'website', canonical,
+      title: `${e.title}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: ogImg(base, 'events', e.id, 'coverImage', e.coverImage), type: 'website', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Eventos', '/eventos'], [e.title, clean]])],
       body: `<article><h1>${esc(e.title)}</h1><p>${esc(when)}${place ? ` — ${esc(place)}` : ''}</p>${e.address ? `<p>${esc(e.address)}</p>` : ''}<p>${esc(e.description || '')}</p></article>`,
     };
@@ -410,6 +413,27 @@ export const injectMeta = (html: string, meta: PageMeta, base: string) => {
 };
 
 /* ---------- handlers ---------- */
+
+const IMG_ALLOWED: Record<string, string[]> = { blog_posts: ['imageUrl'], businesses: ['coverImage'], events: ['coverImage'] };
+
+/** Entrega a foto principal gravada em base64 como imagem de verdade (para WhatsApp, Instagram, Facebook). */
+export const handleImg = async (req: Req, res: Res) => {
+  try {
+    const url = new URL(req.url || '/', siteUrl(req));
+    const c = url.searchParams.get('c') || '', id = url.searchParams.get('id') || '', f = url.searchParams.get('f') || '';
+    if (!IMG_ALLOWED[c]?.includes(f) || !id) return send(res, 404, 'text/plain; charset=utf-8', 'não encontrada', 'no-store');
+    const d = await fsGet(`${c}/${encodeURIComponent(id)}`).catch(() => null);
+    const v: string = d?.[f] || '';
+    const m = v.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([\s\S]+)$/);
+    if (!m || (c === 'businesses' && !isLive(d)) || (c === 'blog_posts' && !isPublished(d)) || (c === 'events' && d.status !== 'published'))
+      return send(res, 404, 'text/plain; charset=utf-8', 'não encontrada', 'no-store');
+    const buf = Buffer.from(m[2], 'base64');
+    res.statusCode = 200;
+    res.setHeader('Content-Type', m[1]);
+    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    res.end(buf);
+  } catch { send(res, 500, 'text/plain; charset=utf-8', 'erro', 'no-store'); }
+};
 
 const send = (res: Res, status: number, type: string, body: string, cache = 's-maxage=3600, stale-while-revalidate=86400') => {
   res.statusCode = status;

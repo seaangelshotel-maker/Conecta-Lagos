@@ -173,3 +173,10 @@ test('Home: título e descrição em português, iguais no servidor, no index.ht
   assert.ok(home.includes('<SEO title={HOME_TITLE} description={HOME_DESCRIPTION} />'), 'Home não pode traduzir o título');
   assert.ok(!/The Official Guide/i.test(HOME_TITLE) && HOME_TITLE.length <= 70);
 });
+
+test('ogImg: foto em base64 vira endereço /api/img; link normal passa direto', async () => {
+  const { ogImg } = await import('../server/seo');
+  assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', 'data:image/jpeg;base64,AAA'), 'https://x.com/api/img?c=blog_posts&id=abc&f=imageUrl');
+  assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', 'https://img.com/a.jpg'), 'https://img.com/a.jpg');
+  assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', undefined), undefined);
+});
