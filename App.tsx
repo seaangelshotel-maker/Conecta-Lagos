@@ -14,6 +14,7 @@ import { NotificationsPage } from './pages/Notifications';
 import { AppDrawer } from './components/AppDrawer';
 import { AppSplash, PullToRefresh } from './components/AppExtras';
 import { Home } from './pages/Home';
+import { TopBar } from './components/TopBar';
 import { Login } from './pages/Login';
 import { getCurrentUser, logout, getAppConfig, isAuthInitialized } from './services/dataService';
 import { captureReferral } from './services/interactionService';
@@ -209,6 +210,8 @@ const AUTH_PAGES = new Set([
 ]);
 
 /** Telas com cabeçalho próprio em tela cheia (sem barra superior no desktop). */
+/** Telas de lista que ganham a barra fina do topo (menu, avisos, idioma) no celular. A Home já tem os três no cabeçalho dela. */
+const TOPBAR_PAGES = new Set(['guide', 'discover', 'search', 'blog', 'collections', 'tours', 'events', 'cinema', 'faq', 'opportunities', 'my-bookings', 'chat-inbox', 'user-dashboard']);
 const FULLSCREEN_PAGES = new Set(['chat', 'notifications', 'event-detail', 'tour-detail', 'business-detail', 'blog-detail', 'guide-article', 'collection-detail', 'map', 'pricing-plans', 'create-business']);
 
 export default function App() {
@@ -474,6 +477,7 @@ function AppContent() {
       )}
       {showChrome && <AppDrawer currentUser={user} currentPage={page} onNavigate={handleNavigate} onLogout={handleLogout} />}
       <main className={`animate-in fade-in duration-300 ${showChrome ? 'md:pt-16' : ''}`}>
+        {showChrome && TOPBAR_PAGES.has(page) && <TopBar uid={user?.id} onNavigate={handleNavigate} />}
         {content}
       </main>
       {loginSheet && !user && (
