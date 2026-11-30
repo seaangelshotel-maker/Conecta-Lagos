@@ -22,10 +22,17 @@ const I = (C: any) => <C size={17} />;
 const superGroups: Group[] = [
   { title: 'Visão geral', items: [{ v: 'HOME', label: 'Dashboard', icon: I(BarChart3) }] },
   {
-    title: 'Conteúdo do site',
+    title: 'Matérias',
     items: [
-      { v: 'ECOSYSTEM', label: 'Matérias do guia e ecossistema', icon: I(Network) },
-      { v: 'BLOG_POSTS', label: 'Feed de dicas', icon: I(PenTool) },
+      { v: 'BLOG_POSTS', label: 'Matérias do Feed (jornalistas)', icon: I(PenTool) },
+      { v: 'ECOSYSTEM', label: 'Guias e importações', icon: I(Network) },
+      { v: 'HOME_EDITORIAL', label: 'Destaque das matérias na home', icon: I(Newspaper) },
+      { v: 'BLOG_ADS', label: 'Patrocínios de dicas', icon: I(Zap) },
+    ],
+  },
+  {
+    title: 'Agenda e passeios',
+    items: [
       { v: 'EVENTS', label: 'Agenda de eventos', icon: I(CalendarDays), testid: 'tab-events' },
       { v: 'TOURS', label: 'Passeios e reservas', icon: I(Ship), testid: 'tab-tours' },
       { v: 'COLLECTIONS', label: 'Coleções', icon: I(Layers) },
@@ -37,8 +44,6 @@ const superGroups: Group[] = [
     items: [
       { v: 'HIGHLIGHTS', label: 'Destaques (banners)', icon: I(ImageIcon) },
       { v: 'HOME_DISCOVERY', label: 'Categorias e lugares', icon: I(LayoutGrid) },
-      { v: 'HOME_EDITORIAL', label: 'Destaque das matérias', icon: I(Newspaper) },
-      { v: 'BLOG_ADS', label: 'Patrocínios de dicas', icon: I(Zap) },
     ],
   },
   {

@@ -18,7 +18,7 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
   const [categories, setCategories] = useState<AppCategory[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentPost, setCurrentPost] = useState<Partial<BlogPost>>({});
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'posts' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'posts' | 'categories' | 'settings'>('dashboard');
   const [linkPrompt, setLinkPrompt] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [profile, setProfile] = useState<Partial<User>>({
@@ -286,7 +286,8 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
           <div className="flex gap-2">
               <button onClick={() => setActiveTab('dashboard')} className={`p-2 rounded-lg ${activeTab === 'dashboard' ? 'bg-ocean-100 text-ocean-600' : 'text-slate-400'}`}><LayoutDashboard size={20} /></button>
               <button onClick={() => setActiveTab('posts')} className={`p-2 rounded-lg ${activeTab === 'posts' ? 'bg-ocean-100 text-ocean-600' : 'text-slate-400'}`}><FileText size={20} /></button>
-              <button onClick={() => setActiveTab('settings')} className={`p-2 rounded-lg ${activeTab === 'settings' ? 'bg-ocean-100 text-ocean-600' : 'text-slate-400'}`}><Settings size={20} /></button>
+              <button onClick={() => setActiveTab('categories')} aria-label="Categorias" className={`p-2 rounded-lg ${activeTab === 'categories' ? 'bg-ocean-100 text-ocean-600' : 'text-slate-400'}`}><Tag size={20} /></button>
+              <button aria-label="Perfil e conta" onClick={() => setActiveTab('settings')} className={`p-2 rounded-lg ${activeTab === 'settings' ? 'bg-ocean-100 text-ocean-600' : 'text-slate-400'}`}><Settings size={20} /></button>
               <button onClick={onLogout} className="p-2 rounded-lg text-red-500"><LogOut size={20} /></button>
           </div>
       </div>
@@ -303,8 +304,11 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
           <button onClick={() => setActiveTab('posts')} className={`w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl transition-all font-bold text-sm ${activeTab === 'posts' ? 'bg-ocean-50 text-ocean-600' : 'text-slate-600 hover:bg-slate-50'}`}>
             <FileText className="w-5 h-5" /> Minhas Matérias
           </button>
+          <button onClick={() => setActiveTab('categories')} className={`w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl transition-all font-bold text-sm ${activeTab === 'categories' ? 'bg-ocean-50 text-ocean-600' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Tag className="w-5 h-5" /> Categorias
+          </button>
           <button onClick={() => setActiveTab('settings')} className={`w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl transition-all font-bold text-sm ${activeTab === 'settings' ? 'bg-ocean-50 text-ocean-600' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <Settings className="w-5 h-5" /> Configurações
+            <Settings className="w-5 h-5" /> Perfil e conta
           </button>
           <div className="pt-4 mt-4 border-t border-slate-100">
               <button onClick={onLogout} className="w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl transition-all font-bold text-sm text-red-500 hover:bg-red-50">
@@ -449,7 +453,7 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
 
           {activeTab === 'settings' && (
             <div className="animate-in fade-in space-y-6 md:space-y-8">
-                <h1 className="text-2xl md:text-4xl font-black text-ocean-950 uppercase tracking-tight">Configurações</h1>
+                <h1 className="text-2xl md:text-4xl font-black text-ocean-950 uppercase tracking-tight">Perfil e conta</h1>
                 
                 <div className="bg-white p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-sm border border-slate-100">
                     <h3 className="text-lg md:text-2xl font-black text-ocean-950 uppercase tracking-tight mb-6 md:mb-8">Perfil do Jornalista</h3>
@@ -526,8 +530,16 @@ export function JournalistDashboard({ currentUser, onNavigate, onLogout }: Journ
                         </button>
                     </div>
 
-                    <div className="mt-12 md:mt-20 pt-12 border-t border-slate-100">
-                        <h3 className="text-lg md:text-2xl font-black text-ocean-950 uppercase tracking-tight mb-6 md:mb-8">Gerenciar Categorias</h3>
+                </div>
+            </div>
+          )}
+
+          {activeTab === 'categories' && (
+            <div className="animate-in fade-in space-y-6 md:space-y-8">
+                <h1 className="text-2xl md:text-4xl font-black text-ocean-950 uppercase tracking-tight">Categorias</h1>
+                <div className="bg-white p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-sm border border-slate-100">
+                    <div>
+                        <p className="text-sm text-slate-500 mb-6 md:mb-8">Categorias e subcategorias que aparecem ao escrever uma matéria.</p>
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {categories.map(cat => (
                                 <div key={cat.id} className="p-6 bg-slate-50 rounded-[1.5rem] border border-slate-100 space-y-4">
