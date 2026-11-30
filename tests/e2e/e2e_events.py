@@ -85,26 +85,26 @@ async def main():
         await page.goto(BASE + '/'); await page.wait_for_timeout(1000)
         await page.locator('[data-testid=events-see-all]').first.click(); await page.wait_for_timeout(1200)
         ok('"Ver agenda" abre /eventos', page.url.endswith('/eventos'))
-        rows = await page.locator('[data-testid=event-row]').count()
+        rows = await page.locator('[data-testid=event-tile]').count()
         ok('agenda lista os 10 eventos restantes de 2026', rows == 10, str(rows))
         body = await page.inner_text('body')
         ok('agrupado por mês', 'NOVEMBRO DE 2026' in body.upper() and 'DEZEMBRO DE 2026' in body.upper())
         await shot(page, '30-agenda')
 
         await page.locator('[data-testid=period-weekend]').click(); await page.wait_for_timeout(300)
-        ok('filtro "Fim de semana" (13 a 15/11) traz só o festival', await page.locator('[data-testid=event-row]').count() == 1)
+        ok('filtro "Fim de semana" (13 a 15/11) traz só o festival', await page.locator('[data-testid=event-tile]').count() == 1)
         await page.locator('[data-testid=period-all]').click()
         await page.locator('[data-testid=cat-feira]').click(); await page.wait_for_timeout(300)
-        ok('filtro Feiras traz as 2 Feiras do Xaréu futuras (21/11 e 5/12)', await page.locator('[data-testid=event-row]').count() == 2)
+        ok('filtro Feiras traz as 2 Feiras do Xaréu futuras (21/11 e 5/12)', await page.locator('[data-testid=event-tile]').count() == 2)
         await page.locator('[data-testid=cat-feira]').click()
         await page.fill('[data-testid=events-search]', 'reveillon'); await page.wait_for_timeout(300)
-        ok('busca sem acento acha o Réveillon', await page.locator('[data-testid=event-row]').count() == 1)
+        ok('busca sem acento acha o Réveillon', await page.locator('[data-testid=event-tile]').count() == 1)
         await page.fill('[data-testid=events-search]', 'zzzz'); await page.wait_for_timeout(300)
         ok('busca sem resultado mostra estado vazio com "Limpar filtros"', await page.get_by_text('Nenhum evento com esses filtros').count() == 1)
         await page.fill('[data-testid=events-search]', '')
         n_past = await page.evaluate("() => document.querySelector('[data-testid=toggle-past]').innerText")
         await page.locator('[data-testid=toggle-past]').click(); await page.wait_for_timeout(300)
-        ok('eventos passados ficam escondidos até pedir', await page.locator('[data-testid=event-row]').count() > 60, n_past)
+        ok('eventos passados ficam escondidos até pedir', await page.locator('[data-testid=event-tile]').count() > 60, n_past)
 
         await agenda(page)
         await page.locator('[data-testid=event-hero]').click(); await page.wait_for_timeout(1200)
@@ -164,7 +164,7 @@ async def main():
         # pendente não aparece para o público
         await logout(page)
         await agenda(page)
-        ok('pendente NÃO aparece na agenda pública', 'Forró no Barco' not in await page.inner_text('body') and await page.locator('[data-testid=event-row]').count() == 10)
+        ok('pendente NÃO aparece na agenda pública', 'Forró no Barco' not in await page.inner_text('body') and await page.locator('[data-testid=event-tile]').count() == 10)
 
         # ---- 6. admin aprova ----
         await login(page, 'admin@teste.com')
@@ -175,7 +175,7 @@ async def main():
         ok('aprovado: publicado, com quem aprovou', ev['status'] == 'published' and ev.get('approvedBy') == 'adm')
         await logout(page)
         await agenda(page)
-        ok('aprovado aparece na agenda pública (11 eventos)', await page.locator('[data-testid=event-row]').count() == 11 and 'Forró no Barco' in await page.inner_text('body'))
+        ok('aprovado aparece na agenda pública (11 eventos)', await page.locator('[data-testid=event-tile]').count() == 11 and 'Forró no Barco' in await page.inner_text('body'))
 
         # ---- 7. comerciante edita: pequeno mantém, grande volta para aprovação ----
         await login(page, 'ana@teste.com')
@@ -236,11 +236,11 @@ async def main():
         await agenda(page)
         await page.select_option('[data-testid=region-chip] select', 'geral'); await page.wait_for_timeout(500)
         ok('"Toda a região": sem blocos, só por data (Cabo Frio dia 12 vem antes)', 'Outras cidades da região' not in await page.inner_text('body'))
-        first_row = await page.locator('[data-testid=event-row]').first.inner_text()
+        first_row = await page.locator('[data-testid=event-tile]').first.inner_text()
         ok('"Toda a região": primeiro da lista é o mais próximo no tempo', 'Show em Cabo Frio' in first_row, first_row[:80])
         ok('chips de cidade aparecem quando há mais de uma', await page.locator('[data-testid=city-cabo-frio]').count() == 1)
         await page.locator('[data-testid=city-cabo-frio]').click(); await page.wait_for_timeout(300)
-        ok('filtro por cidade (usuário escolhe ver outra cidade)', await page.locator('[data-testid=event-row]').count() == 1)
+        ok('filtro por cidade (usuário escolhe ver outra cidade)', await page.locator('[data-testid=event-tile]').count() == 1)
         await shot(page, '61-agenda-cidade')
 
         # ---- 10. planos: campo de eventos aparece no admin ----

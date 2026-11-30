@@ -3,7 +3,7 @@ import { CalendarDays, Search, X, ChevronDown, Megaphone } from 'lucide-react';
 import { AppEvent, User, UserRole } from '../types';
 import { SEO } from '../components/SEO';
 import { RegionChip } from '../components/RegionChip';
-import { EventRow, EventHero } from '../components/EventCards';
+import { EventTile, EventHero } from '../components/EventCards';
 import { EmptyState, SkeletonCards } from '../components/ui/States';
 import { LegalFooter } from '../components/LegalFooter';
 import { useRegionLocation } from '../hooks/useRegionLocation';
@@ -113,7 +113,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
               {groupByMonth(b.list, today).map(g => (
                 <div key={g.key} className="space-y-2.5">
                   <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-400">{g.label}</h3>
-                  {g.events.map(e => <EventRow key={e.id} event={e} onOpen={open} />)}
+                  <div className="grid grid-cols-2 gap-3">{g.events.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>
                 </div>
               ))}
             </section>
@@ -125,7 +125,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
                 className="w-full h-11 rounded-2xl bg-white border border-slate-200 text-sm font-bold text-slate-500 flex items-center justify-center gap-2">
                 {showPast ? 'Esconder' : 'Ver'} eventos que já passaram ({past.length}) <ChevronDown size={15} className={showPast ? 'rotate-180' : ''} />
               </button>
-              {showPast && <div className="mt-3 space-y-2.5 opacity-75">{filteredPast.map(e => <EventRow key={e.id} event={e} onOpen={open} />)}</div>}
+              {showPast && <div className="mt-3 grid grid-cols-2 gap-3 opacity-75">{filteredPast.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>}
             </div>
           )}
 

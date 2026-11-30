@@ -80,6 +80,29 @@ export const EventCard: React.FC<{ event: AppEvent; onOpen: (e: AppEvent) => voi
   );
 };
 
+/** Quadradinho da agenda (2 por linha): imagem grande, dia/horário e local por baixo. */
+export const EventTile: React.FC<{ event: AppEvent; onOpen: (e: AppEvent) => void }> = ({ event, onOpen }) => {
+  const time = formatEventTime(event);
+  return (
+    <button onClick={() => onOpen(event)} aria-label={`Evento: ${event.title}`} data-testid="event-tile"
+      className="text-left bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden active:scale-[0.98] transition-transform flex flex-col min-w-0">
+      <Cover event={event} className="aspect-square">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+        <DateBadge event={event} className="absolute left-2.5 top-2.5 !w-12 !h-14" />
+        <div className="absolute right-2.5 top-2.5"><WhenChip event={event} /></div>
+      </Cover>
+      <div className="p-3 flex flex-col gap-1 flex-1">
+        <span className="text-[10px] font-black uppercase tracking-wider text-ocean-600 truncate">{categoryLabel(event.category)}</span>
+        <h3 className="font-black text-ocean-950 leading-snug text-[14px] line-clamp-2">{event.title}</h3>
+        <div className="mt-auto pt-1 space-y-0.5 text-[11.5px] text-slate-500 font-semibold">
+          <p className="flex items-center gap-1.5"><CalendarDays size={12} className="shrink-0" /><span className="truncate">{formatEventDates(event)}{time && ` · ${time}`}</span></p>
+          <p className="flex items-center gap-1.5"><MapPin size={12} className="shrink-0" /><span className="truncate">{event.locationName ? `${event.locationName} · ` : ''}{cityLabel(event.cityId)}</span></p>
+        </div>
+      </div>
+    </button>
+  );
+};
+
 /** Linha compacta (agenda completa). */
 export const EventRow: React.FC<{ event: AppEvent; onOpen: (e: AppEvent) => void }> = ({ event, onOpen }) => {
   const { grad, Icon } = catStyle(event.category);
