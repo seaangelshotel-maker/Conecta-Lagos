@@ -200,6 +200,34 @@ const longDate = (iso?: string) => {
 /** Foto gravada como texto (base64) não serve para prévia de link: vira endereço /api/img que entrega a imagem de verdade. */
 export const ogImg = (base: string, collection: string, id: string, field: string, value?: string): string | undefined =>
   value && value.startsWith('data:image/') ? `${base}/api/render?img=1&c=${collection}&id=${encodeURIComponent(id)}&f=${field}` : value;
+/** Foto principal do item: a capa; se não tiver, a primeira foto da galeria. Base64 vira link de imagem de verdade. */
+export const mainPhoto = (base: string, collection: string, d: any, primary: string): string | undefined => {
+  const id = d?.id; if (!id) return undefined;
+  const first = d[primary];
+  if (typeof first === 'string' && first) return ogImg(base, collection, id, primary, first);
+  const g: any[] = Array.isArray(d.gallery) ? d.gallery : [];
+  const i = g.findIndex(x => typeof x === 'string' && x);
+  if (i < 0) return undefined;
+  return g[i].startsWith('data:image/') ? `${base}/api/render?img=1&c=${collection}&id=${encodeURIComponent(id)}&f=gallery&i=${i}` : g[i];
+};
+/** Guia sem foto própria: usa a primeira imagem do texto, a capa do lugar com o mesmo nome do título ou a foto de um guia relacionado. */
+const guiaPhoto = async (base: string, a: any): Promise<string | undefined> => {
+  const own = mainPhoto(base, 'blog_posts', a, 'imageUrl');
+  if (own) return own;
+  const inText = String(a.content || '').match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)|<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  if (inText) return inText[1] || inText[2];
+  const name = String(a.title || '').split(/[:–—-]/)[0].trim();
+  if (name) {
+    const hits = await fsQueryEq('businesses', 'name', name, 3).catch(() => [] as any[]);
+    for (const b of hits) { if (!isLive(b)) continue; const ph = mainPhoto(base, 'businesses', b, 'coverImage'); if (ph) return ph; }
+  }
+  for (const rs of (Array.isArray(a.relatedSlugs) ? a.relatedSlugs : []).slice(0, 3)) {
+    const r = await fsGet(`blog_posts/guia_${rs}`).catch(() => null);
+    const ph = r && isPublished(r) ? mainPhoto(base, 'blog_posts', r, 'imageUrl') : undefined;
+    if (ph) return ph;
+  }
+  return undefined;
+};
 export const httpImg = (u?: string): string | undefined => (u && /^https?:\/\//.test(u) ? u : undefined);
 
 const NOT_FOUND = (def: PageMeta, title: string): PageMeta => ({ ...def, title: `${title} | ${BRAND}`, noindex: true, notFound: true, body: `<h1>${esc(title)}</h1><p>Esta página não existe ou foi retirada. Volte ao <a href="/">início do ${BRAND}</a>.</p>` });
@@ -244,7 +272,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       aggregateRating: rating ? { '@type': 'AggregateRating', ratingValue: rating.avg.toFixed(1), reviewCount: rating.n } : undefined,
     };
     return {
-      title: `${b.name}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: ogImg(base, 'businesses', b.id, 'coverImage', b.coverImage), type: 'website', canonical,
+      title: `${b.name}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: mainPhoto(base, 'businesses', b, 'coverImage'), type: 'website', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Lugares', '/descubra'], [b.name, clean]])],
       body: `<h1>${esc(b.name)}</h1><p>${esc(b.subcategory || b.category || '')}${city ? ` — ${esc(city)}` : ''}</p>${b.address ? `<p>${esc(b.address)}</p>` : ''}<p>${esc(b.description || '')}</p>`,
     };
@@ -266,7 +294,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
     };
     const faqLd = faq.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null;
     return {
-      title: `${a.metaTitle || a.title} | ${BRAND}`, description: clip(a.metaDescription || a.excerpt || '', 160), image: ogImg(base, 'blog_posts', a.id, 'imageUrl', a.imageUrl), type: 'article', canonical,
+      title: `${a.metaTitle || a.title} | ${BRAND}`, description: clip(a.metaDescription || a.excerpt || '', 160), image: await guiaPhoto(base, a), type: 'article', canonical,
       jsonLd: [ld, ...(faqLd ? [faqLd] : []), breadcrumbs(base, [['Início', '/'], ['Guia', '/guide'], [a.title, clean]])],
       body: `<article><h1>${esc(a.title)}</h1>${a.subtitle ? `<p>${esc(a.subtitle)}</p>` : ''}<p>${esc(a.excerpt)}</p>${textOf(a.content).split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}${faq.map(f => `<h2>${esc(f.q)}</h2><p>${esc(f.a)}</p>`).join('')}</article>`,
     };
@@ -282,7 +310,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       author: { '@type': 'Person', name: p.author || BRAND }, publisher: { '@type': 'Organization', name: BRAND }, mainEntityOfPage: canonical,
     };
     return {
-      title: `${p.title} | ${BRAND}`, description: clip(p.excerpt || '', 160), image: ogImg(base, 'blog_posts', p.id, 'imageUrl', p.imageUrl), type: 'article', canonical,
+      title: `${p.title} | ${BRAND}`, description: clip(p.excerpt || '', 160), image: mainPhoto(base, 'blog_posts', p, 'imageUrl'), type: 'article', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Feed', '/blog'], [p.title, clean]])],
       body: `<article><h1>${esc(p.title)}</h1><p>${esc(p.excerpt)}</p><div>${esc(textOf(p.content || '')).slice(0, 4000)}</div></article>`,
     };
@@ -306,7 +334,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       isAccessibleForFree: e.isFree ? true : undefined, url: canonical,
     };
     return {
-      title: `${e.title}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: ogImg(base, 'events', e.id, 'coverImage', e.coverImage), type: 'website', canonical,
+      title: `${e.title}${city ? ` em ${city}` : ''} | ${BRAND}`, description: desc, image: mainPhoto(base, 'events', e, 'coverImage'), type: 'website', canonical,
       jsonLd: [ld, breadcrumbs(base, [['Início', '/'], ['Eventos', '/eventos'], [e.title, clean]])],
       body: `<article><h1>${esc(e.title)}</h1><p>${esc(when)}${place ? ` — ${esc(place)}` : ''}</p>${e.address ? `<p>${esc(e.address)}</p>` : ''}<p>${esc(e.description || '')}</p></article>`,
     };
@@ -315,7 +343,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
   if ((m = clean.match(/^\/collection\/([^/]+)$/))) {
     const c = await fsGet(`collections/${decodeURIComponent(m[1])}`).catch(() => null);
     if (!c || c.active === false) return NOT_FOUND(def, 'Coleção não encontrada');
-    return { ...def, title: `${c.title} | ${BRAND}`, description: clip(c.description || `Coleção ${c.title} no ${BRAND}.`, 160), image: c.coverImage, body: `<h1>${esc(c.title)}</h1><p>${esc(c.description || '')}</p>` };
+    return { ...def, title: `${c.title} | ${BRAND}`, description: clip(c.description || `Coleção ${c.title} no ${BRAND}.`, 160), image: ogImg(base, 'collections', c.id, 'coverImage', c.coverImage), body: `<h1>${esc(c.title)}</h1><p>${esc(c.description || '')}</p>` };
   }
 
   if (clean === '/perguntas') {
@@ -414,7 +442,7 @@ export const injectMeta = (html: string, meta: PageMeta, base: string) => {
 
 /* ---------- handlers ---------- */
 
-const IMG_ALLOWED: Record<string, string[]> = { blog_posts: ['imageUrl'], businesses: ['coverImage'], events: ['coverImage'] };
+const IMG_ALLOWED: Record<string, string[]> = { blog_posts: ['imageUrl', 'gallery'], businesses: ['coverImage', 'gallery'], events: ['coverImage', 'gallery'], collections: ['coverImage'] };
 
 /** Entrega a foto principal gravada em base64 como imagem de verdade (para WhatsApp, Instagram, Facebook). */
 export const handleImg = async (req: Req, res: Res) => {
@@ -423,7 +451,7 @@ export const handleImg = async (req: Req, res: Res) => {
     const c = url.searchParams.get('c') || '', id = url.searchParams.get('id') || '', f = url.searchParams.get('f') || '';
     if (!IMG_ALLOWED[c]?.includes(f) || !id) return send(res, 404, 'text/plain; charset=utf-8', 'não encontrada', 'no-store');
     const d = await fsGet(`${c}/${encodeURIComponent(id)}`).catch(() => null);
-    const v: string = d?.[f] || '';
+    const raw = d?.[f]; const v: string = (Array.isArray(raw) ? raw[Number(url.searchParams.get('i')) || 0] : raw) || '';
     const m = v.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([\s\S]+)$/);
     if (!m || (c === 'businesses' && !isLive(d)) || (c === 'blog_posts' && !isPublished(d)) || (c === 'events' && d.status !== 'published'))
       return send(res, 404, 'text/plain; charset=utf-8', 'não encontrada', 'no-store');

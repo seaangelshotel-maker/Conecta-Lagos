@@ -9,7 +9,7 @@ const fsDoc = (id: string, fields: Record<string, any>) => ({
 });
 
 const DB: Record<string, any> = {
-  'businesses/b1': fsDoc('b1', { name: 'Praia do Forno', subcategory: 'Praias', category: 'Passeios', status: 'approved', cityId: 'city_arraial_do_cabo', description: 'Enseada calma.', lat: -22.97, lng: -42.0 }),
+  'businesses/b1': fsDoc('b1', { name: 'Praia do Forno', subcategory: 'Praias', category: 'Passeios', status: 'approved', cityId: 'city_arraial_do_cabo', description: 'Enseada calma.', coverImage: 'https://img.com/forno.jpg', lat: -22.97, lng: -42.0 }),
   'businesses/b2': fsDoc('b2', { name: 'Rascunho', status: 'draft' }),
   'blog_posts/guia_praia-do-forno': fsDoc('guia_praia-do-forno', { kind: 'guia', slug: 'praia-do-forno', title: 'Praia do Forno: guia', excerpt: 'Resumo <b>', content: '## Como chegar\n\n- Trilha\n> Dica: leve água', status: 'published', date: '2026-11-07', tags: ['praia'] }),
   'events/e1': fsDoc('e1', { title: 'Festival de Verão', status: 'published', startDate: '2099-01-10', endDate: '2099-01-12', startTime: '20:00', cityId: 'arraial-do-cabo', locationName: 'Praça da Cidade', description: 'Shows ao vivo.', isFree: true }),
@@ -96,7 +96,7 @@ test('injectMeta troca título e metatags e insere JSON-LD e texto', async () =>
   assert.ok(!out.includes('content="velho"'));
   assert.ok(out.includes('<link rel="canonical" href="https://x.com/guia/praia-do-forno" />'));
   assert.ok(out.includes('application/ld+json'));
-  assert.ok(out.includes('og:image" content="https://x.com/og-image.jpg"'));
+  assert.ok(out.includes('og:image" content="https://img.com/forno.jpg"'));
   assert.ok(out.includes('<div id="seo-content">'));
 });
 
@@ -179,4 +179,15 @@ test('ogImg: foto em base64 vira endereço /api/img; link normal passa direto', 
   assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', 'data:image/jpeg;base64,AAA'), 'https://x.com/api/render?img=1&c=blog_posts&id=abc&f=imageUrl');
   assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', 'https://img.com/a.jpg'), 'https://img.com/a.jpg');
   assert.equal(ogImg('https://x.com', 'blog_posts', 'abc', 'imageUrl', undefined), undefined);
+});
+
+test('foto de compartilhamento: capa, depois galeria; guia sem foto usa a capa do lugar de mesmo nome', async () => {
+  installFetch();
+  const g = await pageMeta('/guia/praia-do-forno', 'https://x.com');
+  assert.equal(g.image, 'https://img.com/forno.jpg');
+  const b = await pageMeta('/business/b1', 'https://x.com');
+  assert.equal(b.image, 'https://img.com/forno.jpg');
+  const { mainPhoto } = await import('../server/seo');
+  assert.equal(mainPhoto('https://x.com', 'businesses', { id: 'z', coverImage: '', gallery: ['', 'data:image/png;base64,AA'] }, 'coverImage'), 'https://x.com/api/render?img=1&c=businesses&id=z&f=gallery&i=1');
+  assert.equal(mainPhoto('https://x.com', 'businesses', { id: 'z', coverImage: '', gallery: [] }, 'coverImage'), undefined);
 });
