@@ -136,7 +136,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
 
       {/* A. Exploração de lugares */}
       <header className={`relative bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 ${season ? 'pb-10' : 'pb-7'}`}>
-        <div className="max-w-5xl mx-auto px-4">
+        <div className="max-w-5xl lg:max-w-7xl mx-auto px-4 lg:px-8">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <button onClick={openAppDrawer} aria-label="Abrir menu" data-testid="home-menu-btn" className="md:hidden shrink-0 w-9 h-9 rounded-full bg-white/15 border border-white/30 flex items-center justify-center"><Menu size={18} /></button>
@@ -158,9 +158,9 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
             </div>
           </div>
           <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5 mt-4"><Sparkles size={13} /> Lagos GO{season && <span data-testid="season-tag" className="ml-1 rounded-full bg-white/15 border border-white/25 px-2 py-0.5 text-[10px] tracking-wider text-white">{season.label}</span>}</p>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight mt-1">Região dos Lagos para explorar</h1>
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-black tracking-tight mt-1">Região dos Lagos para explorar</h1>
           <p className="text-sm text-white/80 mt-1 max-w-xl">{season ? season.tagline : 'Lugares, experiências, ofertas e o que está acontecendo na região.'}</p>
-          <SearchBar className="mt-5" value={q} onChange={setQ} onSubmit={v => onNavigate('discover', { q: v, ...filters })}
+          <SearchBar className="mt-5 lg:max-w-3xl" value={q} onChange={setQ} onSubmit={v => onNavigate('discover', { q: v, ...filters })}
             onFilters={() => setFiltersOpen(true)} filterCount={countFilters(filters)} />
         </div>
         {season && <SeasonLights season={season} />}
@@ -169,7 +169,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} categories={categories}
         value={filters} onChange={setFilters} onApply={() => { setFiltersOpen(false); onNavigate('discover', { q, ...filters }); }} />
 
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-5xl lg:max-w-7xl mx-auto space-y-6 lg:px-4">
         {currentUser && (
           <div className="px-4 pt-4 -mb-5" data-testid="home-wallet">
             <WalletCard summary={wallet.summary} loading={wallet.loading} variant="compact" onOpen={() => onNavigate('user-dashboard')} />
@@ -181,7 +181,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
               const on = cat === c.id;
               return (
                 <button key={c.id} onClick={() => setCat(cur => (cur === c.id ? '' : c.id))} aria-pressed={on} data-testid={`cat-${c.id}`}
-                  className={`flex flex-col items-center justify-start pt-2.5 gap-1 w-[76px] h-[80px] shrink-0 rounded-2xl border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
+                  className={`flex flex-col items-center justify-start pt-2.5 gap-1 w-[76px] h-[80px] shrink-0 rounded-2xl lg:flex-1 lg:w-auto lg:min-w-[76px] border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
                   <CategoryIcon name={c.icon} size={20} />
                   <span className="text-[11px] font-bold leading-tight px-1 min-h-[24px] flex items-center">{c.label}</span>
                   <span className={`text-[10px] font-bold ${on ? 'text-white/80' : 'text-slate-400'}`}>{counts[c.id] ?? 0}</span>
@@ -197,7 +197,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
               <p className="text-sm text-slate-500 bg-white border border-dashed border-slate-300 rounded-2xl p-5 text-center">Ainda não há lugares cadastrados nesta categoria.</p>
             ) : (
               <>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {places.slice(0, HOME_PLACES).map(b => <BusinessMiniCard key={b.id} business={b} onOpen={x => onNavigate('business-detail', { businessId: x.id })} />)}
                 </div>
                 <button onClick={() => onNavigate('discover', { cat })} data-testid="see-all-places"
@@ -209,13 +209,14 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
           </div>}
         </section>
 
-        <WeatherToday onNavigate={onNavigate} where={loc.where} placeName={loc.municipality?.name} businesses={businesses} />
-
-        <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
+        <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:[&>*:only-child]:col-span-2">
+          <WeatherToday onNavigate={onNavigate} where={loc.where} placeName={loc.municipality?.name} businesses={businesses} />
+          <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
+        </div>
 
         {/* B. Banner de destaque (restaurado; conteúdo vem do admin) */}
         <section className="px-4" aria-label="Destaques" data-testid="home-banner">
-          <div className="relative w-full h-44 sm:h-56 md:h-[320px] rounded-3xl overflow-hidden shadow-sm bg-slate-100">
+          <div className="relative w-full h-44 sm:h-56 md:h-[320px] lg:h-[400px] rounded-3xl overflow-hidden shadow-sm bg-slate-100">
             {highlights.length > 0 ? highlights.map((h, idx) => (
               <div key={h.id} onClick={() => openHighlight(h)}
                 className={`absolute inset-0 transition-opacity duration-700 cursor-pointer ${idx === slide ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}>
@@ -247,7 +248,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
         {/* B2. Agenda: o que está acontecendo (cidade da pessoa primeiro; a região toda segue à vista) */}
         <EventsShelf muniId={currentMuni} muniName={loc.municipality?.name} onNavigate={onNavigate} />
 
-        <div className="px-4 space-y-4">
+        <div className="px-4 space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
           <WhatYouCanDo onNavigate={onNavigate} isLoggedIn={!!currentUser} />
           <InstallAppPrompt />
         </div>

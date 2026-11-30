@@ -127,7 +127,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
         : <SEO title="Lugares na Região dos Lagos" description="Praias, restaurantes, passeios, hospedagens e serviços em Arraial do Cabo, Cabo Frio e Búzios, com filtros e comodidades." url="/descubra" />}
       {/* Cabeçalho + busca */}
       <header className="bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 pb-7">
-        <div className="max-w-5xl mx-auto px-4">
+        <div className="max-w-5xl lg:max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5"><Sparkles size={13} /> Lugares</p>
             <div className="relative">
@@ -167,7 +167,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} categories={categories}
         value={draft} onChange={setDraft} onApply={applyFilters} />
 
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl lg:max-w-7xl mx-auto">
         {/* Categorias */}
         <section aria-label="Categorias" className="pt-5">
           <HScroller label="Categorias">
@@ -175,7 +175,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
               const on = cat === c.id;
               return (
                 <button key={c.id} onClick={() => setCat(on ? '' : c.id)} aria-pressed={on} data-testid={`cat-${c.id}`}
-                  className={`flex flex-col items-center justify-start pt-3 gap-1.5 w-[88px] h-[96px] shrink-0 rounded-2xl border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
+                  className={`flex flex-col items-center justify-start pt-3 gap-1.5 w-[88px] h-[96px] shrink-0 rounded-2xl lg:flex-1 lg:w-auto lg:min-w-[88px] border text-center ${on ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-white text-ocean-950 border-slate-100'}`}>
                   <CategoryIcon name={c.icon} size={22} />
                   <span className="text-[11px] font-bold leading-tight px-1 min-h-[26px] flex items-center">{c.label}</span>
                   <span className={`text-[10px] font-bold ${on ? 'text-white/80' : 'text-slate-400'}`}>{counts[c.id] ?? 0}</span>
@@ -187,7 +187,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
 
         {/* Filtros contextuais */}
         <section aria-label="Filtros" className="pt-1">
-          <HScroller label="Filtros" gap="gap-2">
+          <HScroller label="Filtros" gap="gap-2" wrap>
             {CONTEXT_FILTERS.map(f => (
               <button key={f.id} onClick={() => pickFilter(f.id)} aria-pressed={flt === f.id} data-testid={`flt-${f.id}`}
                 className={`px-4 h-9 flex items-center rounded-full text-xs font-bold whitespace-nowrap border ${flt === f.id ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200'}`}>{f.label}</button>
@@ -198,7 +198,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
         {/* Comodidades */}
         <section aria-label="Comodidades" className="pt-1" data-testid="amenities">
           <p className="px-4 text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5">Comodidades</p>
-          <HScroller label="Comodidades" gap="gap-2">
+          <HScroller label="Comodidades" gap="gap-2" wrap>
             {amList.map(({ def: a, count: n }) => {
               const on = am.includes(a.id);
               return (
@@ -276,7 +276,7 @@ export const Discover: React.FC<Props> = ({ onNavigate, initialCity }) => {
                   </p>
                 );
               })()}
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {results.slice(0, shown).map(b => (
                   <BusinessMiniCard key={b.id} business={b} onOpen={openBusiness}
                     distanceKm={flt === 'perto' && where && typeof b.lat === 'number' ? haversineKm(where, { lat: b.lat!, lng: b.lng! }) : undefined} />

@@ -63,7 +63,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
       <SEO title="Agenda de eventos da Região dos Lagos" description="Shows, festivais, feiras, esportes e eventos em Arraial do Cabo, Cabo Frio, Búzios e toda a Região dos Lagos." />
 
       <header className="bg-gradient-to-br from-ocean-600 to-ocean-950 text-white pt-8 pb-6">
-        <div className="max-w-5xl mx-auto px-4">
+        <div className="max-w-5xl lg:max-w-7xl mx-auto px-4">
           <RegionChip loc={loc} compact />
           <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5 mt-4"><CalendarDays size={13} /> Agenda</p>
           <h1 className="text-3xl md:text-4xl font-black tracking-tight mt-1">O que está rolando na região</h1>
@@ -77,7 +77,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl lg:max-w-7xl mx-auto">
         <div className="pt-4 space-y-2.5">
           <div role="group" aria-label="Período" className="flex gap-2 overflow-x-auto no-scrollbar px-4">
             {PERIODS.map(p => <Chip key={p.id} on={period === p.id} onClick={() => setPeriod(p.id)} testId={`period-${p.id}`}>{p.label}</Chip>)}
@@ -113,7 +113,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
               {groupByMonth(b.list, today).map(g => (
                 <div key={g.key} className="space-y-2.5">
                   <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-400">{g.label}</h3>
-                  <div className="grid grid-cols-2 gap-3">{g.events.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">{g.events.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>
                 </div>
               ))}
             </section>
@@ -125,7 +125,7 @@ export const Events: React.FC<Props> = ({ currentUser, onNavigate }) => {
                 className="w-full h-11 rounded-2xl bg-white border border-slate-200 text-sm font-bold text-slate-500 flex items-center justify-center gap-2">
                 {showPast ? 'Esconder' : 'Ver'} eventos que já passaram ({past.length}) <ChevronDown size={15} className={showPast ? 'rotate-180' : ''} />
               </button>
-              {showPast && <div className="mt-3 grid grid-cols-2 gap-3 opacity-75">{filteredPast.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>}
+              {showPast && <div className="mt-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 opacity-75">{filteredPast.map(e => <EventTile key={e.id} event={e} onOpen={open} />)}</div>}
             </div>
           )}
 

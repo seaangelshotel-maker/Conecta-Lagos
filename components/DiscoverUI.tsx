@@ -25,6 +25,6 @@ export const SearchBar: React.FC<{
 );
 
 /** Carrossel horizontal padrão: mesma margem, mesmo respiro e encaixe suave em todo o app. */
-export const HScroller: React.FC<{ children: React.ReactNode; label?: string; gap?: string }> = ({ children, label, gap = 'gap-3' }) => (
-  <div role="group" aria-label={label} className={`flex ${gap} overflow-x-auto no-scrollbar px-4 pb-2 snap-x snap-proximity scroll-px-4 [&>*]:snap-start`}>{children}</div>
+export const HScroller: React.FC<{ children: React.ReactNode; label?: string; gap?: string; wrap?: boolean }> = ({ children, label, gap = 'gap-3', wrap }) => (
+  <div role="group" aria-label={label} className={`flex ${gap} ${wrap ? 'lg:flex-wrap lg:overflow-visible' : ''} overflow-x-auto no-scrollbar px-4 pb-2 snap-x snap-proximity scroll-px-4 [&>*]:snap-start`}>{children}</div>
 );
