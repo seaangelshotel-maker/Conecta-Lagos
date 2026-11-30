@@ -24,24 +24,76 @@ export const classifyWeather = (code: number, precipMm = 0, x: WeatherExtra = {}
   return 'sol';
 };
 
-export interface Suggestion { label: string; page: string; params?: any }
+export interface Suggestion { label: string; page: string; params?: any; count?: number }
 
-export const suggestionsFor = (kind: DayWeather['kind'], night = false, humidity: number | null = null): { title: string; items: Suggestion[] } => {
+/** O que o app realmente tem hoje. Campo ausente = não sabemos (mantém a sugestão); 0 = não tem (some). */
+export interface Availability { events?: number; cinema?: number | null; praias?: number; trilhas?: number; restaurantes?: number }
+
+const S = {
+  praias: { label: 'Praias', page: 'discover', params: { q: 'praia' } },
+  trilhas: { label: 'Trilhas', page: 'discover', params: { q: 'trilha' } },
+  passeios: { label: 'Passeios', page: 'tours' },
+  mapa: { label: 'Mapa', page: 'map' },
+  cinema: { label: 'Cinema', page: 'cinema' },
+  eventos: { label: 'Eventos', page: 'events' },
+  restaurantes: { label: 'Restaurantes', page: 'discover', params: { q: 'restaurante' } },
+} as const;
+type Key = keyof typeof S;
+
+const baseFor = (kind: DayWeather['kind'], night: boolean): { title: (h: number | null) => string; keys: Key[] } => {
   if (night) {
-    const noite: Suggestion[] = [{ label: 'Restaurantes', page: 'discover', params: { q: 'restaurante' } }, { label: 'Eventos', page: 'events' }, { label: 'Cinema', page: 'cinema' }];
-    if (kind === 'chuva') return { title: 'Noite de chuva: plano B', items: [{ label: 'Cinema', page: 'cinema' }, ...noite.filter(i => i.page !== 'cinema')] };
-    if (kind === 'nublado') return { title: humidity !== null && humidity >= 80 ? 'Noite úmida' : 'Noite nublada', items: noite };
-    return { title: 'Noite de céu limpo', items: noite };
+    if (kind === 'chuva') return { title: () => 'Noite de chuva: plano B', keys: ['cinema', 'restaurantes', 'eventos'] };
+    if (kind === 'nublado') return { title: h => (h !== null && h >= 80 ? 'Noite úmida' : 'Noite nublada'), keys: ['restaurantes', 'eventos', 'cinema'] };
+    return { title: () => 'Noite de céu limpo', keys: ['restaurantes', 'eventos', 'cinema'] };
   }
-  if (kind === 'chuva') return { title: 'Hoje tem chuva: plano B', items: [
-    { label: 'Cinema', page: 'cinema' }, { label: 'Restaurantes', page: 'discover', params: { q: 'restaurante' } }, { label: 'Eventos', page: 'events' },
-  ] };
-  if (kind === 'nublado') return { title: 'Dia nublado: dá para sair', items: [
-    { label: 'Passeios', page: 'tours' }, { label: 'Restaurantes', page: 'discover', params: { q: 'restaurante' } }, { label: 'Eventos', page: 'events' },
-  ] };
-  return { title: 'Hoje é dia de sol', items: [
-    { label: 'Praias', page: 'discover', params: { q: 'praia' } }, { label: 'Passeios', page: 'tours' }, { label: 'Mapa', page: 'map' },
-  ] };
+  if (kind === 'chuva') return { title: () => 'Hoje tem chuva: plano B', keys: ['cinema', 'restaurantes', 'eventos'] };
+  if (kind === 'nublado') return { title: () => 'Dia nublado: dá para sair', keys: ['passeios', 'cinema', 'eventos', 'restaurantes'] };
+  return { title: () => 'Hoje é dia de sol', keys: ['praias', 'trilhas', 'passeios', 'mapa'] };
+};
+
+/** Plano do momento: tempo x período do dia x o que existe de verdade no app.
+ *  Some o que está vazio, mostra contagem e põe na frente o que acontece hoje. */
+export const suggestionsFor = (kind: DayWeather['kind'], night = false, humidity: number | null = null, avail: Availability = {}): { title: string; items: Suggestion[] } => {
+  const base = baseFor(kind, night);
+  const count = (k: Key): number | undefined => {
+    if (k === 'eventos') return avail.events;
+    if (k === 'cinema') return avail.cinema ?? undefined;
+    if (k === 'praias') return avail.praias;
+    if (k === 'trilhas') return avail.trilhas;
+    if (k === 'restaurantes') return avail.restaurantes;
+    return undefined;
+  };
+  let keys = base.keys.filter(k => count(k) !== 0);
+  // Evento hoje vale mais que qualquer lista: sobe para a frente (à noite e no tempo ruim).
+  if ((avail.events ?? 0) > 0 && (night || kind !== 'sol') && keys.includes('eventos')) keys = ['eventos', ...keys.filter(k => k !== 'eventos')];
+  // Sol e nada de praia/trilha cadastrada: completa com passeios e mapa para não ficar vazio.
+  if (keys.length === 0) keys = ['passeios', 'mapa'];
+  const items = keys.map(k => {
+    const c = count(k);
+    const it: Suggestion = { ...S[k] };
+    if (c && c > 0) {
+      it.count = c;
+      if (k === 'eventos') it.label = c === 1 ? '1 evento hoje' : `${c} eventos hoje`;
+      else if (k === 'cinema') it.label = `Cinema (${c} ${c === 1 ? 'filme' : 'filmes'})`;
+      else it.label = `${S[k].label} (${c})`;
+    }
+    return it;
+  });
+  return { title: base.title(humidity), items };
+};
+
+const nz = (x: string = '') => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Conta o que existe hoje: eventos em andamento/hoje, filmes com sessão hoje e lugares por tipo. */
+export const availabilityFrom = (
+  businesses: { subcategory?: string }[],
+  events: { startDate: string; endDate?: string }[],
+  filmsToday: unknown[] | null,
+  today: string,
+): Availability => {
+  const sub = (name: string) => businesses.filter(b => nz(b.subcategory) === name).length;
+  const events_ = events.filter(e => e.startDate <= today && (e.endDate && e.endDate >= e.startDate ? e.endDate : e.startDate) >= today).length;
+  return { events: events_, cinema: filmsToday ? filmsToday.length : null, praias: sub('praias'), trilhas: sub('trilhas'), restaurantes: sub('restaurantes') };
 };
 
 const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=-22.8794&longitude=-42.0186&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,is_day&hourly=precipitation_probability&forecast_days=1&timezone=America%2FSao_Paulo';

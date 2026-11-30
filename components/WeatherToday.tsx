@@ -1,6 +1,10 @@
 import React from 'react';
 import { CloudRain, Sun, Cloud, Moon, CloudMoon } from 'lucide-react';
-import { fetchDayWeather, suggestionsFor, type DayWeather } from '../services/weather';
+import { fetchDayWeather, suggestionsFor, availabilityFrom, type DayWeather } from '../services/weather';
+import { usePublishedEvents } from '../services/eventService';
+import { todayISO } from '../services/eventRules';
+import { filmsForToday } from '../services/cinemaRules';
+import { CINEMA_SNAPSHOT } from '../data/cinema';
 
 const TONE = {
   chuva: { box: 'border-sky-100 bg-sky-50/60', icon: 'bg-sky-100 text-sky-600', chip: 'bg-white text-sky-800 border-sky-100' },
@@ -10,7 +14,8 @@ const TONE = {
 
 /** Sugestões do dia conforme o tempo. Se não conseguir o tempo, não mostra nada (sem chute).
  *  Os atalhos ficam numa faixa só; quando não cabem, correm bem devagar (pausa ao tocar). */
-export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) => void; where?: { lat: number; lng: number } | null; placeName?: string }> = ({ onNavigate, where, placeName }) => {
+export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) => void; where?: { lat: number; lng: number } | null; placeName?: string; businesses?: { subcategory?: string }[] }> = ({ onNavigate, where, placeName, businesses }) => {
+  const { events } = usePublishedEvents();
   const [w, setW] = React.useState<DayWeather | null>(null);
   const [slide, setSlide] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
@@ -26,7 +31,10 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
     return () => { on = false; clearInterval(every); document.removeEventListener('visibilitychange', onVisible); };
   }, [where?.lat, where?.lng]);
 
-  const s = w ? suggestionsFor(w.kind, !!w.night, w.humidity ?? null) : null;
+  const avail = React.useMemo(() => availabilityFrom(businesses || [], events, filmsForToday(CINEMA_SNAPSHOT.days), todayISO()), [businesses, events]);
+  // Sem lista de lugares carregada ainda, não afirma contagem de praia/trilha/restaurante.
+  const availSafe = businesses && businesses.length ? avail : { events: avail.events, cinema: avail.cinema };
+  const s = w ? suggestionsFor(w.kind, !!w.night, w.humidity ?? null, availSafe) : null;
   React.useLayoutEffect(() => {
     const el = rowRef.current;
     if (!el) return;

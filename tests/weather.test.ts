@@ -41,3 +41,24 @@ test('noite úmida com céu quase limpo (24°, 84% de umidade) não vira "céu l
   assert.equal(suggestionsFor(k, true, 84).title, 'Noite úmida');
   assert.equal(classifyWeather(0, 0, { cloud: 10, humidity: 60, night: true }), 'sol');
 });
+
+import { availabilityFrom } from '../services/weather';
+
+test('plano do momento: some o que está vazio, conta o que existe e põe evento de hoje na frente', () => {
+  const sol = suggestionsFor('sol', false, 50, { praias: 26, trilhas: 0 });
+  assert.deepEqual(sol.items.map(i => i.page + (i.params?.q || '')), ['discoverpraia', 'tours', 'map']);
+  assert.equal(sol.items[0].label, 'Praias (26)');
+  const noite = suggestionsFor('nublado', true, 85, { events: 2, cinema: null, restaurantes: 36 });
+  assert.equal(noite.items[0].label, '2 eventos hoje');
+  assert.ok(noite.items.some(i => i.page === 'cinema' && i.label === 'Cinema'));
+  const semEvento = suggestionsFor('chuva', false, 70, { events: 0, cinema: 3 });
+  assert.ok(!semEvento.items.some(i => i.page === 'events'));
+  assert.equal(semEvento.items[0].label, 'Cinema (3 filmes)');
+  assert.ok(suggestionsFor('sol', false, 50, { praias: 0, trilhas: 0 }).items.length >= 2);
+});
+
+test('availabilityFrom conta eventos de hoje, filmes e lugares por tipo', () => {
+  const a = availabilityFrom([{ subcategory: 'Praias' }, { subcategory: 'Praias' }, { subcategory: 'Trilhas' }, { subcategory: 'Restaurantes' }],
+    [{ startDate: '2026-11-29' }, { startDate: '2026-11-28', endDate: '2026-11-30' }, { startDate: '2026-12-01' }, { startDate: '2026-11-01', endDate: '2026-11-10' }], null, '2026-11-29');
+  assert.deepEqual(a, { events: 2, cinema: null, praias: 2, trilhas: 1, restaurantes: 1 });
+});

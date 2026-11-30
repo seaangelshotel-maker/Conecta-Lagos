@@ -209,7 +209,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
           </div>}
         </section>
 
-        <WeatherToday onNavigate={onNavigate} where={loc.where} placeName={loc.municipality?.name} />
+        <WeatherToday onNavigate={onNavigate} where={loc.where} placeName={loc.municipality?.name} businesses={businesses} />
 
         <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
 
