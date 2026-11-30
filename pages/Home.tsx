@@ -214,9 +214,10 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
           <NeedNow items={needNow} onOpen={id => onNavigate('discover', { n: id })} />
         </div>
 
+        <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:[&>*:only-child]:col-span-2">
         {/* B. Banner de destaque (restaurado; conteúdo vem do admin) */}
         <section className="px-4" aria-label="Destaques" data-testid="home-banner">
-          <div className="relative w-full h-44 sm:h-56 md:h-[320px] lg:h-[400px] rounded-3xl overflow-hidden shadow-sm bg-slate-100">
+          <div className="relative w-full h-44 sm:h-56 md:h-[320px] lg:h-[380px] rounded-3xl overflow-hidden shadow-sm bg-slate-100">
             {highlights.length > 0 ? highlights.map((h, idx) => (
               <div key={h.id} onClick={() => openHighlight(h)}
                 className={`absolute inset-0 transition-opacity duration-700 cursor-pointer ${idx === slide ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}>
@@ -247,6 +248,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
 
         {/* B2. Agenda: o que está acontecendo (cidade da pessoa primeiro; a região toda segue à vista) */}
         <EventsShelf muniId={currentMuni} muniName={loc.municipality?.name} onNavigate={onNavigate} />
+        </div>
 
         <div className="px-4 space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
           <WhatYouCanDo onNavigate={onNavigate} isLoggedIn={!!currentUser} />
