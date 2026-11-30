@@ -1,3 +1,4 @@
+import { installScrollMemory, scrollToTopAfterRender, restoreScrollAfterRender } from './services/scrollMemory';
 import { bindNativeEvents, watchKeyboard, setInternalNavigator, installLinkInterceptor } from './services/native';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -228,6 +229,8 @@ const Redirect: React.FC<{ to: string; onNavigate: (page: string) => void }> = (
   return null;
 };
 
+installScrollMemory();
+
 function AppContent() {
   const [route, setRoute] = useState<Route>(() => parseUrl());
   const [user, setUser] = useState<User | null>(getCurrentUser());
@@ -240,7 +243,7 @@ function AppContent() {
 
     const handlePopState = () => {
         setRoute(parseUrl());
-        window.scrollTo(0, 0);
+        restoreScrollAfterRender();
     };
     window.addEventListener('popstate', handlePopState);
 
@@ -262,7 +265,7 @@ function AppContent() {
 
   // Ponte nativa (Capacitor): links profundos, botão voltar do Android e teclado virtual. No navegador não faz nada além do teclado.
   useEffect(() => {
-    const goTo = (path: string) => { window.history.pushState({}, '', path); setRoute(parseUrl()); window.scrollTo(0, 0); };
+    const goTo = (path: string) => { window.history.pushState({}, '', path); setRoute(parseUrl()); scrollToTopAfterRender(); };
     setInternalNavigator(goTo);   // links do próprio Lagos GO abrem dentro do app, no app e na web
     const unbindNative = bindNativeEvents({
       goTo,
@@ -290,7 +293,7 @@ function AppContent() {
       const url = buildUrl(newPage, nextParams);
       window.history.pushState({}, '', url);
       setRoute({ page: newPage, params: nextParams });
-      window.scrollTo(0, 0);
+      scrollToTopAfterRender();
   };
 
   const homeFor = (u: User | null) => {
