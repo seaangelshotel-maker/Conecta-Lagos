@@ -42,10 +42,10 @@ const WhenChip: React.FC<{ event: AppEvent }> = ({ event }) => {
   return <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-full ${hot ? 'bg-red-500 text-white' : 'bg-white/90 text-ocean-950'}`}>{w}</span>;
 };
 
-const Cover: React.FC<{ event: AppEvent; className?: string; children?: React.ReactNode }> = ({ event, className = '', children }) => {
+const Cover: React.FC<{ event: AppEvent; className?: string; style?: React.CSSProperties; children?: React.ReactNode }> = ({ event, className = '', style, children }) => {
   const { grad, Icon } = catStyle(event.category);
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${grad} ${className}`}>
+    <div className={`relative overflow-hidden bg-gradient-to-br ${grad} ${className}`} style={style}>
       {event.coverImage
         ? <img src={event.coverImage} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover" />
         : <>
@@ -86,7 +86,7 @@ export const EventTile: React.FC<{ event: AppEvent; onOpen: (e: AppEvent) => voi
   return (
     <button onClick={() => onOpen(event)} aria-label={`Evento: ${event.title}`} data-testid="event-tile"
       className="text-left bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden active:scale-[0.98] transition-transform flex flex-col min-w-0">
-      <Cover event={event} className="aspect-square">
+      <Cover event={event} className="w-full shrink-0" style={{ aspectRatio: '1 / 1' }}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
         <DateBadge event={event} className="absolute left-2.5 top-2.5 !w-12 !h-14" />
         <div className="absolute right-2.5 top-2.5"><WhenChip event={event} /></div>
