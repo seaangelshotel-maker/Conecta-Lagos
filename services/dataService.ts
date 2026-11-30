@@ -1,4 +1,5 @@
 
+import { applyPostRevisions, REMOVED_SEED_IDS } from './postRevisions';
 import { withOpenPhoto } from '../data/openPhotos';
 import { registerNames } from './protectedNames';
 import { FEATURED_BUSINESSES } from '../data/featuredBusinesses';
@@ -1247,8 +1248,7 @@ Por isso, Arraial do Cabo é conhecida orgulhosamente como a **Capital Nacional 
     }
 ];
 
-/** Matérias padrão que o Yuri removeu: nunca voltam, nem para visitantes. */
-const REMOVED_SEED_IDS = ['festival-bossa-jazz', 'festas-luau-praia', 'nova-orla-prainha'];
+applyPostRevisions(DEFAULT_POSTS);
 const isSeedPostId = (id: string) => DEFAULT_POSTS.some(p => p.id === id);
 const isRemovedPost = (p: { id: string; status?: string }) => p.status === ('deleted' as any) || REMOVED_SEED_IDS.includes(p.id);
 
@@ -1260,19 +1260,18 @@ export const getBlogPosts = async () => {
         learnAll(_posts);
     }
     
-    // Correção de conteúdo: a matéria de cafés citava lugares que não existem.
-    // Qualquer cópia com o texto antigo é trocada pelo texto verificado (e gravada, se for admin).
-    const cafesFix = DEFAULT_POSTS.find(p => p.id === 'cafes-charme-centro');
-    if (cafesFix) {
-        for (let i = 0; i < _posts.length; i++) {
-            const p = _posts[i];
-            if (/Café do Canal|Santo Grão das Ondas/.test(p.content || '')) {
-                _posts[i] = { ...p, content: cafesFix.content, excerpt: cafesFix.excerpt };
-                if (canSeed()) {
-                    try {
-                        await setDoc(doc(db, 'blog_posts', p.id), cleanObject({ content: cafesFix.content, excerpt: cafesFix.excerpt }), { merge: true });
-                    } catch (e) { console.warn('Could not fix café post', p.id, e); }
-                }
+    // Revisão de conteúdo (29/11/2026): troca textos antigos inventados pelos verificados (services/postRevisions.ts).
+    for (const { post, patch } of applyPostRevisions(_posts)) {
+        if (canSeed()) {
+            try { await setDoc(doc(db, 'blog_posts', post.id), cleanObject(patch as any), { merge: true }); }
+            catch (e) { console.warn('Could not revise post', post.id, e); }
+        }
+    }
+    // Matérias padrão removidas ficam marcadas como removidas no banco (some do sitemap e da prévia de link).
+    if (canSeed()) {
+        for (const p of _posts) {
+            if (REMOVED_SEED_IDS.includes(p.id) && (p.status as any) !== 'deleted') {
+                try { await setDoc(doc(db, 'blog_posts', p.id), { status: 'deleted', deletedAt: new Date().toISOString() }, { merge: true }); } catch { /* tenta na próxima */ }
             }
         }
     }
