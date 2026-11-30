@@ -324,12 +324,22 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ postId, previewKey, onNa
             <ArrowLeft size={20} />
           </button>
 
-          <button 
-            onClick={toggleLike}
-            className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center justify-center"
-          >
-            <Heart size={20} className={isLiked ? "fill-red-500 text-red-500 scale-110" : "text-slate-500"} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleShare}
+              aria-label="Compartilhar"
+              className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center justify-center"
+            >
+              <Share2 size={20} className="text-slate-500" />
+            </button>
+            <button 
+              onClick={toggleLike}
+              aria-label="Favoritar"
+              className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center justify-center"
+            >
+              <Heart size={20} className={isLiked ? "fill-red-500 text-red-500 scale-110" : "text-slate-500"} />
+            </button>
+          </div>
         </div>
 
         {/* Floating title block matching premium editorial styles */}
