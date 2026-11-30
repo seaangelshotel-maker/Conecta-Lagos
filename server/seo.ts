@@ -101,7 +101,7 @@ const fsQueryEq = async (collection: string, field: string, value: string, limit
 };
 
 const isLive = (b: any) => !b.isBlocked && (!b.status || b.status === 'approved');
-const isPublished = (p: any) => p.status !== 'draft' && !!p.title;
+const isPublished = (p: any) => p.status !== 'draft' && p.status !== 'deleted' && !!p.title;
 const isoDate = (s?: string) => { const m = String(s || '').match(/^\d{4}-\d{2}-\d{2}/); return m ? m[0] : ''; };
 
 /* ---------- sitemap e robots ---------- */

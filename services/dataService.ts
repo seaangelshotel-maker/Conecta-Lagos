@@ -1247,6 +1247,11 @@ Por isso, Arraial do Cabo é conhecida orgulhosamente como a **Capital Nacional 
     }
 ];
 
+/** Matérias padrão que o Yuri removeu: nunca voltam, nem para visitantes. */
+const REMOVED_SEED_IDS = ['festival-bossa-jazz', 'festas-luau-praia', 'nova-orla-prainha'];
+const isSeedPostId = (id: string) => DEFAULT_POSTS.some(p => p.id === id);
+const isRemovedPost = (p: { id: string; status?: string }) => p.status === ('deleted' as any) || REMOVED_SEED_IDS.includes(p.id);
+
 export const getBlogPosts = async () => {
     if (_posts.length === 0) {
         const snap = await getDocs(query(collection(db, 'blog_posts'), orderBy('date', 'desc'), limit(100)));
@@ -1275,6 +1280,7 @@ export const getBlogPosts = async () => {
     // Auto-seed checking: ensure ALL default seed posts exist in the database and local array
     let seededNew = false;
     for (const post of DEFAULT_POSTS) {
+        if (REMOVED_SEED_IDS.includes(post.id)) continue;
         if (!_posts.find(p => p.id === post.id)) {
             // Visitantes só exibem o post padrão; quem grava no banco é o administrador.
             if (canSeed()) {
@@ -1292,6 +1298,9 @@ export const getBlogPosts = async () => {
     if (seededNew) {
         _posts.sort((a, b) => b.date.localeCompare(a.date));
     }
+
+    // Removidas (marcadas no banco ou na lista de remoções) não aparecem em lugar nenhum.
+    _posts = _posts.filter(p => !isRemovedPost(p));
 
     // Todos os posts do Feed são exibidos com o Yuri Guida como autor.
     const yuriId = await resolveYuriAuthorId();
@@ -2148,7 +2157,12 @@ export const setBlogPostConnection = async (postId: string, name: string, connec
 
 export const deleteBlogPost = async (id: string) => {
     _posts = _posts.filter(p => p.id !== id);
-    await deleteDoc(doc(db, 'blog_posts', id));
+    if (isSeedPostId(id)) {
+        // Matéria padrão: apagar o documento faria o sistema recriá-la. Fica marcada como removida.
+        await setDoc(doc(db, 'blog_posts', id), { status: 'deleted', deletedAt: new Date().toISOString() }, { merge: true });
+    } else {
+        await deleteDoc(doc(db, 'blog_posts', id));
+    }
     notifyListeners();
 };
 export const getCollections = async (): Promise<Collection[]> => {
