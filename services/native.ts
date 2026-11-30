@@ -57,7 +57,9 @@ export const openExternal = async (url: string) => {
 export type LinkKind = 'internal' | 'system' | 'external' | 'blocked';
 
 /** Hosts que têm app próprio no celular: abrem direto no app dele (WhatsApp, Maps, Play, Instagram), não numa aba de navegador. */
-const SYSTEM_HOSTS = ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com', 'wa.link', 'maps.app.goo.gl', 'play.google.com', 'market.android.com', 'instagram.com', 'www.instagram.com'];
+const SYSTEM_HOSTS = ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com', 'wa.link', 'maps.app.goo.gl', 'play.google.com', 'market.android.com', 'instagram.com', 'www.instagram.com',
+  // Lojas com app próprio (links de afiliado): abre no app Mercado Livre/Magalu se estiver instalado; senão, no Chrome do celular.
+  'meli.la', 'mercadolivre.com.br', 'www.mercadolivre.com.br', 'produto.mercadolivre.com.br', 'lista.mercadolivre.com.br', 'www.magazinevoce.com.br', 'magazinevoce.com.br', 'www.magazineluiza.com.br', 'magazineluiza.com.br'];
 const isMapsUrl = (u: URL) => /(^|\.)google\.[a-z.]+$/.test(u.host) && u.pathname.startsWith('/maps');
 
 /**

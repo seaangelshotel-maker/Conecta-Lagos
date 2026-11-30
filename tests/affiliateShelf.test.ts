@@ -19,3 +19,8 @@ test('banner de parceiro sem destino real vira link de afiliado', () => {
   assert.equal(affiliateLinkForBanner('Mercado Livre', 'https://meli.la/abc'), null);
   assert.equal(affiliateLinkForBanner('Outro', ''), null);
 });
+
+import { classifyLink } from '../services/native';
+test('links de afiliado são entregues ao celular (app da loja ou Chrome)', () => {
+  for (const u of ['https://meli.la/1unyRnk', 'https://www.magazinevoce.com.br/magazinelagosgo']) assert.equal(classifyLink(u, 'lagosgo.com.br'), 'system');
+});

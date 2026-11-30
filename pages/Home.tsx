@@ -34,7 +34,7 @@ import { affiliateLinkForBanner } from '../services/affiliateShelf';
 import { WeatherToday } from '../components/WeatherToday';
 import { PartnerBanners } from '../components/PartnerBanners';
 import { C } from '../data/guideArticles';
-import { openExternal } from '../services/native';
+import { openLink } from '../services/native';
 import { useCoupons } from '../hooks/useFirestore';
 import { useLanguage } from '../hooks/useLanguage';
 import { HOME_TITLE, HOME_DESCRIPTION } from '../services/siteMeta';
@@ -124,7 +124,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
 
   const openHighlight = (h: HomeHighlight) => {
     const link = (h.partner && affiliateLinkForBanner(h.title, h.buttonLink)) || h.buttonLink || '';
-    if (link.startsWith('http')) openExternal(link); else onNavigate(link.replace(/^\//, '') || 'home');
+    if (link.startsWith('http')) openLink(link); else onNavigate(link.replace(/^\//, '') || 'home');
   };
   const handleRedeem = async (coupon: Coupon) => {
     if (!currentUser) { onNavigate('login'); return; }
