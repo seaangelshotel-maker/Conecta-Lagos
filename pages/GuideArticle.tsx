@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PhotoCredit } from '../components/PhotoCredit';
-import { ArrowLeft, ArrowRight, Clock, Loader2, MapPin, BookOpen, Share2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Loader2, MapPin, BookOpen, Share2, Heart } from 'lucide-react';
+import { AuthorCard } from '../components/AuthorCard';
 import { shareContent } from '../services/native';
 import { BlogPost, BusinessProfile, Coupon } from '../types';
-import { getAllBusinesses, getCoupons } from '../services/dataService';
+import { getAllBusinesses, getCoupons, getPublicProfileById, getPublicProfiles } from '../services/dataService';
+import { PublicProfile } from '../types';
 import { getGuideArticles } from '../services/guideService';
 import { resolveRelated, discoverCategoryFor, couponsForBusinesses } from '../services/discoverLogic';
 import { ArticleCoupons, CollaborationCta } from '../components/RelatedContent';
@@ -45,6 +47,31 @@ export const GuideArticle: React.FC<Props> = ({ slug, onNavigate }) => {
     return bySlug.length ? bySlug : articles.filter(a => a.id !== article.id && (a.collections || []).some(c => (article.collections || []).includes(c))).slice(0, 4);
   }, [article, articles]);
 
+  const [author, setAuthor] = useState<PublicProfile | undefined>(undefined);
+  useEffect(() => {
+    if (!article) return;
+    let alive = true;
+    (async () => {
+      // Guia sem autor gravado assina com o perfil do Yuri Guida (o idealizador); cada jornalista terá o seu quando tiver autoria própria.
+      let a = article.authorId ? await getPublicProfileById(article.authorId).catch(() => undefined) : undefined;
+      if (!a) { const all = await getPublicProfiles().catch(() => [] as PublicProfile[]); a = all.find(u => (u.name || '').trim().toLowerCase() === 'yuri guida'); }
+      if (alive) setAuthor(a);
+    })();
+    return () => { alive = false; };
+  }, [article?.id]);
+  const likeKey = article ? article.id : '';
+  const [isLiked, setIsLiked] = useState(false);
+  useEffect(() => {
+    try { setIsLiked((JSON.parse(localStorage.getItem('lagos_go_liked_posts') || '[]') as string[]).includes(likeKey)); } catch { setIsLiked(false); }
+  }, [likeKey]);
+  const toggleLike = () => {
+    if (!likeKey) return;
+    let list: string[] = [];
+    try { list = JSON.parse(localStorage.getItem('lagos_go_liked_posts') || '[]'); } catch { /* lista vazia */ }
+    const next = list.includes(likeKey) ? list.filter(i => i !== likeKey) : [...list, likeKey];
+    try { localStorage.setItem('lagos_go_liked_posts', JSON.stringify(next)); } catch { /* sem armazenamento */ }
+    setIsLiked(next.includes(likeKey));
+  };
   const [shareMsg, setShareMsg] = useState('');
   const share = async () => {
     if (!article) return;
@@ -77,30 +104,39 @@ export const GuideArticle: React.FC<Props> = ({ slug, onNavigate }) => {
       <SEO title={article.metaTitle || article.title} description={article.metaDescription || article.excerpt} image={article.imageUrl} type="article" url={`/guia/${article.slug}`}
         jsonLd={{ "@context": "https://schema.org", "@type": "Article", headline: article.title, description: article.excerpt, inLanguage: "pt-BR", datePublished: article.date, author: { "@type": "Organization", name: article.author || "Lagos GO" }, publisher: { "@type": "Organization", name: "Lagos GO" }, keywords: (article.tags || []).join(", ") }} />
 
-      <header className={`relative bg-gradient-to-br ${gradientFor(article.slug || article.id)} text-white px-4 pt-6 pb-10 overflow-hidden`}>
-        {article.imageUrl && <img src={article.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" referrerPolicy="no-referrer" />}
-        <div className="absolute -right-10 -bottom-12 w-56 h-56 rounded-full bg-white/10" />
-        <div className="relative max-w-3xl mx-auto">
-          <button onClick={() => onNavigate('blog')} className="flex items-center gap-1.5 text-xs font-bold bg-white/20 rounded-full px-3 py-1.5" aria-label="Voltar para o Feed">
-            <ArrowLeft size={14} /> Feed
+      <div className={`relative h-80 md:h-[55vh] w-full overflow-hidden bg-gradient-to-br ${gradientFor(article.slug || article.id)}`}>
+        {article.imageUrl && <img src={article.imageUrl} alt={article.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/20 to-transparent" />
+        <div className="absolute top-4 inset-x-4 flex justify-between items-center z-20">
+          <button onClick={() => onNavigate('blog')} aria-label="Voltar para o Feed" className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-full shadow-lg transition-transform active:scale-90">
+            <ArrowLeft size={20} />
           </button>
-          <button onClick={share} aria-label="Compartilhar matéria" data-testid="share" className="absolute right-0 top-0 flex items-center gap-1.5 text-xs font-bold bg-white/20 rounded-full px-3 py-1.5">
-            <Share2 size={14} /> Compartilhar
-          </button>
-          {shareMsg && <p role="status" className="absolute right-0 top-10 text-[11px] font-bold bg-white text-ocean-950 rounded-full px-3 py-1" data-testid="share-msg">{shareMsg}</p>}
-          <p className="mt-6 text-[11px] font-black uppercase tracking-[0.2em] text-white/80">{article.category}</p>
-          <h1 className="text-3xl md:text-4xl font-black leading-tight tracking-tight mt-1" data-testid="article-title">{article.title}</h1>
-          {article.subtitle && <p className="text-base text-white/90 mt-2">{article.subtitle}</p>}
-          <div className="flex items-center gap-4 mt-4 text-xs font-bold text-white/80">
+          <div className="flex items-center gap-2">
+            <button onClick={share} aria-label="Compartilhar matéria" data-testid="share" className="bg-white/95 hover:bg-white text-slate-800 px-4 py-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 text-xs font-bold">
+              <Share2 size={16} className="text-slate-500" /> Compartilhar
+            </button>
+            <button onClick={toggleLike} aria-label="Favoritar" className="bg-white/95 hover:bg-white text-slate-800 p-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center justify-center">
+              <Heart size={20} className={isLiked ? 'fill-red-500 text-red-500 scale-110' : 'text-slate-500'} />
+            </button>
+          </div>
+          {shareMsg && <p role="status" className="absolute right-0 top-14 text-[11px] font-bold bg-white text-ocean-950 rounded-full px-3 py-1" data-testid="share-msg">{shareMsg}</p>}
+        </div>
+        <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 max-w-4xl mx-auto text-white">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-white/80">{article.category}</p>
+          <h1 className="text-2xl md:text-5xl font-black leading-tight mb-3 mt-1 drop-shadow-md tracking-tight" data-testid="article-title">{article.title}</h1>
+          {article.subtitle && <p className="text-base text-white/90 mb-2">{article.subtitle}</p>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300 text-xs font-semibold">
             <span className="flex items-center gap-1.5"><Clock size={13} /> {article.readingMinutes || 3} min de leitura</span>
-            <span>{article.author}</span>
+            <span className="w-1 h-1 bg-slate-500 rounded-full" />
+            <span className="flex items-center gap-1.5"><MapPin size={13} className="text-red-400" /> Região dos Lagos, RJ</span>
           </div>
         </div>
-      </header>
+      </div>
       <div className="max-w-3xl mx-auto px-4 pt-2"><PhotoCredit credit={article.imageCredit} className="text-right" /></div>
 
       <main className="max-w-3xl mx-auto px-4 -mt-5 relative">
         <article className="bg-white rounded-3xl shadow-sm border border-slate-100 px-5 md:px-9 py-7">
+          <AuthorCard author={author} category={article.category} postAuthor={article.author} />
           <p className="text-lg font-bold text-ocean-950 leading-relaxed">{article.excerpt}</p>
           <GuideContent text={article.content} />
           {article.faq && article.faq.length > 0 && (
