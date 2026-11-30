@@ -44,3 +44,5 @@ export const sendPasswordResetEmail = async () => {};
 export const updatePassword = async () => {};
 export const deleteUser = async (u) => { if (!u) throw err('auth/no-current-user'); delete state.users[u.uid]; state.currentUid = null; save(); notify(); };
 export const signOut = async () => { state.currentUid = null; save(); notify(); };
+
+export const signInWithCredential = async () => { throw err('auth/popup-blocked'); };

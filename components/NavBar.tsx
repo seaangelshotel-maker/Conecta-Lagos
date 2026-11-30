@@ -116,19 +116,19 @@ export const NavBar: React.FC<NavBarProps> = ({ currentUser, onNavigate, current
   );
  
   const DesktopNav = () => (
-    <div className="hidden md:flex w-full h-16 bg-white border-b border-slate-100 justify-between items-center px-8 fixed top-0 left-0 z-50 shadow-sm">
-      <div className="flex items-center gap-2 cursor-pointer" onClick={() => onNavigate('home')}>
+    <div className="hidden md:flex w-full h-16 bg-white border-b border-slate-100 justify-between items-center px-4 lg:px-8 fixed top-0 left-0 z-50 shadow-sm">
+      <div className="flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap" onClick={() => onNavigate('home')}>
         {config.logoUrl ? (
             <img src={config.logoUrl} className="w-8 h-8 object-contain" alt="Logo" />
         ) : (
             <img src="/brand/simbolo.svg" className="w-8 h-8 object-contain" alt="Lagos GO" />
         )}
-        <span className="text-xl font-bold text-ocean-950 tracking-wide">
+        <span className="text-base lg:text-xl font-bold text-ocean-950 tracking-wide">
           {config.appName.toUpperCase()} <span className="text-gold-500">{config.appNameHighlight.toUpperCase()}</span>
         </span>
       </div>
       
-      <div className="flex items-center gap-6 lg:gap-8">
+      <div className="flex items-center gap-3 lg:gap-6 xl:gap-8 text-sm lg:text-base whitespace-nowrap">
         <button data-tour="home" onClick={() => onNavigate('home')} className={`font-medium hover:text-gold-500 ${(currentPage === 'home' || currentPage === 'discover') ? 'text-ocean-950' : 'text-slate-500'}`}>{t('Início')}</button>
         <button data-tour="guide" onClick={() => onNavigate('guide')} className={`font-medium hover:text-gold-500 ${currentPage === 'guide' ? 'text-ocean-950' : 'text-slate-500'}`}>{t('Guia')}</button>
         <button data-tour="coupons" onClick={handleNavigateToSearch} className={`font-medium hover:text-gold-500 relative ${currentPage === 'search' ? 'text-ocean-950' : 'text-slate-500'}`}>
@@ -144,19 +144,19 @@ export const NavBar: React.FC<NavBarProps> = ({ currentUser, onNavigate, current
         
         <button 
           onClick={() => onNavigate('pricing-plans')} 
-          className="text-xs font-black uppercase tracking-widest text-ocean-600 hover:text-ocean-800 bg-ocean-50 px-4 py-2 rounded-xl border border-ocean-100 transition-all active:scale-95"
+          className="text-xs font-black uppercase tracking-wider lg:tracking-widest text-ocean-600 hover:text-ocean-800 bg-ocean-50 px-3 lg:px-4 py-2 rounded-xl border border-ocean-100 transition-all active:scale-95"
         >
-          {t('Anuncie Conosco')}
+          <span className="lg:hidden">{t('Anuncie')}</span><span className="hidden lg:inline">{t('Anuncie Conosco')}</span>
         </button>
         
         <BellButton uid={currentUser?.id} onClick={() => onNavigate('notifications')} className="w-9 h-9 rounded-full bg-ocean-50 border border-ocean-100 text-ocean-600" />
         {currentUser ? (
-             <button data-tour="profile" onClick={() => onNavigate('user-dashboard')} className="flex items-center gap-2 text-ocean-600 font-bold border border-ocean-100 bg-ocean-50 px-4 py-1.5 rounded-full hover:bg-ocean-100">
+             <button data-tour="profile" onClick={() => onNavigate('user-dashboard')} className="flex items-center gap-2 text-ocean-600 font-bold border border-ocean-100 bg-ocean-50 px-3 lg:px-4 py-1.5 rounded-full hover:bg-ocean-100">
                 <User size={18} />
                 <span>{t('Perfil')}</span>
              </button>
         ) : (
-             <button data-tour="profile" onClick={() => onNavigate('login')} className="bg-gradient-to-r from-ocean-500 to-ocean-600 text-white font-bold px-6 py-2 rounded-full hover:shadow-lg hover:shadow-ocean-500/20 transition-all">
+             <button data-tour="profile" onClick={() => onNavigate('login')} className="bg-gradient-to-r from-ocean-500 to-ocean-600 text-white font-bold px-4 lg:px-6 py-2 rounded-full hover:shadow-lg hover:shadow-ocean-500/20 transition-all">
                 {t('Entrar')}
              </button>
         )}
