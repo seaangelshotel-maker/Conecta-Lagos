@@ -34,6 +34,7 @@ const SearchPage = lazy(() => import('./pages/Search').then(m => ({ default: m.S
 const BusinessGuide = lazy(() => import('./pages/BusinessGuide').then(m => ({ default: m.BusinessGuide })));
 const PrivacyPolicy = lazy(() => import('./pages/Legal').then(m => ({ default: m.PrivacyPolicy })));
 const TermsOfUse = lazy(() => import('./pages/Legal').then(m => ({ default: m.TermsOfUse })));
+const RatePage = lazy(() => import('./pages/Rate').then(m => ({ default: m.RatePage })));
 const InstallPage = lazy(() => import('./pages/Install').then(m => ({ default: m.InstallPage })));
 const DeleteAccountPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.DeleteAccountPage })));
 const BusinessDetail = lazy(() => import('./pages/BusinessDetail').then(m => ({ default: m.BusinessDetail })));
@@ -128,6 +129,7 @@ const parseUrl = (): Route => {
     case '/termos': return { page: 'terms', params: null };
     case '/excluir-conta': return { page: 'delete-account', params: null };
     case '/instalar': return { page: 'install', params: null };
+    case '/avaliar': return { page: 'rate', params: null };
     case '/avisos': return { page: 'notifications', params: null };
     case '/blog': return { page: 'blog', params: null };
     case '/collections': return { page: 'collections', params: null };
@@ -173,6 +175,7 @@ const buildUrl = (page: string, params?: any): string => {
     case 'terms': return '/termos';
     case 'delete-account': return '/excluir-conta';
     case 'install': return '/instalar';
+    case 'rate': return '/avaliar';
     case 'notifications': return '/avisos';
     case 'map': return '/map';
     case 'login': return '/login';
@@ -206,7 +209,7 @@ const buildUrl = (page: string, params?: any): string => {
 /** Telas que exigem login. Ao entrar, a pessoa volta para a tela que pediu. */
 const AUTH_PAGES = new Set([
   'user-dashboard', 'admin-dashboard', 'journalist-dashboard', 'create-business',
-  'opportunity-form', 'my-opportunities', 'opportunity-manage', 'my-bookings', 'chat-inbox', 'chat'
+  'opportunity-form', 'my-opportunities', 'opportunity-manage', 'my-bookings', 'chat-inbox', 'chat', 'rate'
 ]);
 
 /** Telas com cabeçalho próprio em tela cheia (sem barra superior no desktop). */
@@ -374,6 +377,8 @@ function AppContent() {
         return <TermsOfUse onNavigate={handleNavigate} />;
       case 'install':
         return <InstallPage onNavigate={handleNavigate} />;
+      case 'rate':
+        return <RatePage currentUser={user} onNavigate={handleNavigate} />;
       case 'notifications':
         return <NotificationsPage currentUser={user} onNavigate={handleNavigate} />;
       case 'delete-account':

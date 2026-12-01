@@ -5,9 +5,9 @@ import { haversineKm, locateMunicipality } from './regionGeo.js';
 export interface LatLng { lat: number; lng: number }
 
 /** Distância máxima entre o cliente e a empresa para valer o check-in (metros). */
-export const CHECKIN_RADIUS_M = 150;
+export const CHECKIN_RADIUS_M = 300;
 /** Precisão mínima do GPS aceita no check-in (metros). GPS muito impreciso não prova presença. */
-export const MAX_ACCURACY_M = 150;
+export const MAX_ACCURACY_M = 300;
 
 export const isValidLatLng = (p: any): p is LatLng =>
   !!p && typeof p.lat === 'number' && typeof p.lng === 'number'
@@ -40,7 +40,7 @@ export const CHECKIN_MESSAGES: Record<CheckinFailure, string> = {
   no_business_location: 'Esta empresa ainda não marcou o local no mapa, então o check-in não está disponível.',
   bad_position: 'Não conseguimos ler a sua localização. Ative o GPS e tente de novo.',
   low_accuracy: 'O GPS está impreciso agora. Vá para um local aberto, espere alguns segundos e tente de novo.',
-  too_far: 'Você parece estar longe da empresa. O check-in só vale perto do local (até 150 m).',
+  too_far: 'Você parece estar longe da empresa. O check-in só vale perto do local (até 300 m).',
 };
 
 /** O ponto escolhido no cadastro está na Região dos Lagos? (evita pin no meio do oceano ou em outra cidade) */
