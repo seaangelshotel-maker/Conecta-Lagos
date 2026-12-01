@@ -209,7 +209,7 @@ const buildUrl = (page: string, params?: any): string => {
 /** Telas que exigem login. Ao entrar, a pessoa volta para a tela que pediu. */
 const AUTH_PAGES = new Set([
   'user-dashboard', 'admin-dashboard', 'journalist-dashboard', 'create-business',
-  'opportunity-form', 'my-opportunities', 'opportunity-manage', 'my-bookings', 'chat-inbox', 'chat', 'rate'
+  'opportunity-form', 'my-opportunities', 'opportunity-manage', 'my-bookings', 'chat-inbox', 'chat'
 ]);
 
 /** Telas com cabeçalho próprio em tela cheia (sem barra superior no desktop). */

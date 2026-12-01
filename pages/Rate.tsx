@@ -54,20 +54,26 @@ export const RatePage: React.FC<{ currentUser: User | null; onNavigate: (page: s
   const choose = async (b: BusinessProfile) => {
     setPicked(b); setDone(null); setMine(null); setHasCoupon(false); setComment(''); setRating(5);
     if (!pos) void locate();
-    if (!currentUser) return;
-    const [c, r] = await Promise.all([hasConfirmedCoupon(b.id).catch(() => false), getMyReview(b.id).catch(() => null)]);
-    setHasCoupon(c); setMine(r);
   };
+
+  const uid = currentUser?.id;
+  useEffect(() => {
+    if (!picked || !uid) return;
+    let alive = true;
+    void Promise.all([hasConfirmedCoupon(picked.id).catch(() => false), getMyReview(picked.id).catch(() => null)])
+      .then(([c, r]) => { if (alive) { setHasCoupon(c); setMine(r); } });
+    return () => { alive = false; };
+  }, [picked?.id, uid]);
 
   const isOwner = !!picked && !!currentUser && (picked.ownerId === currentUser.id || picked.id === currentUser.id);
   const check = picked ? checkinCheck(pos, picked) : null;
   const cooldown = !!mine && mine.status !== 'archived' && !canReviewAgain(mine.date);
   const proofOk = hasCoupon || !!check?.ok;
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const [pendingSend, setPendingSend] = useState(false);
+
+  const send = async () => {
     if (!picked) return;
-    if (comment.trim().length < COMMENT_MIN) return notify('error', 'Conte um pouco mais sobre a sua experiência (mínimo de 10 letras).');
     setSending(true);
     try {
       const out = await addReview(picked.id, { rating, comment }, hasCoupon ? null : pos);
@@ -76,6 +82,20 @@ export const RatePage: React.FC<{ currentUser: User | null; onNavigate: (page: s
       notify('error', err?.message || 'Não foi possível enviar a avaliação.');
     } finally { setSending(false); }
   };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!picked) return;
+    if (comment.trim().length < COMMENT_MIN) return notify('error', 'Conte um pouco mais sobre a sua experiência (mínimo de 10 letras).');
+    // Só pede o login na hora de enviar: a pessoa já viu a página e preencheu a avaliação.
+    if (!currentUser) { setPendingSend(true); onNavigate('login'); return; }
+    void send();
+  };
+
+  // Depois de entrar pelo painel de login, envia a avaliação que ela já tinha preenchido.
+  useEffect(() => {
+    if (pendingSend && currentUser && picked && !mine) { setPendingSend(false); void send(); }
+  }, [pendingSend, currentUser?.id, picked?.id, mine]);
 
   const Row: React.FC<{ b: Located }> = ({ b }) => (
     <button onClick={() => void choose(b)} className="w-full text-left bg-white border border-slate-100 rounded-2xl px-4 py-3 flex items-center gap-3 active:scale-[.99]" data-testid="rate-option">
@@ -142,12 +162,7 @@ export const RatePage: React.FC<{ currentUser: User | null; onNavigate: (page: s
               <p className="text-xs text-slate-400">{[picked.category, picked.address].filter(Boolean).join(' · ')}</p>
             </div>
 
-            {!currentUser ? (
-              <div className="text-center">
-                <p className="text-sm text-slate-500">Entre na sua conta para avaliar.</p>
-                <button onClick={() => onNavigate('login')} className="mt-3 px-6 py-2.5 bg-ocean-600 text-white rounded-full font-bold text-sm">Fazer login</button>
-              </div>
-            ) : isOwner ? (
+            {isOwner ? (
               <p className="text-sm text-slate-500 bg-slate-50 rounded-2xl p-4">Você é o responsável por esta empresa e não pode avaliá-la.</p>
             ) : cooldown ? (
               <p className="text-sm text-slate-600 bg-slate-50 rounded-2xl p-4">Você já avaliou esta empresa. Dá para avaliar de novo em {daysUntilReviewAgain(mine!.date)} dia(s).</p>
@@ -173,7 +188,7 @@ export const RatePage: React.FC<{ currentUser: User | null; onNavigate: (page: s
                 <textarea value={comment} onChange={e => setComment(e.target.value)} maxLength={COMMENT_MAX} rows={4} placeholder="Conte como foi sua experiência..."
                   className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-ocean-500 outline-none resize-none text-sm" />
                 <button type="submit" disabled={sending || comment.trim().length < COMMENT_MIN} className="w-full py-3.5 bg-ocean-600 text-white rounded-xl font-black text-sm disabled:opacity-50">
-                  {sending ? 'Enviando...' : 'Enviar avaliação'}
+                  {sending ? 'Enviando...' : currentUser ? 'Enviar avaliação' : 'Entrar e enviar avaliação'}
                 </button>
               </form>
             )}
