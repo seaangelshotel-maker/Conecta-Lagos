@@ -1,5 +1,6 @@
 
 import { applyPostRevisions, REMOVED_SEED_IDS } from './postRevisions';
+import { caberNoFirestore } from './imageBudget';
 import { withOpenPhoto } from '../data/openPhotos';
 import { registerNames } from './protectedNames';
 import { FEATURED_BUSINESSES } from '../data/featuredBusinesses';
@@ -1445,6 +1446,7 @@ async function withI18n<T extends { i18n?: any }>(item: T, texts: (x: T) => stri
 export const saveBusiness = async (b: BusinessProfile) => {
     try {
         b = await withI18n(b, businessTexts);
+        { const fit = await caberNoFirestore(b); b = fit.doc; if (fit.ajustadas.length && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('imagens-reduzidas', { detail: fit.ajustadas })); }
         const ref = doc(db, 'businesses', b.id);
         if (isCurrentUserAdmin()) {
             await setDoc(ref, cleanObject(b), { merge: true });

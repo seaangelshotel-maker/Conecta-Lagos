@@ -342,8 +342,11 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
         const updatedData = { ...baseBusiness, ...editBusiness, id: targetId } as BusinessProfile;
         console.log("Objeto final para salvar:", updatedData);
         
-        await saveBusiness(updatedData);
-        notify('success', "Alterações salvas com sucesso!");
+        const reduzidas: string[] = [];
+        const ouvir = (ev: Event) => reduzidas.push(...(((ev as CustomEvent).detail as string[]) || []));
+        window.addEventListener('imagens-reduzidas', ouvir);
+        try { await saveBusiness(updatedData); } finally { window.removeEventListener('imagens-reduzidas', ouvir); }
+        notify('success', reduzidas.length ? `Salvo. Para caber no limite, reduzi sozinho o peso destas fotos: ${reduzidas.join(', ')}.` : "Alterações salvas com sucesso!");
         
         // If it's a super admin editing another business, go back to BUSINESSES
         if (currentUser.role === UserRole.SUPER_ADMIN && targetId !== currentUser.id) {
@@ -354,7 +357,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
         refreshData();
     } catch (error) {
         console.error("Erro ao salvar empresa:", error);
-        notify('error', "Erro ao salvar alterações. Tente novamente.");
+        notify('error', (error as any)?.userMessage || "Erro ao salvar alterações. Tente novamente.");
     } finally {
         setIsSaving(false);
     }
