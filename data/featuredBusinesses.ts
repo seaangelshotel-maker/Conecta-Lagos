@@ -76,6 +76,7 @@ export const FEATURED_TAXONOMY: Record<string, string> = {
   'Farmácias': 'Serviços',
   'Supermercados': 'Serviços',
   'Aluguel de Carros': 'Serviços',
+  'Aluguel de Fantasias': 'Serviços',
   'Táxi e Transfer': 'Serviços',
 };
 
@@ -971,5 +972,14 @@ export const FEATURED_BUSINESSES: FeaturedBusiness[] = [
     amenities: ['wifi', 'ac', 'pool', 'breakfast'],
     description: 'Hotel de frente para a laguna de Araruama, no Centro, com varanda de vista para a água. Os quartos são descritos pelo próprio hotel como espaçosos, confortáveis e seguros, todos climatizados, e a hospedagem inclui café da manhã. Wi-Fi gratuito e piscina ao ar livre completam as comodidades. O entorno concentra restaurantes, bares, lojas e quiosques, com shoppings e comércio por perto, e o acesso a transporte para outras cidades da Região dos Lagos é fácil. Fica na R. Francisco de Andrade, 130, e funciona bem para quem quer se hospedar a pé de tudo no centro de Araruama.',
     sources: ['https://www.hotelorladeararuama.com.br/', 'https://www.google.com/maps/search/Hotel+Orla+De+Araruama'], checkedAt: '2026-11-19',
+  },
+  {
+    name: 'Raio Solar Fantasias', cityId: CF, category: 'Serviços', subcategory: 'Aluguel de Fantasias',
+    address: 'Rua Áustria, 09, Jardim Caiçara, Cabo Frio - RJ', neighborhood: 'Jardim Caiçara',
+    phone: '(22) 2647-4178',
+    instagram: 'https://www.instagram.com/raiosolarfantasias',
+    hours: { Domingo: 'Fechado', Segunda: '09:00 - 12:00, 14:00 - 19:00', 'Terça': '09:00 - 12:00, 14:00 - 19:00', Quarta: '09:00 - 12:00, 14:00 - 19:00', Quinta: '09:00 - 12:00, 14:00 - 19:00', Sexta: '09:00 - 12:00, 14:00 - 19:00', 'Sábado': '09:00 - 13:00' },
+    description: 'Loja de locação de fantasias no Jardim Caiçara, em Cabo Frio, que se apresenta com o lema "Aqui a magia acontece". O perfil da loja organiza o acervo por temas e públicos: Juninos, Natal, Halloween, Infantil, Masculino, Feminino e Biquíni, além de um destaque sobre a própria loja. Na época do Halloween, a divulgação destaca diversos temas, variedade de modelos e conforto. A loja fica na Rua Áustria, nº 09, e atende de segunda a sexta, das 9h às 12h e das 14h às 19h, e aos sábados, das 9h às 13h. Útil para festas à fantasia, eventos de fim de ano e quem precisa de uma fantasia para o Carnaval.',
+    sources: ['https://www.instagram.com/raiosolarfantasias/'], checkedAt: '2026-12-02',
   },
 ];
