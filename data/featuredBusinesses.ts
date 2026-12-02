@@ -982,4 +982,12 @@ export const FEATURED_BUSINESSES: FeaturedBusiness[] = [
     description: 'Loja de locação de fantasias no Jardim Caiçara, em Cabo Frio, que se apresenta com o lema "Aqui a magia acontece". O perfil da loja organiza o acervo por temas e públicos: Juninos, Natal, Halloween, Infantil, Masculino, Feminino e Biquíni, além de um destaque sobre a própria loja. Na época do Halloween, a divulgação destaca diversos temas, variedade de modelos e conforto. A loja fica na Rua Áustria, nº 09, e atende de segunda a sexta, das 9h às 12h e das 14h às 19h, e aos sábados, das 9h às 13h. Útil para festas à fantasia, eventos de fim de ano e quem precisa de uma fantasia para o Carnaval.',
     sources: ['https://www.instagram.com/raiosolarfantasias/'], checkedAt: '2026-12-02',
   },
+  {
+    name: 'Casa da Pedra Hostel', cityId: AC, category: 'Hospedagem', subcategory: 'Hostels e Campings',
+    address: 'R. Santa Cruz, 17, Praia dos Anjos, Arraial do Cabo - RJ, 28930-000', neighborhood: 'Praia dos Anjos',
+    phone: '(22) 99928-2525', whatsapp: '(22) 99928-2525', email: 'hostelcasadapedra.arraial@gmail.com',
+    instagram: 'https://www.instagram.com/casadapedra.arraialdocabo',
+    description: 'Hostel em Arraial do Cabo que se apresenta como um refúgio de aconchego entre mar e natureza. A casa fica na Rua Santa Cruz, perto da Praia dos Anjos, e o perfil mostra o caminho de entrada entre pedras e vegetação, os espaços de descanso e uma área de convivência com mesa de sinuca. O próprio hostel destaca a proximidade com o Pontal do Atalaia, um dos cenários mais procurados da cidade, com água transparente e uma escadaria com vista. É uma opção para mochileiros e para quem quer ficar perto do mar num ambiente de convivência. Reservas e dúvidas são resolvidas pelo WhatsApp.',
+    sources: ['https://www.instagram.com/casadapedra.arraialdocabo/', 'https://www.google.com/maps/search/Hostel+Casa+da+Pedra+Arraial+do+Cabo'], checkedAt: '2026-12-02',
+  },
 ];
