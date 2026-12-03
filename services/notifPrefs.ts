@@ -9,6 +9,9 @@ import { REGION_MUNICIPALITIES } from './regionGeo';
 /** Versão do texto de consentimento de ofertas. Mudou o texto → mude a versão e peça de novo. */
 export const ADS_CONSENT_VERSION = 'ofertas-v1';
 
+/** Texto mostrado ao pedir o consentimento. Qualquer mudança aqui exige nova ADS_CONSENT_VERSION. */
+export const ADS_CONSENT_TEXT = 'Quero receber também ofertas de empresas parceiras da Lagos GO. Esses avisos vêm marcados como "Patrocinado", são raros e posso desligar quando quiser.';
+
 export type AdsOrigin = 'tela_avisos' | 'cadastro' | 'perfil';
 export type NotifFreq = 'normal' | 'menos';
 
