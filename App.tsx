@@ -4,6 +4,7 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { ConsentBanner } from './components/ConsentBanner';
 import { AppTour } from './components/AppTour';
 import { PushOptIn } from './components/PushOptIn';
+import { syncOnOpen } from './services/pushService';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { LanguageProvider } from './hooks/useLanguage';
@@ -282,6 +283,9 @@ function AppContent() {
     const unbindLinks = installLinkInterceptor();
     return () => { unbindNative(); unbindKb(); unbindLinks(); setInternalNavigator(null); };
   }, []);
+
+  // Ao abrir o app: sincroniza as escolhas de aviso com a conta e renova o registro do aparelho (no máximo a cada 12 h).
+  useEffect(() => { syncOnOpen(user?.id).catch(() => undefined); }, [user?.id]);
 
   // Guarda a tela protegida que pediu login, para voltar a ela depois de entrar.
   useEffect(() => {

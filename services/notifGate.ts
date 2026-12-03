@@ -14,7 +14,7 @@
  * Silêncio (padrão 22h–8h de Brasília) vale para todas as classes. Mesmo assunto não repete em 7 dias.
  */
 import { adsAllowed } from './notifPrefs';
-import type { AdsConsent, NotifFreq, QuietHours } from './notifPrefs';
+import type { AdsConsent, NotifFreq, NotifProfile, QuietHours } from './notifPrefs';
 
 export type SendClass = 'essencial' | 'informativo' | 'promocional';
 
@@ -37,8 +37,10 @@ export interface DeviceInfo {
   id: string;
   uid?: string;
   topics?: string[];
+  profile?: NotifProfile | null;
   cityId?: string | null;
   follow?: string[];
+  dest?: string[];
   quiet?: QuietHours;
   freq?: NotifFreq;
   ads?: AdsConsent | null;
@@ -108,7 +110,8 @@ export const gateReason = (n: GateNotice, d: DeviceInfo, now: number, opts: { ig
   if (n.needsAdsConsent && !adsAllowed({ ads: d.ads ?? null } as any)) return 'consentimento';
   if (n.topic && n.topic !== 'todos' && !(d.topics || []).includes(n.topic)) return 'tema';
   if (n.cities?.length) {
-    const mine = new Set([d.cityId, ...(d.follow || [])].filter(Boolean) as string[]);
+    // Quem planeja viajar é alcançado pelas cidades de DESTINO que escolheu; os demais, pela cidade onde estão.
+    const mine = new Set([d.profile === 'planejando' ? undefined : d.cityId, ...(d.profile === 'planejando' ? d.dest || [] : []), ...(d.follow || [])].filter(Boolean) as string[]);
     if (!n.cities.some(c => mine.has(c))) return 'cidade';
   }
   if (d.pausedUntil && Date.parse(d.pausedUntil) > now) return 'pausado';

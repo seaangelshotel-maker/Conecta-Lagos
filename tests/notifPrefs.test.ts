@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  defaultPrefs, sanitizePrefs, withAdsConsent, adsAllowed, mergePrefs, toDeviceFields, ADS_CONSENT_VERSION,
+  defaultPrefs, sanitizePrefs, withAdsConsent, adsAllowed, mergePrefs, planSync, toDeviceFields, ADS_CONSENT_VERSION,
 } from '../services/notifPrefs';
 
 test('padrão: sem cidade, sem consentimento de ofertas, silêncio 22h–8h', () => {
@@ -47,6 +47,52 @@ test('merge: vale o mais recente; consentimento mais recente vence; empate = nã
 
 test('toDeviceFields só devolve campos permitidos e omite ads quando não há', () => {
   const keys = Object.keys(toDeviceFields(defaultPrefs())).sort();
-  assert.deepEqual(keys, ['cityId', 'follow', 'freq', 'interests', 'quiet']);
+  assert.deepEqual(keys, ['cityId', 'dest', 'follow', 'freq', 'interests', 'profile', 'quiet']);
+  assert.ok(!('topics' in toDeviceFields(defaultPrefs())), 'sem escolha de categorias, não mexe nos temas do aparelho');
   assert.ok('ads' in toDeviceFields(withAdsConsent(defaultPrefs(), true, 'perfil')));
+});
+
+test('perfil e destinos: dest só vale para "planejando"; perfil inválido vira null', () => {
+  const a = sanitizePrefs({ profile: 'planejando', dest: ['arraial-do-cabo', 'buzios', 'xx'] });
+  assert.equal(a.profile, 'planejando');
+  assert.ok(a.dest.length >= 1 && !a.dest.includes('xx'));
+  const b = sanitizePrefs({ profile: 'morador', dest: ['arraial-do-cabo'] });
+  assert.deepEqual(b.dest, []);
+  assert.equal(sanitizePrefs({ profile: 'qualquer' }).profile, null);
+});
+
+test('categorias: só ids conhecidos; ausente = null (não mexe no aparelho)', () => {
+  assert.deepEqual(sanitizePrefs({ topics: ['cupons', 'lixo', 'cupons'] }).topics, ['cupons']);
+  assert.equal(sanitizePrefs({}).topics, null);
+});
+
+test('silêncio com início = fim volta ao padrão', () => {
+  const q = sanitizePrefs({ quiet: { from: 9, to: 9 } }).quiet;
+  assert.deepEqual(q, { from: 22, to: 8 });
+});
+
+
+test('planSync: aparelho novo recebe a conta; conta vazia recebe o aparelho; iguais não gravam', () => {
+  const acc = sanitizePrefs({ profile: 'morador', cityId: 'arraial-do-cabo', updatedAt: '2026-12-01T10:00:00Z' });
+  const p1 = planSync(acc, null);
+  assert.equal(p1.merged.cityId, 'arraial-do-cabo');
+  assert.equal(p1.writeLocal, true);
+  assert.equal(p1.writeAccount, false);
+  const dev = sanitizePrefs({ profile: 'visitante', updatedAt: '2026-12-02T10:00:00Z' });
+  const p2 = planSync(null, dev);
+  assert.equal(p2.writeAccount, true);
+  assert.equal(p2.writeLocal, false);
+  const p3 = planSync(dev, dev);
+  assert.equal(p3.writeAccount, false);
+  assert.equal(p3.writeLocal, false);
+  assert.equal(planSync(null, null).writeAccount, false);
+});
+
+test('planSync: o mais recente vence e os dois lados convergem', () => {
+  const acc = sanitizePrefs({ profile: 'morador', updatedAt: '2026-12-01T10:00:00Z' });
+  const dev = sanitizePrefs({ profile: 'visitante', updatedAt: '2026-12-02T10:00:00Z' });
+  const p = planSync(acc, dev);
+  assert.equal(p.merged.profile, 'visitante');
+  assert.equal(p.writeAccount, true);
+  assert.equal(p.writeLocal, false);
 });

@@ -481,7 +481,7 @@ service cloud.firestore {
     // envio e pausa) são gravados apenas pelo servidor (Admin SDK) e o aparelho não consegue alterá-los.
     function pushDeviceKeys() {
       return ['token', 'topics', 'platform', 'updatedAt', 'lang', 'uid',
-              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads'];
+              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads', 'profile', 'dest'];
     }
     function pushServerKeys() {
       return ['sentDay', 'sentToday', 'recent', 'pausedUntil'];
@@ -496,6 +496,8 @@ service cloud.firestore {
         && (!('cityId' in d) || d.cityId == null || isShortString(d.cityId, 40))
         && (!('follow' in d) || (d.follow is list && d.follow.size() <= 7))
         && (!('interests' in d) || (d.interests is list && d.interests.size() <= 10))
+        && (!('profile' in d) || d.profile == null || d.profile in ['morador', 'visitante', 'planejando'])
+        && (!('dest' in d) || (d.dest is list && d.dest.size() <= 7))
         && (!('freq' in d) || d.freq in ['normal', 'menos'])
         && (!('quiet' in d) || (d.quiet is map && d.quiet.keys().hasOnly(['from', 'to'])
               && d.quiet['from'] is int && d.quiet['from'] >= 0 && d.quiet['from'] <= 23
@@ -513,6 +515,32 @@ service cloud.firestore {
         && changedKeys().hasOnly(pushDeviceKeys())
         && pushDataValid(request.resource.data, token);
       allow delete: if true;
+    }
+
+    // Preferências de aviso da CONTA (mesmas escolhas dos aparelhos, para acompanhar a pessoa entre aparelhos).
+    // Só a própria pessoa lê e grava. Nenhum campo de envio mora aqui: contadores e histórico ficam nos aparelhos.
+    function notifPrefsValid(d, id) {
+      return d.keys().hasOnly(['uid', 'profile', 'cityId', 'follow', 'dest', 'topics', 'interests', 'quiet', 'freq', 'ads', 'updatedAt'])
+        && d.uid == id
+        && (d.profile == null || d.profile in ['morador', 'visitante', 'planejando'])
+        && (d.cityId == null || isShortString(d.cityId, 40))
+        && d.follow is list && d.follow.size() <= 7
+        && d.dest is list && d.dest.size() <= 7
+        && (d.topics == null || (d.topics is list && d.topics.size() <= 10))
+        && d.interests is list && d.interests.size() <= 10
+        && d.freq in ['normal', 'menos']
+        && d.quiet is map && d.quiet.keys().hasOnly(['from', 'to'])
+        && d.quiet['from'] is int && d.quiet['from'] >= 0 && d.quiet['from'] <= 23
+        && d.quiet['to'] is int && d.quiet['to'] >= 0 && d.quiet['to'] <= 23
+        && isShortString(d.updatedAt, 40)
+        && (!('ads' in d) || (d.ads is map && d.ads.keys().hasOnly(['on', 'at', 'v', 'origin'])
+              && d.ads.on is bool && isShortString(d.ads.at, 40) && isShortString(d.ads.v, 20)
+              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']));
+    }
+    match /notif_prefs/{id} {
+      allow read: if isAuthenticated() && id == uid();
+      allow create, update: if isAuthenticated() && id == uid() && notifPrefsValid(request.resource.data, id);
+      allow delete: if isAuthenticated() && id == uid();
     }
 
     // Fila de notificações (Lagos GO Ads / avisos). Só o admin cria e edita rascunhos e aprova.

@@ -28,6 +28,7 @@ export const deleteMyAccount = async (): Promise<DeleteResult> => {
     const comments = await getDocs(query(collection(db, 'blog_comments'), where('userId', '==', u.uid)));
     await Promise.all(comments.docs.map(d => deleteDoc(d.ref).catch(() => undefined)));
     await deleteDoc(doc(db, 'public_profiles', u.uid)).catch(() => undefined);
+    await deleteDoc(doc(db, 'notif_prefs', u.uid)).catch(() => undefined);
     await deleteDoc(doc(db, 'users', u.uid));
     await deleteUser(u);
     try { ['lagos_go_session_v1', 'lagos_go_liked_posts', 'lagos_go_connected_posts', 'last_seen_coupon_count'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('user_gps'); } catch { /* ok */ }

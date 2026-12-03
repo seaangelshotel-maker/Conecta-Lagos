@@ -1,8 +1,9 @@
 /**
  * Preferências de avisos e consentimento (puro, sem Firebase).
- * Guarda o que a PESSOA escolheu: cidade, cidades que acompanha, temas, silêncio, frequência
+ * Guarda o que a PESSOA escolheu: perfil (mora aqui, está visitando, está planejando viajar), cidade,
+ * cidades que acompanha, cidades de destino (só para quem planeja viajar), temas, silêncio, frequência
  * e o consentimento (separado) para ofertas de parceiros, com versão do texto, data e origem.
- * Nada aqui é inferido por localização: só o que foi informado.
+ * Nada aqui é inferido por localização ou comportamento: só o que foi informado.
  */
 import { REGION_MUNICIPALITIES } from './regionGeo';
 
@@ -14,12 +15,22 @@ export const ADS_CONSENT_TEXT = 'Quero receber também ofertas de empresas parce
 
 export type AdsOrigin = 'tela_avisos' | 'cadastro' | 'perfil';
 export type NotifFreq = 'normal' | 'menos';
+/** Perfil DECLARADO pela pessoa. Nunca deduzido de localização. */
+export const NOTIF_PROFILES = ['morador', 'visitante', 'planejando'] as const;
+export type NotifProfile = typeof NOTIF_PROFILES[number];
+/** Categorias de aviso que a pessoa pode ligar e desligar uma a uma. */
+export const NOTIF_TOPIC_IDS = ['cupons', 'materias', 'eventos', 'ajuda', 'lembretes'] as const;
 
 export interface AdsConsent { on: boolean; at: string; v: string; origin: AdsOrigin }
 export interface QuietHours { from: number; to: number }
 export interface NotifPrefs {
+  profile: NotifProfile | null;
   cityId: string | null;
   follow: string[];
+  /** Cidades de destino. Só vale com profile "planejando"; nos outros perfis fica vazio. */
+  dest: string[];
+  /** Categorias ligadas. null = ainda não escolheu neste registro (mantém o que o aparelho já tem). */
+  topics: string[] | null;
   interests: string[];
   quiet: QuietHours;
   freq: NotifFreq;
@@ -34,7 +45,7 @@ const CITY_IDS = new Set(REGION_MUNICIPALITIES.map(m => m.id));
 const ORIGINS: AdsOrigin[] = ['tela_avisos', 'cadastro', 'perfil'];
 
 export const defaultPrefs = (now = new Date().toISOString()): NotifPrefs => ({
-  cityId: null, follow: [], interests: [], quiet: { ...DEFAULT_QUIET }, freq: 'normal', ads: null, updatedAt: now,
+  profile: null, cityId: null, follow: [], dest: [], topics: null, interests: [], quiet: { ...DEFAULT_QUIET }, freq: 'normal', ads: null, updatedAt: now,
 });
 
 const validCity = (v: unknown): v is string => typeof v === 'string' && CITY_IDS.has(v);
@@ -48,11 +59,17 @@ export const sanitizePrefs = (raw: unknown, now = new Date().toISOString()): Not
     && typeof r.ads.v === 'string' && ORIGINS.includes(r.ads.origin)
     ? { on: r.ads.on, at: r.ads.at.slice(0, 40), v: r.ads.v.slice(0, 20), origin: r.ads.origin as AdsOrigin }
     : null;
+  const profile: NotifProfile | null = (NOTIF_PROFILES as readonly string[]).includes(r.profile) ? r.profile : null;
+  const from = hour(r.quiet?.from, DEFAULT_QUIET.from), to = hour(r.quiet?.to, DEFAULT_QUIET.to);
   return {
+    profile,
     cityId: validCity(r.cityId) ? r.cityId : null,
     follow: uniq(Array.isArray(r.follow) ? r.follow.filter(validCity) : []).slice(0, MAX_FOLLOW),
+    dest: profile === 'planejando' ? uniq(Array.isArray(r.dest) ? r.dest.filter(validCity) : []).slice(0, MAX_FOLLOW) : [],
+    topics: Array.isArray(r.topics) ? uniq(r.topics.filter((x: unknown): x is string => (NOTIF_TOPIC_IDS as readonly string[]).includes(x as string))) : null,
     interests: uniq(Array.isArray(r.interests) ? r.interests.filter((x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 30) : []).slice(0, MAX_INTERESTS),
-    quiet: { from: hour(r.quiet?.from, DEFAULT_QUIET.from), to: hour(r.quiet?.to, DEFAULT_QUIET.to) },
+    // Sem silêncio nenhum (início = fim) não é aceito: volta para o padrão.
+    quiet: from === to ? { ...DEFAULT_QUIET } : { from, to },
     freq: r.freq === 'menos' ? 'menos' : 'normal',
     ads,
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt.slice(0, 40) : now,
@@ -89,6 +106,27 @@ export const mergePrefs = (account: NotifPrefs | null, device: NotifPrefs | null
 
 /** Campos que vão para push_tokens/{token} (os mesmos que as regras permitem o aparelho gravar). */
 export const toDeviceFields = (p: NotifPrefs) => ({
-  cityId: p.cityId, follow: p.follow, interests: p.interests, quiet: p.quiet, freq: p.freq,
+  profile: p.profile, cityId: p.cityId, follow: p.follow, dest: p.dest, interests: p.interests, quiet: p.quiet, freq: p.freq,
+  ...(p.topics ? { topics: p.topics } : {}),
   ...(p.ads ? { ads: p.ads } : {}),
 });
+
+/** Campos da conta (notif_prefs/{uid}): os mesmos do aparelho, sempre completos. */
+export const toAccountFields = (p: NotifPrefs) => ({ ...toDeviceFields(p), topics: p.topics ?? null, updatedAt: p.updatedAt });
+
+/** Mudou alguma escolha? (ignora a data) Serve para não gravar à toa. */
+export const sameChoices = (a: NotifPrefs, b: NotifPrefs): boolean =>
+  JSON.stringify({ ...a, updatedAt: '' }) === JSON.stringify({ ...b, updatedAt: '' });
+
+export interface SyncPlan { merged: NotifPrefs; writeAccount: boolean; writeLocal: boolean }
+
+/** Decide o que gravar, sem tocar em rede. `local` = null quando este aparelho ainda não tem escolhas guardadas. */
+export const planSync = (account: NotifPrefs | null, local: NotifPrefs | null): SyncPlan => {
+  const merged = mergePrefs(account, local);
+  return {
+    merged,
+    writeAccount: !!(account || local) && (!account || !sameChoices(account, merged)),
+    writeLocal: !local || !sameChoices(local, merged),
+  };
+};
+

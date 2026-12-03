@@ -124,3 +124,12 @@ test('aviso reescrito quase igual a um recente é barrado; título diferente ou 
   // título curto demais não gera falso positivo
   assert.equal(similarSig(titleSig('Evento hoje'), titleSig('Evento hoje')), false);
 });
+
+test('cidades: planejando é alcançado pelos DESTINOS (não pela cidade onde mora); morador, pela sua cidade', () => {
+  const n = info('c1', { cities: ['buzios'] });
+  assert.equal(gateReason(n, dev({ profile: 'planejando', cityId: 'cabo-frio', dest: ['buzios'] }), NOW), null);
+  assert.notEqual(gateReason(n, dev({ profile: 'planejando', cityId: 'buzios', dest: ['arraial-do-cabo'] }), NOW), null);
+  assert.equal(gateReason(n, dev({ profile: 'morador', cityId: 'buzios', dest: [] }), NOW), null);
+  // quem já tinha só cityId (sem perfil) continua sendo alcançado como antes
+  assert.equal(gateReason(n, dev({ cityId: 'buzios' }), NOW), null);
+});

@@ -9,7 +9,8 @@ import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { firebaseApp } from './firebase';
 import { isNative, platform } from './native';
-import { NotifPrefs, defaultPrefs, sanitizePrefs, toDeviceFields } from './notifPrefs';
+import { NotifPrefs, defaultPrefs, sanitizePrefs, toDeviceFields, planSync } from './notifPrefs';
+import { readAccountPrefs, writeAccountPrefs } from './notifSync';
 
 export const PUSH_TOPICS = [
   { id: 'cupons', label: 'Cupons e ofertas novas' },
@@ -27,10 +28,14 @@ const LS_PREFS = 'lagosgo_notif_prefs_v1';
 export interface PushState { token: string; topics: PushTopic[]; platform: string }
 
 export const savedPush = (): PushState | null => { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch { return null; } };
-const remember = (s: PushState | null) => { try { s ? localStorage.setItem(LS, JSON.stringify(s)) : localStorage.removeItem(LS); } catch { /* ok */ } };
+const remember = (s: PushState | null) => { try { if (s) localStorage.setItem(LS, JSON.stringify(s)); else localStorage.removeItem(LS); } catch { /* ok */ } };
 
 /** Preferências guardadas neste aparelho (cidade, temas, silêncio, consentimento de ofertas). */
 export const savedPrefs = (): NotifPrefs => { try { return sanitizePrefs(JSON.parse(localStorage.getItem(LS_PREFS) || 'null')); } catch { return defaultPrefs(); } };
+/** Escolhas guardadas neste aparelho, ou null se ainda não há nenhuma (para a sincronização não tratar o padrão como escolha). */
+export const savedPrefsOrNull = (): NotifPrefs | null => {
+  try { const raw = localStorage.getItem(LS_PREFS); return raw ? sanitizePrefs(JSON.parse(raw)) : null; } catch { return null; }
+};
 const rememberPrefs = (p: NotifPrefs) => { try { localStorage.setItem(LS_PREFS, JSON.stringify(p)); } catch { /* ok */ } };
 
 /** Push disponível neste aparelho e configurado no projeto? */
@@ -82,12 +87,60 @@ export const enablePush = async (topics: PushTopic[], uid?: string | null, prefs
 };
 
 /** Salva as preferências: sempre neste aparelho; e no registro do aparelho se os avisos estiverem ativos. */
-export const updatePrefs = async (prefs: NotifPrefs): Promise<NotifPrefs> => {
+export const updatePrefs = async (prefs: NotifPrefs, uid?: string | null): Promise<NotifPrefs> => {
   const p = sanitizePrefs(prefs, new Date().toISOString());
   rememberPrefs(p);
   const s = savedPush();
-  if (s) await setDoc(doc(db, 'push_tokens', s.token), { ...toDeviceFields(p), updatedAt: new Date().toISOString() }, { merge: true });
+  if (s) {
+    await setDoc(doc(db, 'push_tokens', s.token), { ...toDeviceFields(p), updatedAt: new Date().toISOString() }, { merge: true });
+    if (p.topics) remember({ ...s, topics: p.topics as PushTopic[] });
+  }
+  // Com conta, as escolhas acompanham a pessoa nos outros aparelhos. Falha aqui não desfaz o que já foi salvo no aparelho.
+  if (uid) await writeAccountPrefs(uid, p).catch(() => undefined);
   return p;
+};
+
+const RENEW_KEY = 'lagosgo_push_renew_v1';
+const RENEW_EVERY_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Ao abrir o app: traz as escolhas da conta, junta com as do aparelho e renova o registro do aparelho
+ * (token, conta, idioma, data). No máximo uma vez a cada 12 h. Nunca pede permissão nem liga avisos sozinho.
+ * Se o token mudou, o registro novo é criado com as mesmas escolhas e o antigo é apagado.
+ */
+export const syncOnOpen = async (uid?: string | null, now = Date.now()): Promise<'pulado' | 'ok'> => {
+  try { const last = Number(localStorage.getItem(RENEW_KEY) || 0); if (last && now - last < RENEW_EVERY_MS) return 'pulado'; } catch { /* ok */ }
+  let prefs = savedPrefsOrNull();
+  if (uid) {
+    const plan = planSync(await readAccountPrefs(uid).catch(() => null), prefs);
+    prefs = plan.merged;
+    if (plan.writeLocal) rememberPrefs(prefs);
+    if (plan.writeAccount) await writeAccountPrefs(uid, prefs).catch(() => undefined);
+  }
+  const s = savedPush();
+  if (s) {
+    const fields: Record<string, unknown> = { token: s.token, platform: platform(), updatedAt: new Date(now).toISOString(), lang: navigator.language || 'pt-BR', ...(prefs ? toDeviceFields(prefs) : {}) };
+    if (uid) fields.uid = uid;
+    let current = s.token;
+    try {
+      if (!isNative() && typeof Notification !== 'undefined' && Notification.permission === 'granted' && VAPID && 'serviceWorker' in navigator) {
+        const { getMessaging, getToken } = await import('firebase/messaging');
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        current = (await getToken(getMessaging(firebaseApp), { vapidKey: VAPID, serviceWorkerRegistration: reg })) || s.token;
+      }
+    } catch { current = s.token; }
+    if (current !== s.token) {
+      // O token mudou: o registro antigo some e o novo nasce com as escolhas. Contadores de envio do dia recomeçam,
+      // mas o limite por conta (aparelhos com a mesma conta) continua valendo.
+      await setDoc(doc(db, 'push_tokens', current), { ...fields, token: current, topics: s.topics }, { merge: true });
+      await deleteDoc(doc(db, 'push_tokens', s.token)).catch(() => undefined);
+      remember({ ...s, token: current });
+    } else {
+      await setDoc(doc(db, 'push_tokens', s.token), fields, { merge: true });
+    }
+  }
+  try { localStorage.setItem(RENEW_KEY, String(now)); } catch { /* ok */ }
+  return 'ok';
 };
 
 export const disablePush = async () => {
