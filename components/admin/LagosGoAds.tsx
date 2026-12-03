@@ -1,35 +1,45 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Megaphone, Loader2, Send, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, Megaphone, Loader2 } from 'lucide-react';
 import { auth } from '../../services/firebase';
 import { getBusinesses, saveBlogPost } from '../../services/dataService';
 import { REGION_MUNICIPALITIES } from '../../services/regionGeo';
 import { useNotification } from '../NotificationSystem';
 import {
-  QueueItem, QueueStatus, STATUS_LABEL, TITLE_MAX, BODY_MAX, renderPush, sponsoredSuffix, validateDraft, estimateAudience, DeviceInfo, ExcludeReason,
+  QueueItem, TITLE_MAX, BODY_MAX, renderPush, sponsoredSuffix, validateDraft, estimateAudience, DeviceInfo, ExcludeReason,
 } from '../../services/notifQueue';
-import { createQueueItem, listQueue, setQueueStatus, loadDevices, sendQueueNow } from '../../services/notifQueueService';
-import { CampaignConnections } from './NotifNumbers';
+import { createQueueItem, loadDevices } from '../../services/notifQueueService';
+import { QueueList } from './QueueList';
+import { NotifSwitch } from './NotifSwitch';
 
 const WHY: Record<ExcludeReason, string> = {
   consentimento: 'não aceitaram ofertas de parceiros', tema: 'tema diferente', cidade: 'cidade diferente', pausado: 'avisos pausados',
   limite_diario: 'já receberam o máximo de hoje', limite_patrocinada: 'receberam patrocinado nos últimos 10 dias', silencio: 'horário de silêncio',
   ja_enviado: 'já receberam este aviso', limite_informativo: 'já receberam um aviso informativo hoje', limite_semanal: 'chegaram ao limite de informativos da semana',
-  promocional_no_dia: 'recebem promocional e informativo em dias diferentes', assunto_repetido: 'já receberam este assunto há pouco',
-};
-const BADGE: Record<QueueStatus, string> = {
-  rascunho: 'bg-slate-100 text-slate-600', aguardando: 'bg-amber-50 text-amber-700', aprovado: 'bg-emerald-50 text-emerald-700',
-  enviando: 'bg-orange-50 text-orange-700', enviado: 'bg-emerald-600 text-white', rejeitado: 'bg-red-50 text-red-600', cancelado: 'bg-slate-100 text-slate-400',
+  promocional_no_dia: 'recebem promocional e informativo em dias diferentes', assunto_repetido: 'já receberam este assunto há pouco', muito_parecido: 'já receberam um aviso quase igual',
 };
 const cityNames = (ids: string[]) => ids.length ? ids.map(i => REGION_MUNICIPALITIES.find(m => m.id === i)?.name || i).join(', ') : 'Toda a região';
 
 interface Biz { id: string; name: string }
+
+/** Números do módulo comercial, tirados da própria lista de campanhas (sem consulta extra). */
+const AdsSummary: React.FC<{ items: QueueItem[] | null }> = ({ items }) => {
+  if (!items) return null;
+  const n = (st: string) => items.filter(i => i.status === st).length;
+  const delivered = items.reduce((a, i) => a + (i.result?.sent || 0), 0);
+  const Item = ({ label, v }: { label: string; v: number }) => <div className="bg-slate-50 rounded-xl p-3"><p className="text-xl font-black text-ocean-950">{v}</p><p className="text-[11px] text-slate-500">{label}</p></div>;
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2" data-testid="ads-summary">
+      <Item label="aguardando aprovação" v={n('aguardando')} /><Item label="aprovadas, prontas para enviar" v={n('aprovado')} />
+      <Item label="campanhas enviadas" v={n('enviado')} /><Item label="avisos entregues" v={delivered} />
+    </div>
+  );
+};
 
 /** Lagos GO Ads (beta interno): o admin vive a jornada da empresa. Patrocinada = bonificação, sem crédito nem cobrança. */
 export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { notify } = useNotification();
   const [tab, setTab] = useState<'campanhas' | 'nova'>('campanhas');
   const [items, setItems] = useState<QueueItem[] | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [bizList, setBizList] = useState<Biz[]>([]);
   const [devices, setDevices] = useState<DeviceInfo[] | null>(null);
   const [f, setF] = useState({ businessId: '', title: '', body: '', link: '/', cities: [] as string[] });
@@ -37,8 +47,6 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [type, setType] = useState<'notificacao' | 'materia'>('notificacao');
   const [m, setM] = useState({ title: '', excerpt: '', content: '', imageUrl: '' });
 
-  const reload = () => listQueue().then(setItems).catch(() => { setItems([]); notify('error', 'Não consegui carregar as campanhas.'); });
-  useEffect(() => { reload(); /* eslint-disable-next-line */ }, []);
   useEffect(() => {
     if (tab !== 'nova' || devices) return;
     getBusinesses().then(b => setBizList(b.filter((x: any) => !x.status || String(x.status).toLowerCase() === 'approved').map((x: any) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name))));
@@ -82,27 +90,13 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       await createQueueItem({ kind: 'patrocinada', title: f.title, body: f.body, link: f.link, audience: draft.audience as any, sponsor: draft.sponsor, status }, auth.currentUser!.uid);
       notify('success', status === 'aguardando' ? 'Campanha enviada para aprovação.' : 'Rascunho salvo.');
       setF({ businessId: '', title: '', body: '', link: '/', cities: [] });
-      setItems(null); reload(); setTab('campanhas');
+      setTab('campanhas');
     } catch (e: any) { notify('error', e?.message || 'Não foi possível salvar. Tente de novo.'); }
     finally { setSaving(false); }
   };
 
-  const move = async (it: QueueItem, to: QueueStatus) => {
-    setBusyId(it.id);
-    try { await setQueueStatus(it.id, to, to === 'aprovado' ? auth.currentUser!.uid : undefined); await reload(); }
-    catch (e: any) { notify('error', e?.message || 'Não foi possível mudar o status.'); }
-    finally { setBusyId(null); }
-  };
-  const sendNow = async (it: QueueItem) => {
-    if (!window.confirm(`Enviar "${it.title}" agora? Só chega a quem aceitou ofertas de parceiros e está dentro dos limites. Não dá para desfazer.`)) return;
-    setBusyId(it.id);
-    try { const r = await sendQueueNow(it.id); notify('success', `Enviado para ${r.sent} de ${r.eligible} aparelho(s) elegíveis.`); }
-    catch (e: any) { notify('error', e?.message || 'Falha no envio.'); }
-    finally { setBusyId(null); await reload(); }
-  };
-
   const Btn: React.FC<{ onClick: () => void; busy?: boolean; kind?: 'main' | 'soft'; children: React.ReactNode; testid?: string }> = ({ onClick, busy, kind = 'soft', children, testid }) => (
-    <button onClick={onClick} disabled={busy || busyId !== null} data-testid={testid} className={`h-9 px-3 rounded-xl text-xs font-black flex items-center gap-1.5 disabled:opacity-50 ${kind === 'main' ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-700'}`}>
+    <button onClick={onClick} disabled={busy} data-testid={testid} className={`h-9 px-3 rounded-xl text-xs font-black flex items-center gap-1.5 disabled:opacity-50 ${kind === 'main' ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-700'}`}>
       {busy && <Loader2 size={13} className="animate-spin" />}{children}
     </button>
   );
@@ -117,6 +111,7 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <p className="text-sm text-slate-500">Fase de teste: campanhas em nome de empresas parceiras, como bonificação. Sem crédito e sem cobrança.</p>
         </div>
       </div>
+      <NotifSwitch which="ads" />
       <div className="flex gap-2">
         {([['campanhas', 'Campanhas'], ['nova', 'Nova campanha']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} data-testid={`ads-tab-${id}`} className={`h-10 px-4 rounded-xl text-sm font-black ${tab === id ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-600'}`}>{label}</button>
@@ -124,36 +119,12 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </div>
 
       {tab === 'campanhas' && (
-        <div className="space-y-3" data-testid="ads-list">
-          {!items && <Loader2 className="animate-spin text-orange-500" />}
-          {items && items.length === 0 && <p className="text-sm text-slate-500">Nenhuma campanha ainda. Crie a primeira em “Nova campanha”.</p>}
-          {items?.map(it => {
-            const pr = renderPush(it);
-            return (
-              <div key={it.id} className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2" data-testid={`ads-item-${it.id}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-[11px] font-black px-2.5 py-1 rounded-full ${BADGE[it.status]}`}>{STATUS_LABEL[it.status]}</span>
-                  <span className="text-[11px] font-bold text-slate-500">{it.sponsor?.businessName} · bonificação (fase de teste)</span>
-                </div>
-                <p className="font-black text-sm text-ocean-950">{pr.title}</p>
-                <p className="text-xs text-slate-600">{pr.body}</p>
-                <p className="text-[11px] text-slate-400">Público: {cityNames(it.audience.cities)} · criada em {new Date(it.createdAt).toLocaleDateString('pt-BR')}</p>
-                {it.result && (
-                  <p className="text-xs text-slate-700" data-testid="ads-result">Enviado para <b>{it.result.sent}</b> de {it.result.eligible} aparelho(s) elegíveis{it.result.failed ? ` · ${it.result.failed} falhas` : ''} · <CampaignConnections campaignId={it.id} hasRef /></p>
-                )}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {it.status === 'rascunho' && <Btn busy={busyId === it.id} onClick={() => move(it, 'aguardando')} kind="main">Enviar para aprovação</Btn>}
-                  {it.status === 'aguardando' && <>
-                    <Btn busy={busyId === it.id} onClick={() => move(it, 'aprovado')} kind="main" testid="ads-approve"><CheckCircle2 size={13} /> Aprovar</Btn>
-                    <Btn busy={busyId === it.id} onClick={() => move(it, 'rejeitado')}><XCircle size={13} /> Rejeitar</Btn>
-                  </>}
-                  {it.status === 'aprovado' && <Btn busy={busyId === it.id} onClick={() => sendNow(it)} kind="main" testid="ads-send"><Send size={13} /> Enviar agora</Btn>}
-                  {['rascunho', 'aguardando', 'aprovado', 'rejeitado'].includes(it.status) && <Btn busy={false} onClick={() => move(it, 'cancelado')}>Cancelar</Btn>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <AdsSummary items={items} />
+          <QueueList scope="ads" accent="orange" testPrefix="ads" onLoaded={setItems}
+            emptyText="Nenhuma campanha ainda. Crie a primeira em “Nova campanha”."
+            sendWarning="Só chega a quem aceitou ofertas de parceiros e está dentro dos limites de frequência." />
+        </>
       )}
 
       {tab === 'nova' && (

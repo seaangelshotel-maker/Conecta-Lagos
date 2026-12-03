@@ -14,6 +14,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   DeviceInfo, GateNotice, ExcludeReason, selectTargets, gateReason, afterSend, undoSend,
 } from '../services/notifGate.js';
+import { NotifSettings, sanitizeSettings, switchBlock, SwitchBlock } from '../services/notifSettings.js';
 
 export const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'];
 const TX_CHUNK = 200;
@@ -35,13 +36,15 @@ export const fcmSender: Sender = (tokens, m) => getMessaging().sendEachForMultic
 export interface DeliverResult {
   total: number; eligible: number; reserved: number; sent: number; failed: number; removed: number;
   excluded: Partial<Record<ExcludeReason, number>>;
+  /** Se um interruptor de segurança barrou o envio inteiro. */
+  blocked?: SwitchBlock;
 }
 
 /** Erro no meio da entrega, com o que já tinha saído (para registrar e retomar sem duplicar). */
 export class DeliverError extends Error { constructor(msg: string, public partial: DeliverResult) { super(msg); } }
 
 const bump = (o: Partial<Record<ExcludeReason, number>>, k: ExcludeReason) => { o[k] = (o[k] || 0) + 1; };
-const entry = (n: GateNotice) => ({ kind: n.kind, cls: n.cls, key: n.key, subject: n.subject });
+const entry = (n: GateNotice) => ({ kind: n.kind, cls: n.cls, key: n.key, subject: n.subject, title: n.title });
 
 /** Lê os aparelhos (documentos de push_tokens). `topic` filtra na leitura para gastar menos. */
 export const loadDevices = async (db: Firestore, topic?: string): Promise<DeviceInfo[]> => {
@@ -86,6 +89,9 @@ export const preview = (n: GateNotice, devices: DeviceInfo[], now: number = Date
 export const deliver = async (
   db: Firestore, n: GateNotice, msg: Outgoing, devices: DeviceInfo[], now: number = Date.now(), send: Sender = fcmSender,
 ): Promise<DeliverResult> => {
+  // Rede de segurança: mesmo que quem chamou esqueça de checar, interruptor desligado = nada sai.
+  const blocked = switchBlock(await loadNotifSettings(db), n.cls);
+  if (blocked) return { total: devices.length, eligible: 0, reserved: 0, sent: 0, failed: 0, removed: 0, excluded: {}, blocked };
   const sel = selectTargets(n, devices, now);
   const out: DeliverResult = { total: sel.total, eligible: sel.targets.length, reserved: 0, sent: 0, failed: 0, removed: 0, excluded: { ...sel.excluded } };
 
@@ -118,4 +124,10 @@ export const deliver = async (
     throw new DeliverError(String(e?.message || e).slice(0, 200), out);
   }
   return out;
+};
+
+/** Interruptores de segurança (settings/notif). Se a leitura falhar, o erro sobe e nada é enviado (mais seguro que enviar sem saber). */
+export const loadNotifSettings = async (db: Firestore): Promise<NotifSettings> => {
+  const s = await db.collection('settings').doc('notif').get();
+  return sanitizeSettings(s.exists ? s.data() : undefined);
 };

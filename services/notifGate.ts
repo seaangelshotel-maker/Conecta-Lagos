@@ -25,10 +25,13 @@ export const INFORMATIVE_PER_WEEK = 4;
 export const INFORMATIVE_PER_WEEK_LESS = 2;
 export const PROMO_MIN_DAYS = 10;
 export const SUBJECT_REPEAT_DAYS = 7;
+/** Título muito parecido com um enviado há pouco (mesmo aviso reescrito) também é barrado. */
+export const SIMILAR_DAYS = 3;
+export const SIMILAR_MIN = 0.7;
 /** Quantos envios recentes cada aparelho guarda (histórico curto, no próprio documento). */
 export const RECENT_KEEP = 16;
 
-export interface RecentSend { at: string; kind: string; cls?: SendClass; key?: string; subject?: string }
+export interface RecentSend { at: string; kind: string; cls?: SendClass; key?: string; subject?: string; sig?: string }
 
 export interface DeviceInfo {
   id: string;
@@ -53,6 +56,8 @@ export interface GateNotice {
   key: string;
   /** Assunto (ex.: "/eventos/abc"). Vazio = sem checagem de repetição. */
   subject?: string;
+  /** Título (serve para barrar aviso reescrito, quase igual a um recente). */
+  title?: string;
   /** Tema que o aparelho precisa ter ligado; vazio ou "todos" = qualquer. */
   topic?: string;
   /** Cidades do público; vazio = todas. */
@@ -64,7 +69,7 @@ export interface GateNotice {
 export type ExcludeReason =
   | 'consentimento' | 'tema' | 'cidade' | 'pausado' | 'ja_enviado'
   | 'limite_diario' | 'limite_informativo' | 'limite_semanal'
-  | 'limite_patrocinada' | 'promocional_no_dia' | 'assunto_repetido' | 'silencio';
+  | 'limite_patrocinada' | 'promocional_no_dia' | 'assunto_repetido' | 'muito_parecido' | 'silencio';
 
 const BRT_MS = 3 * 3600000;
 export const dayBRT = (now: number) => new Date(now - BRT_MS).toISOString().slice(0, 10);
@@ -82,6 +87,17 @@ export const subjectFromLink = (link: string): string | undefined => {
 };
 
 const stamp = (r: RecentSend) => Date.parse(r.at);
+
+/** Assinatura do título: palavras sem acento nem pontuação (até 8), para comparar avisos parecidos. */
+export const titleSig = (t: string): string => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 8).join(' ');
+/** Parecidos = muitas palavras em comum (mínimo de 3 palavras de cada lado, para não confundir títulos curtos). */
+export const similarSig = (a: string, b: string): boolean => {
+  const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean));
+  if (A.size < 3 || B.size < 3) return false;
+  let inter = 0; A.forEach(w => { if (B.has(w)) inter++; });
+  return inter / (A.size + B.size - inter) >= SIMILAR_MIN;
+};
 
 /** Envios de hoje (Brasília). Contador antigo (sentToday) cobre aparelhos sem histórico detalhado. */
 const todayList = (d: DeviceInfo, now: number) => (d.recent || []).filter(r => dayBRT(stamp(r)) === dayBRT(now));
@@ -112,6 +128,10 @@ export const gateReason = (n: GateNotice, d: DeviceInfo, now: number, opts: { ig
     if (today.some(r => clsOf(r) !== 'essencial')) return 'promocional_no_dia';
   }
   if (n.cls !== 'essencial' && n.subject && recent.some(r => r.subject === n.subject && stamp(r) > now - SUBJECT_REPEAT_DAYS * 86400000)) return 'assunto_repetido';
+  if (n.cls !== 'essencial' && n.title) {
+    const sig = titleSig(n.title);
+    if (sig && recent.some(r => r.sig && stamp(r) > now - SIMILAR_DAYS * 86400000 && similarSig(sig, r.sig))) return 'muito_parecido';
+  }
   if (!opts.ignoreQuiet && inQuiet(d.quiet || { from: 22, to: 8 }, hourBRT(now))) return 'silencio';
   return null;
 };
@@ -148,9 +168,9 @@ export const selectTargets = (n: GateNotice, devices: DeviceInfo[], now: number,
 };
 
 /** Campos do servidor do aparelho depois de reservar/enviar (contador do dia e histórico). */
-export const afterSend = (d: DeviceInfo, n: Pick<GateNotice, 'kind' | 'cls' | 'key' | 'subject'>, now: number) => {
+export const afterSend = (d: DeviceInfo, n: Pick<GateNotice, 'kind' | 'cls' | 'key' | 'subject' | 'title'>, now: number) => {
   const day = dayBRT(now);
-  const entry: RecentSend = { at: new Date(now).toISOString(), kind: n.kind, cls: n.cls, key: n.key, ...(n.subject ? { subject: n.subject } : {}) };
+  const entry: RecentSend = { at: new Date(now).toISOString(), kind: n.kind, cls: n.cls, key: n.key, ...(n.subject ? { subject: n.subject } : {}), ...(n.title ? { sig: titleSig(n.title) } : {}) };
   return {
     sentDay: day,
     sentToday: (d.sentDay === day ? d.sentToday || 0 : 0) + 1,

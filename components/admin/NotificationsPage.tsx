@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Bell, Send, Loader2, Sparkles, History, Copy } from 'lucide-react';
+import { ArrowLeft, Bell, Send, Loader2, Sparkles, History, Copy, Activity, ListChecks } from 'lucide-react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { useNotification } from '../NotificationSystem';
@@ -7,6 +7,9 @@ import { getPublishedEvents } from '../../services/eventService';
 import { getCoupons, getBlogPosts } from '../../services/dataService';
 import { listPublicOpportunities } from '../../services/opportunityService';
 import { DeviceNumbers, CampaignConnections } from './NotifNumbers';
+import { NotifSwitch } from './NotifSwitch';
+import { QueueList } from './QueueList';
+import { DAILY_MAX, INFORMATIVE_PER_DAY, INFORMATIVE_PER_WEEK, INFORMATIVE_PER_WEEK_LESS, PROMO_MIN_DAYS, SUBJECT_REPEAT_DAYS } from '../../services/notifGate';
 import { GENERATORS, generatePush, TITLE_MAX, BODY_MAX, GeneratorId, PushDraft } from '../../services/pushGenerator';
 
 const AUDIENCE = [
@@ -19,7 +22,7 @@ interface Campaign { id: string; title: string; body: string; topic: string; sen
 /** Página do admin: gerar avisos por categoria, ver como fica no celular e enviar (máx. 2 por dia). */
 export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { notify } = useNotification();
-  const [tab, setTab] = useState<'create' | 'history'>('create');
+  const [tab, setTab] = useState<'create' | 'estado' | 'fila' | 'history'>('create');
   const [f, setF] = useState({ title: '', body: '', link: '/', topic: 'todos' });
   const [loadingGen, setLoadingGen] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -93,7 +96,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
         {usage && <span data-testid="push-usage" className={`text-xs font-black px-3 py-1.5 rounded-full ${usage.sentToday >= usage.limit ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{usage.sentToday} de {usage.limit} avisos hoje</span>}
       </div>
       <div className="flex gap-2">
-        {([['create', 'Criar', Sparkles], ['history', 'Histórico', History]] as const).map(([id, label, Icon]) => (
+        {([['create', 'Criar', Sparkles], ['estado', 'Estado e regras', Activity], ['fila', 'Fila', ListChecks], ['history', 'Histórico', History]] as const).map(([id, label, Icon]) => (
           <button key={id} onClick={() => setTab(id)} className={`h-10 px-4 rounded-xl text-sm font-black flex items-center gap-2 ${tab === id ? 'bg-ocean-600 text-white' : 'bg-slate-100 text-slate-600'}`}><Icon size={15} /> {label}</button>
         ))}
       </div>
@@ -143,6 +146,36 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
             </div>
           </div>
         </>
+      )}
+
+      {tab === 'estado' && (
+        <div className="space-y-4" data-testid="notif-estado">
+          <NotifSwitch which="geral" />
+          <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-1.5">
+            <p className="font-black text-sm text-ocean-950">Automação orgânica</p>
+            <p className="text-xs text-slate-600" data-testid="notif-mode">Modo: <b>revisar</b>. A rotina automática (detectar oportunidades e montar a fila sozinha) ainda não foi ligada: nenhum envio automático novo existe. Hoje saem apenas os lembretes diários que a pessoa pediu e os avisos que você cria e envia.</p>
+            <p className="text-xs text-slate-500">Os envios do Lagos GO Ads são outro módulo e não alteram nada aqui.</p>
+          </div>
+          <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-1.5" data-testid="notif-rules">
+            <p className="font-black text-sm text-ocean-950">Regras de frequência (valem para todo envio, de qualquer módulo)</p>
+            <ul className="text-xs text-slate-600 space-y-1 list-disc pl-4">
+              <li>No máximo <b>{DAILY_MAX} avisos por dia</b> por pessoa (todos os aparelhos da conta somados), contando os essenciais.</li>
+              <li><b>Essencial</b> (lembrete que a pessoa pediu, aviso urgente): não gasta a cota de informativos.</li>
+              <li><b>Informativo</b>: {INFORMATIVE_PER_DAY} por dia e {INFORMATIVE_PER_WEEK} por semana ({INFORMATIVE_PER_WEEK_LESS} por semana para quem escolheu “menos avisos”).</li>
+              <li><b>Promocional</b> (Ads): 1 a cada {PROMO_MIN_DAYS} dias, só com consentimento próprio, nunca no mesmo dia de um informativo.</li>
+              <li>Silêncio das 22h às 8h (ou o horário que a pessoa escolheu), para todas as classes.</li>
+              <li>O mesmo assunto não repete em {SUBJECT_REPEAT_DAYS} dias, nem um aviso reescrito quase igual a um recente.</li>
+              <li>A pessoa pode desligar temas, escolher cidades e pausar.</li>
+            </ul>
+          </div>
+          <DeviceNumbers />
+        </div>
+      )}
+
+      {tab === 'fila' && (
+        <QueueList scope="organico" accent="ocean" testPrefix="org"
+          emptyText="Nenhum aviso orgânico na fila. Os avisos criados na aba Criar são enviados na hora e ficam no Histórico; a fila automática chega junto com a rotina (ainda não ligada)."
+          sendWarning="Chega a quem tem o tema ligado e está dentro dos limites de frequência." />
       )}
 
       {tab === 'history' && (

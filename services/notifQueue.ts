@@ -107,14 +107,14 @@ export const validateDraft = (d: DraftInput, validCities: string[]): string[] =>
 export const classOfQueueKind = (k: QueueKind): SendClass => k === 'servico' ? 'essencial' : k === 'patrocinada' ? 'promocional' : 'informativo';
 
 /** Item da fila na linguagem do portão. A chave identifica o item: o mesmo aviso nunca vai duas vezes ao mesmo aparelho. */
-export const queueNotice = (it: Pick<QueueItem, 'kind' | 'audience' | 'link'> & { id?: string }): GateNotice => ({
-  cls: classOfQueueKind(it.kind), kind: it.kind, key: `q:${it.id ?? 'prévia'}`, subject: subjectFromLink(it.link),
+export const queueNotice = (it: Pick<QueueItem, 'kind' | 'audience' | 'link'> & { id?: string; title?: string }): GateNotice => ({
+  cls: classOfQueueKind(it.kind), kind: it.kind, key: `q:${it.id ?? 'prévia'}`, subject: subjectFromLink(it.link), title: it.title,
   topic: it.kind === 'patrocinada' ? undefined : it.audience.topic, cities: it.audience.cities, needsAdsConsent: it.kind === 'patrocinada',
 });
 
 /** Devolve o motivo de NÃO enviar a este aparelho, ou null se pode. `ignoreQuiet` serve para estimar sem olhar a hora. */
 export const excludeReason = (
-  it: Pick<QueueItem, 'kind' | 'audience'> & { id?: string; link?: string }, dev: DeviceInfo, now: number, opts: { ignoreQuiet?: boolean } = {},
+  it: Pick<QueueItem, 'kind' | 'audience'> & { id?: string; link?: string; title?: string }, dev: DeviceInfo, now: number, opts: { ignoreQuiet?: boolean } = {},
 ): ExcludeReason | null => gateReason(queueNotice({ ...it, link: it.link ?? '/' }), dev, now, opts);
 
 export interface Estimate { total: number; eligible: number; excluded: Partial<Record<ExcludeReason, number>> }

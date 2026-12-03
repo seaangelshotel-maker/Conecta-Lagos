@@ -776,12 +776,12 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                   <p className="text-[10px] md:text-xs text-slate-500">Escolha a matéria grande da Home e os subdestaques ao lado.</p>
                               </button>
                               <button onClick={() => setView('NOTIFICATIONS')} data-testid="admin-notifications-tile" className="bg-slate-50 hover:bg-ocean-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
-                                  <h4 className="font-bold text-ocean-600 mb-1">Notificações</h4>
-                                  <p className="text-[10px] md:text-xs text-slate-500">Gere avisos por categoria (eventos, cupons, notícias, ajuda) e envie para o app.</p>
+                                  <h4 className="font-bold text-ocean-600 mb-1">Notificações e automação <span className="ml-1 text-[9px] font-black bg-ocean-50 text-ocean-600 px-1.5 py-0.5 rounded-full align-middle">ORGÂNICO</span></h4>
+                                  <p className="text-[10px] md:text-xs text-slate-500">Avisos por categoria, fila, regras de frequência, estado da automação e interruptor geral.</p>
                               </button>
                               <button onClick={() => setView('ADS')} data-testid="admin-ads-tile" className="bg-slate-50 hover:bg-orange-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
-                                  <h4 className="font-bold text-orange-600 mb-1">Lagos GO Ads</h4>
-                                  <p className="text-[10px] md:text-xs text-slate-500">Campanhas em nome de empresas parceiras (fase de teste, bonificação): criar, aprovar, enviar e ver resultado.</p>
+                                  <h4 className="font-bold text-orange-600 mb-1">Lagos GO Ads <span className="ml-1 text-[9px] font-black bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded-full align-middle">COMERCIAL</span></h4>
+                                  <p className="text-[10px] md:text-xs text-slate-500">Campanhas em nome de empresas parceiras (fase de teste, bonificação): criar, aprovar, enviar, ver números e interruptor do módulo.</p>
                               </button>
                               <button onClick={() => setView('TOURS')} data-testid="admin-tours-tile" className="bg-slate-50 hover:bg-ocean-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
                                   <h4 className="font-bold text-ocean-600 mb-1">Passeios e reservas</h4>

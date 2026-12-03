@@ -9,7 +9,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import { adminDb } from './firebaseAdmin.js';
 import { safeLink, withRef } from './pushLink.js';
-import { deliver, loadDevices, DeliverError, Sender, fcmSender } from './notifDeliver.js';
+import { deliver, loadDevices, loadNotifSettings, DeliverError, Sender, fcmSender } from './notifDeliver.js';
+import { switchBlock, SWITCH_MESSAGE } from '../services/notifSettings.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
 import { QueueItem, validateDraft, renderPush, queueNotice } from '../services/notifQueue.js';
 
@@ -24,6 +25,14 @@ export const sendQueueItem = async (
   const db = deps.db ?? adminDb();
   const now = deps.now ?? Date.now();
   const ref = db.collection('notif_queue').doc(queueId);
+
+  // 0) Interruptores de segurança: desligado = recusa com motivo claro, e o item continua aprovado (nada se perde).
+  const preSnap = await ref.get();
+  if (preSnap.exists) {
+    const kind = (preSnap.data() as any).kind;
+    const why = switchBlock(await loadNotifSettings(db), kind === 'patrocinada' ? 'promocional' : 'informativo');
+    if (why) throw new QueueError(409, SWITCH_MESSAGE[why]);
+  }
 
   // 1) Reserva o envio: só passa uma chamada por vez; trava vencida permite retomar.
   const { item, resumed } = await db.runTransaction(async (tx) => {

@@ -8,7 +8,8 @@ import { safeLink, withRef } from './pushLink.js';
 import { addBroadcastToInbox } from './inbox.js';
 import { sendQueueItem, QueueError } from './notifQueue.js';
 import { MAX_PUSH_PER_DAY, limitReached, startOfDayBRT } from './pushLimit.js';
-import { deliver, loadDevices, preview, DeliverError } from './notifDeliver.js';
+import { deliver, loadDevices, loadNotifSettings, preview, DeliverError } from './notifDeliver.js';
+import { switchBlock, SWITCH_MESSAGE } from '../services/notifSettings.js';
 import { GateNotice, subjectFromLink } from '../services/notifGate.js';
 
 const TOPICS = ['cupons', 'materias', 'eventos', 'ajuda', 'todos'];
@@ -44,7 +45,9 @@ export const handlePushSend = async (req: Req, res: Res) => {
     const trackedLink = withRef(link, `n_${campaignDoc.id}`);
     // Aviso manual passa pelo mesmo portão de frequência de todos os envios. "force" = urgente (essencial):
     // não tem cota de informativos, mas continua valendo o teto de 2 por aparelho por dia e o horário de silêncio.
-    const notice: GateNotice = { cls: body.force ? 'essencial' : 'informativo', kind: 'manual', key: `m:${campaignDoc.id}`, subject: subjectFromLink(link), topic };
+    const notice: GateNotice = { cls: body.force ? 'essencial' : 'informativo', kind: 'manual', key: `m:${campaignDoc.id}`, subject: subjectFromLink(link), title, topic };
+    const why = switchBlock(await loadNotifSettings(db), notice.cls);
+    if (why && !body.dryRun) return sendJson(res, 409, { error: SWITCH_MESSAGE[why] });
     const devices = await loadDevices(db, topic);
     const sentToday = (await db.collection('push_campaigns').where('at', '>=', startOfDayBRT()).get()).size;
     if (body.dryRun) { const p = preview(notice, devices); return sendJson(res, 200, { total: p.total, recipients: p.targets.length, excluded: p.excluded, sentToday, limit: MAX_PUSH_PER_DAY }); }

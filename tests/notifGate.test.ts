@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  gateReason, selectTargets, afterSend, undoSend, mergeAccountHistory, subjectFromLink, DAILY_MAX, GateNotice, DeviceInfo, RecentSend,
+  gateReason, selectTargets, afterSend, undoSend, mergeAccountHistory, subjectFromLink, titleSig, similarSig, DAILY_MAX, GateNotice, DeviceInfo, RecentSend,
 } from '../services/notifGate';
 import { ADS_CONSENT_VERSION } from '../services/notifPrefs';
 
@@ -110,4 +110,17 @@ test('conta com vários aparelhos tem UMA cota; aparelho sem conta fica como est
   const sel = selectTargets(info('z'), [a, b, c], NOW);
   assert.deepEqual(sel.targets.map(t => t.id), ['c']);
   assert.deepEqual(sel.excluded, { limite_informativo: 2 });
+});
+
+test('aviso reescrito quase igual a um recente é barrado; título diferente ou essencial passa', () => {
+  const sig = titleSig('Hoje tem show de samba na Praça da Cidade');
+  const d = dev({ recent: [r('informativo', 24 * H, { sig })] });
+  assert.equal(gateReason(info('x', { title: 'Hoje tem show de samba na praça da cidade!' }), d, NOW), 'muito_parecido');
+  assert.equal(gateReason(info('x', { title: 'Hoje: show de samba na Praça da Cidade' }), d, NOW), 'muito_parecido');
+  assert.equal(gateReason(info('x', { title: 'Cupom de 20% vence amanhã no Quiosque' }), d, NOW), null);
+  assert.equal(gateReason(ess('x', { title: 'Hoje tem show de samba na praça da cidade' }), d, NOW), null);
+  // passou de 3 dias, volta a valer
+  assert.equal(gateReason(info('x', { title: 'Hoje tem show de samba na praça da cidade' }), dev({ recent: [r('informativo', 4 * 24 * H, { sig })] }), NOW), null);
+  // título curto demais não gera falso positivo
+  assert.equal(similarSig(titleSig('Evento hoje'), titleSig('Evento hoje')), false);
 });

@@ -29,7 +29,7 @@ export const runReminders = async (db: Firestore, now: number = Date.now(), send
       const tk = await db.collection('push_tokens').where('uid', '==', r.uid).get();
       const devices = tk.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as DeviceInfo);
       if (devices.length) {
-        const res = await deliver(db, { cls: 'essencial', kind: 'lembrete', key: r.id, subject: subjectFromLink(r.link), topic: 'lembretes' },
+        const res = await deliver(db, { cls: 'essencial', kind: 'lembrete', key: r.id, subject: subjectFromLink(r.link), title: r.title, topic: 'lembretes' },
           { title: r.title, body: r.body, link: r.link }, devices, now, send);
         pushed += res.sent;
       }
