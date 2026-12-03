@@ -55,12 +55,12 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
       const j = await r.json().catch(() => ({}));
       if (r.status === 429 && j.limitReached) {
         setUsage({ sentToday: j.sentToday, limit: j.limit });
-        if (window.confirm(`Hoje já foram ${j.sentToday} avisos (limite ${j.limit}). Enviar mais um mesmo assim? Muitos avisos fazem as pessoas desligarem as notificações.`)) { setBusy(false); return call(false, true); }
+        if (window.confirm(`Hoje já foram ${j.sentToday} campanhas (limite ${j.limit}). Enviar como URGENTE mesmo assim? Cada aparelho continua com no máximo 2 avisos por dia e sem avisos de madrugada.`)) { setBusy(false); return call(false, true); }
         setResult('Envio cancelado: limite diário atingido.'); return;
       }
       if (!r.ok) throw new Error(j.error || 'Falha no envio.');
       if (typeof j.sentToday === 'number') setUsage({ sentToday: j.sentToday, limit: j.limit });
-      setResult(dryRun ? `${j.recipients} aparelho(s) receberiam este aviso.` : j.recipients === 0 ? 'Nenhum aparelho cadastrado ainda.' : `Enviado para ${j.sent} de ${j.recipients} aparelho(s).`);
+      setResult(dryRun ? `${j.recipients} aparelho(s) receberiam este aviso.` : j.recipients === 0 ? (j.total > 0 ? 'Nenhum aparelho pode receber agora (limite do dia, horário de silêncio ou preferências de cada pessoa).' : 'Nenhum aparelho cadastrado ainda.') : `Enviado para ${j.sent} de ${j.recipients} aparelho(s).`);
       if (!dryRun) setHistory(null);
     } catch (e: any) { setResult(e?.message || 'Falha no envio.'); }
     finally { setBusy(false); }

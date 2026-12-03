@@ -2,16 +2,16 @@
  * Envio de notificações push pelo admin (Firebase Cloud Messaging via Firebase Admin).
  * Exige FIREBASE_SERVICE_ACCOUNT na Vercel. Remove tokens que deixaram de existir.
  */
-import { getMessaging } from 'firebase-admin/messaging';
 import { adminDb, getAdminApp, isAdminToken, verifyRequestUser } from './firebaseAdmin.js';
 import { Req, Res, sendJson, readJsonBody, methodNotAllowed } from './http.js';
 import { safeLink, withRef } from './pushLink.js';
 import { addBroadcastToInbox } from './inbox.js';
 import { sendQueueItem, QueueError } from './notifQueue.js';
 import { MAX_PUSH_PER_DAY, limitReached, startOfDayBRT } from './pushLimit.js';
+import { deliver, loadDevices, preview, DeliverError } from './notifDeliver.js';
+import { GateNotice, subjectFromLink } from '../services/notifGate.js';
 
 const TOPICS = ['cupons', 'materias', 'eventos', 'ajuda', 'todos'];
-const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'];
 
 export const pushConfigured = () => !!process.env.FIREBASE_SERVICE_ACCOUNT;
 
@@ -42,36 +42,27 @@ export const handlePushSend = async (req: Req, res: Res) => {
     const db = adminDb();
     const campaignDoc = db.collection('push_campaigns').doc();
     const trackedLink = withRef(link, `n_${campaignDoc.id}`);
-    const q = topic === 'todos' ? db.collection('push_tokens') : db.collection('push_tokens').where('topics', 'array-contains', topic);
-    const snap = await q.get();
-    const tokens = snap.docs.map(d => d.id);
+    // Aviso manual passa pelo mesmo portão de frequência de todos os envios. "force" = urgente (essencial):
+    // não tem cota de informativos, mas continua valendo o teto de 2 por aparelho por dia e o horário de silêncio.
+    const notice: GateNotice = { cls: body.force ? 'essencial' : 'informativo', kind: 'manual', key: `m:${campaignDoc.id}`, subject: subjectFromLink(link), topic };
+    const devices = await loadDevices(db, topic);
     const sentToday = (await db.collection('push_campaigns').where('at', '>=', startOfDayBRT()).get()).size;
-    if (body.dryRun) return sendJson(res, 200, { recipients: tokens.length, sentToday, limit: MAX_PUSH_PER_DAY });
+    if (body.dryRun) { const p = preview(notice, devices); return sendJson(res, 200, { total: p.total, recipients: p.targets.length, excluded: p.excluded, sentToday, limit: MAX_PUSH_PER_DAY }); }
     if (limitReached(sentToday) && !body.force) {
-      return sendJson(res, 429, { error: `Limite de ${MAX_PUSH_PER_DAY} avisos por dia atingido (para ninguém desinstalar o app por excesso). Se for urgente, envie de novo e confirme o envio extra.`, limitReached: true, sentToday, limit: MAX_PUSH_PER_DAY });
+      return sendJson(res, 429, { error: `Hoje já foram ${MAX_PUSH_PER_DAY} campanhas (para ninguém desinstalar o app por excesso). Se for urgente, envie de novo e confirme como urgente.`, limitReached: true, sentToday, limit: MAX_PUSH_PER_DAY });
     }
-    if (!tokens.length) return sendJson(res, 200, { recipients: 0, sent: 0, failed: 0, removed: 0 });
+    if (!devices.length) return sendJson(res, 200, { total: 0, recipients: 0, sent: 0, failed: 0, removed: 0 });
 
-    let sent = 0, failed = 0; const dead: string[] = [];
-    for (let i = 0; i < tokens.length; i += 500) {
-      const chunk = tokens.slice(i, i + 500);
-      const r = await getMessaging().sendEachForMulticast({
-        tokens: chunk,
-        notification: { title, body: text },
-        data: { link: trackedLink, title, body: text, campaignId: campaignDoc.id },
-        webpush: { fcmOptions: { link: trackedLink }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' } },
-        android: { priority: 'high', notification: { clickAction: 'FCM_PLUGIN_ACTIVITY' } },
-        apns: { payload: { aps: { sound: 'default' } } },
-      });
-      sent += r.successCount; failed += r.failureCount;
-      r.responses.forEach((x, k) => { if (!x.success && x.error && DEAD.includes(x.error.code)) dead.push(chunk[k]); });
-    }
-    await Promise.all(dead.map(t => db.collection('push_tokens').doc(t).delete().catch(() => undefined)));
+    let r;
+    try { r = await deliver(db, notice, { title, body: text, link: trackedLink, data: { campaignId: campaignDoc.id } }, devices); }
+    catch (e) { if (e instanceof DeliverError && e.partial.sent > 0) r = e.partial; else throw e; }
     const at = new Date().toISOString();
-    await campaignDoc.set({ title, body: text, link, ref: `n_${campaignDoc.id}`, topic, sent, failed, removed: dead.length, by: token.uid, at });
-    // Cópia para o sininho do app; se falhar, o envio já foi feito e segue valendo.
-    await addBroadcastToInbox(db, { title, body: text, link: trackedLink, at }).catch(e => console.error('[push-send] sininho:', String(e?.message || e).slice(0, 200)));
-    return sendJson(res, 200, { recipients: tokens.length, sent, failed, removed: dead.length });
+    if (r.sent > 0) {
+      await campaignDoc.set({ title, body: text, link, ref: `n_${campaignDoc.id}`, topic, sent: r.sent, failed: r.failed, removed: r.removed, excluded: r.excluded, by: token.uid, at });
+      // Cópia para o sininho do app; se falhar, o envio já foi feito e segue valendo.
+      await addBroadcastToInbox(db, { title, body: text, link: trackedLink, at }).catch(e => console.error('[push-send] sininho:', String(e?.message || e).slice(0, 200)));
+    }
+    return sendJson(res, 200, { total: r.total, recipients: r.eligible, sent: r.sent, failed: r.failed, removed: r.removed, excluded: r.excluded });
   } catch (e: any) {
     const code = String(e?.code || e?.errorInfo?.code || 'desconhecido');
     console.error('[push-send] falha:', code, String(e?.message || e).slice(0, 300));

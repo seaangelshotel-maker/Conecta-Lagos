@@ -1,81 +1,57 @@
 /**
  * Envio de um item aprovado da fila notif_queue (só admin, via /api/push-send com action "queue-send").
- * Garante envio único (aprovado → enviando em transação), aplica as regras por aparelho
- * (consentimento, cidade, tema, silêncio, limites) e grava o resultado real.
+ * O item é reservado com uma trava de tempo (lease): duas chamadas ao mesmo tempo não enviam duas vezes,
+ * e se a função morrer no meio, depois que a trava vence o envio é RETOMADO — e quem já recebeu é pulado
+ * (a chave do aviso fica no histórico do aparelho). A entrega em si (portão, reserva, FCM) é de ./notifDeliver.
  * Sem créditos, sem cobrança: a patrocinada é bonificação do beta.
  */
-import { getMessaging } from 'firebase-admin/messaging';
+import { FieldValue } from 'firebase-admin/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
 import { adminDb } from './firebaseAdmin.js';
 import { safeLink, withRef } from './pushLink.js';
+import { deliver, loadDevices, DeliverError, Sender, fcmSender } from './notifDeliver.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
-import {
-  QueueItem, DeviceInfo, validateDraft, renderPush, excludeReason, afterSend, ExcludeReason,
-} from '../services/notifQueue.js';
-
-const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'];
+import { QueueItem, validateDraft, renderPush, queueNotice } from '../services/notifQueue.js';
 
 export class QueueError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
-export const sendQueueItem = async (queueId: string, adminUid: string) => {
-  const db = adminDb();
-  const ref = db.collection('notif_queue').doc(queueId);
-  const now = Date.now();
+/** Por quanto tempo uma chamada "dona" do envio. Passou disso sem terminar = considerada morta e o envio pode ser retomado. */
+export const LEASE_MS = 5 * 60000;
 
-  // 1) Reserva o envio: só passa uma vez.
-  const item = await db.runTransaction(async (tx) => {
+export const sendQueueItem = async (
+  queueId: string, adminUid: string, deps: { db?: Firestore; now?: number; send?: Sender } = {},
+) => {
+  const db = deps.db ?? adminDb();
+  const now = deps.now ?? Date.now();
+  const ref = db.collection('notif_queue').doc(queueId);
+
+  // 1) Reserva o envio: só passa uma chamada por vez; trava vencida permite retomar.
+  const { item, resumed } = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new QueueError(404, 'Aviso não encontrado na fila.');
-    const it = { id: snap.id, ...(snap.data() as Omit<QueueItem, 'id'>) } as QueueItem;
-    if (it.status !== 'aprovado') throw new QueueError(409, `Este aviso está "${it.status}". Só dá para enviar o que está aprovado.`);
+    const it = { id: snap.id, ...(snap.data() as Omit<QueueItem, 'id'>) } as QueueItem & { lease?: { until: number }; progress?: { sent: number; failed: number } };
+    const liveLease = it.status === 'enviando' && (it.lease?.until || 0) > now;
+    if (liveLease) throw new QueueError(409, 'Este aviso já está sendo enviado agora. Aguarde terminar.');
+    if (it.status !== 'aprovado' && it.status !== 'enviando') throw new QueueError(409, `Este aviso está "${it.status}". Só dá para enviar o que está aprovado.`);
     const errs = validateDraft(it, REGION_MUNICIPALITIES.map(m => m.id));
     if (errs.length) throw new QueueError(422, errs.join(' '));
-    tx.update(ref, { status: 'enviando' });
-    return it;
+    tx.update(ref, { status: 'enviando', lease: { by: adminUid, until: now + LEASE_MS } });
+    return { item: it, resumed: it.status === 'enviando' };
   });
 
-  let sent = 0, failed = 0, eligible = 0; const dead: string[] = []; const excluded: Partial<Record<ExcludeReason, number>> = {};
+  const before = item.progress || { sent: 0, failed: 0 };
   try {
-    const snap = await db.collection('push_tokens').get();
-    const devices = snap.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as DeviceInfo);
-    const targets: DeviceInfo[] = [];
-    for (const d of devices) {
-      const r = excludeReason(item, d, now);
-      if (r) excluded[r] = (excluded[r] || 0) + 1; else targets.push(d);
-    }
-    eligible = targets.length;
+    const devices = await loadDevices(db, item.kind === 'patrocinada' ? undefined : item.audience.topic);
     const { title, body } = renderPush(item);
     const link = withRef(safeLink(item.link), item.ref);
-    const okIds: DeviceInfo[] = [];
-    for (let i = 0; i < targets.length; i += 500) {
-      const chunk = targets.slice(i, i + 500);
-      const r = await getMessaging().sendEachForMulticast({
-        tokens: chunk.map(c => c.id),
-        notification: { title, body },
-        data: { link, title, body, campaignId: item.id, kind: item.kind },
-        webpush: { fcmOptions: { link }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' } },
-        android: { priority: 'high', notification: { clickAction: 'FCM_PLUGIN_ACTIVITY' } },
-        apns: { payload: { aps: { sound: 'default' } } },
-      });
-      sent += r.successCount; failed += r.failureCount;
-      r.responses.forEach((x, k) => {
-        if (x.success) okIds.push(chunk[k]);
-        else if (x.error && DEAD.includes(x.error.code)) dead.push(chunk[k].id);
-      });
-    }
-    // Contadores do aparelho (servidor) e limpeza de aparelhos mortos.
-    for (let i = 0; i < okIds.length; i += 400) {
-      const b = db.batch();
-      okIds.slice(i, i + 400).forEach(d => b.set(db.collection('push_tokens').doc(d.id), afterSend(d, item.kind, now), { merge: true }));
-      await b.commit();
-    }
-    await Promise.all(dead.map(t => db.collection('push_tokens').doc(t).delete().catch(() => undefined)));
-    const result = { sent, failed, removed: dead.length, eligible, excluded, at: new Date().toISOString() };
-    await ref.update({ status: 'enviado', result, sentBy: adminUid });
+    const r = await deliver(db, queueNotice(item), { title, body, link, data: { campaignId: item.id, kind: item.kind } }, devices, now, deps.send ?? fcmSender);
+    const result = { sent: before.sent + r.sent, failed: r.failed, removed: r.removed, eligible: r.eligible, excluded: r.excluded, at: new Date().toISOString(), ...(resumed ? { resumed: true } : {}) };
+    await ref.update({ status: 'enviado', result, sentBy: adminUid, lease: FieldValue.delete(), progress: FieldValue.delete() });
     return result;
-  } catch (e) {
-    // Se nada saiu, volta para aprovado (dá para tentar de novo). Se algo saiu, fecha como enviado parcial para não duplicar.
-    if (sent === 0) await ref.update({ status: 'aprovado' }).catch(() => undefined);
-    else await ref.update({ status: 'enviado', result: { sent, failed, removed: dead.length, eligible, excluded, at: new Date().toISOString(), partial: true }, sentBy: adminUid }).catch(() => undefined);
+  } catch (e: any) {
+    // Volta para aprovado guardando o que já saiu; tentar de novo é seguro (quem recebeu é pulado).
+    const p = e instanceof DeliverError ? e.partial : null;
+    await ref.update({ status: 'aprovado', lease: FieldValue.delete(), progress: { sent: before.sent + (p?.sent || 0), failed: p?.failed || 0 } }).catch(() => undefined);
     throw e;
   }
 };

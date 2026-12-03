@@ -4,8 +4,12 @@
  *
  * Beta: campanha patrocinada só existe como BONIFICAÇÃO (sem crédito, sem cobrança), criada e aprovada pelo admin.
  */
-import { NotifPrefs, adsAllowed } from './notifPrefs';
-import type { AdsConsent, QuietHours } from './notifPrefs';
+import {
+  GateNotice, DeviceInfo, ExcludeReason, SendClass, DAILY_MAX, PROMO_MIN_DAYS, gateReason, selectTargets, subjectFromLink,
+} from './notifGate';
+
+export { afterSend, dayBRT, hourBRT, inQuiet } from './notifGate';
+export type { DeviceInfo, ExcludeReason } from './notifGate';
 
 export type QueueKind = 'servico' | 'editorial' | 'organica' | 'patrocinada';
 export type QueueStatus = 'rascunho' | 'aguardando' | 'aprovado' | 'enviando' | 'enviado' | 'rejeitado' | 'cancelado';
@@ -16,9 +20,9 @@ export type AudienceTopic = typeof AUDIENCE_TOPICS[number];
 export const TITLE_MAX = 80;
 export const BODY_MAX = 240;
 /** Beta: no máximo 1 patrocinada por aparelho a cada 10 dias (o mais rígido entre as regras combinadas). */
-export const SPONSORED_MIN_DAYS = 10;
-/** Teto de avisos por aparelho por dia, somando todos os tipos. */
-export const DEVICE_MAX_PER_DAY = 3;
+export const SPONSORED_MIN_DAYS = PROMO_MIN_DAYS;
+/** Teto ABSOLUTO de avisos por aparelho por dia, somando todos os tipos (essenciais inclusos). */
+export const DEVICE_MAX_PER_DAY = DAILY_MAX;
 
 export interface QueueSponsor { businessId: string; businessName: string; bonus: true; note?: string }
 export interface QueueAudience { cities: string[]; topic: AudienceTopic }
@@ -98,68 +102,25 @@ export const validateDraft = (d: DraftInput, validCities: string[]): string[] =>
   return errs;
 };
 
-// ───────── Elegibilidade por aparelho ─────────
+// ───────── Elegibilidade por aparelho (as regras moram no portão único: services/notifGate.ts) ─────────
 
-export interface DeviceInfo {
-  id: string;
-  topics?: string[];
-  cityId?: string | null;
-  follow?: string[];
-  quiet?: QuietHours;
-  ads?: AdsConsent | null;
-  /** Campos do servidor */
-  sentDay?: string;
-  sentToday?: number;
-  recent?: { at: string; kind: QueueKind }[];
-  pausedUntil?: string;
-}
+export const classOfQueueKind = (k: QueueKind): SendClass => k === 'servico' ? 'essencial' : k === 'patrocinada' ? 'promocional' : 'informativo';
 
-export type ExcludeReason = 'consentimento' | 'tema' | 'cidade' | 'pausado' | 'limite_diario' | 'limite_patrocinada' | 'silencio';
-
-const BRT_MS = 3 * 3600000;
-export const dayBRT = (now: number) => new Date(now - BRT_MS).toISOString().slice(0, 10);
-export const hourBRT = (now: number) => new Date(now - BRT_MS).getUTCHours();
-export const inQuiet = (q: QuietHours, hour: number) => (q.from > q.to ? hour >= q.from || hour < q.to : hour >= q.from && hour < q.to);
+/** Item da fila na linguagem do portão. A chave identifica o item: o mesmo aviso nunca vai duas vezes ao mesmo aparelho. */
+export const queueNotice = (it: Pick<QueueItem, 'kind' | 'audience' | 'link'> & { id?: string }): GateNotice => ({
+  cls: classOfQueueKind(it.kind), kind: it.kind, key: `q:${it.id ?? 'prévia'}`, subject: subjectFromLink(it.link),
+  topic: it.kind === 'patrocinada' ? undefined : it.audience.topic, cities: it.audience.cities, needsAdsConsent: it.kind === 'patrocinada',
+});
 
 /** Devolve o motivo de NÃO enviar a este aparelho, ou null se pode. `ignoreQuiet` serve para estimar sem olhar a hora. */
 export const excludeReason = (
-  it: Pick<QueueItem, 'kind' | 'audience'>, dev: DeviceInfo, now: number, opts: { ignoreQuiet?: boolean } = {},
-): ExcludeReason | null => {
-  const sponsored = it.kind === 'patrocinada';
-  if (sponsored && !adsAllowed({ ads: dev.ads ?? null } as NotifPrefs)) return 'consentimento';
-  if (!sponsored && it.audience.topic !== 'todos' && !(dev.topics || []).includes(it.audience.topic)) return 'tema';
-  if (it.audience.cities.length) {
-    const mine = new Set([dev.cityId, ...(dev.follow || [])].filter(Boolean) as string[]);
-    if (!it.audience.cities.some(c => mine.has(c))) return 'cidade';
-  }
-  if (dev.pausedUntil && Date.parse(dev.pausedUntil) > now) return 'pausado';
-  if (dev.sentDay === dayBRT(now) && (dev.sentToday || 0) >= DEVICE_MAX_PER_DAY) return 'limite_diario';
-  if (sponsored) {
-    const lim = now - SPONSORED_MIN_DAYS * 86400000;
-    if ((dev.recent || []).some(r => r.kind === 'patrocinada' && Date.parse(r.at) > lim)) return 'limite_patrocinada';
-  }
-  if (!opts.ignoreQuiet && inQuiet(dev.quiet || { from: 22, to: 8 }, hourBRT(now))) return 'silencio';
-  return null;
-};
+  it: Pick<QueueItem, 'kind' | 'audience'> & { id?: string; link?: string }, dev: DeviceInfo, now: number, opts: { ignoreQuiet?: boolean } = {},
+): ExcludeReason | null => gateReason(queueNotice({ ...it, link: it.link ?? '/' }), dev, now, opts);
 
 export interface Estimate { total: number; eligible: number; excluded: Partial<Record<ExcludeReason, number>> }
 
-/** Quantos aparelhos receberiam (contagem real da base, sem projeção). */
-export const estimateAudience = (it: Pick<QueueItem, 'kind' | 'audience'>, devices: DeviceInfo[], now: number, opts: { ignoreQuiet?: boolean } = {}): Estimate => {
-  const out: Estimate = { total: devices.length, eligible: 0, excluded: {} };
-  for (const d of devices) {
-    const r = excludeReason(it, d, now, opts);
-    if (r) out.excluded[r] = (out.excluded[r] || 0) + 1; else out.eligible++;
-  }
-  return out;
-};
-
-/** Campos do servidor do aparelho depois de um envio (contador do dia e últimos envios). */
-export const afterSend = (dev: DeviceInfo, kind: QueueKind, now: number) => {
-  const today = dayBRT(now);
-  return {
-    sentDay: today,
-    sentToday: (dev.sentDay === today ? dev.sentToday || 0 : 0) + 1,
-    recent: [...(dev.recent || []), { at: new Date(now).toISOString(), kind }].slice(-10),
-  };
+/** Quantos aparelhos receberiam (contagem real da base, sem projeção), já com a cota por conta. */
+export const estimateAudience = (it: Pick<QueueItem, 'kind' | 'audience'> & { id?: string; link?: string }, devices: DeviceInfo[], now: number, opts: { ignoreQuiet?: boolean } = {}): Estimate => {
+  const s = selectTargets(queueNotice({ ...it, link: it.link ?? '/' }), devices, now, opts);
+  return { total: s.total, eligible: s.targets.length, excluded: s.excluded };
 };

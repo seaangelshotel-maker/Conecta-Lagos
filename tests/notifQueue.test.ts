@@ -53,10 +53,10 @@ test('elegibilidade: patrocinada só com consentimento atual; tema, cidade e sil
   assert.equal(excludeReason(ev, dev(), Date.parse('2026-12-03T06:00:00Z'), { ignoreQuiet: true }), null);
 });
 
-test('limites: 3 por dia por aparelho; patrocinada 1 a cada 10 dias; pausa vale', () => {
+test('limites: 2 por dia por aparelho (teto absoluto); patrocinada 1 a cada 10 dias; pausa vale', () => {
   const ev = { kind: 'organica' as const, audience: { cities: [], topic: 'todos' as const } };
-  assert.equal(excludeReason(ev, dev({ sentDay: dayBRT(NOW), sentToday: 3 }), NOW), 'limite_diario');
-  assert.equal(excludeReason(ev, dev({ sentDay: '2026-12-02', sentToday: 3 }), NOW), null);
+  assert.equal(excludeReason(ev, dev({ sentDay: dayBRT(NOW), sentToday: 2 }), NOW), 'limite_diario');
+  assert.equal(excludeReason(ev, dev({ sentDay: '2026-12-02', sentToday: 2 }), NOW), null);
   const sp = { kind: 'patrocinada' as const, audience: { cities: [], topic: 'todos' as const } };
   const d9 = new Date(NOW - 9 * 86400000).toISOString(), d11 = new Date(NOW - 11 * 86400000).toISOString();
   assert.equal(excludeReason(sp, dev({ ads: consent, recent: [{ at: d9, kind: 'patrocinada' }] }), NOW), 'limite_patrocinada');
@@ -69,10 +69,10 @@ test('estimativa conta de verdade e diz por que excluiu; afterSend atualiza cont
   const sp = { kind: 'patrocinada' as const, audience: { cities: [], topic: 'todos' as const } };
   const e = estimateAudience(sp, [dev({ ads: consent }), dev(), dev({ ads: consent })], NOW);
   assert.deepEqual(e, { total: 3, eligible: 2, excluded: { consentimento: 1 } });
-  const a = afterSend(dev({ sentDay: dayBRT(NOW), sentToday: 1 }), 'patrocinada', NOW);
+  const a = afterSend(dev({ sentDay: dayBRT(NOW), sentToday: 1 }), { kind: 'patrocinada', cls: 'promocional', key: 'q:x' }, NOW);
   assert.equal(a.sentToday, 2);
-  assert.equal(a.recent.at(-1)!.kind, 'patrocinada');
-  assert.equal(afterSend(dev({ sentDay: '2026-01-01', sentToday: 9 }), 'organica', NOW).sentToday, 1);
+  assert.equal(a.recent[a.recent.length - 1].kind, 'patrocinada');
+  assert.equal(afterSend(dev({ sentDay: '2026-01-01', sentToday: 9 }), { kind: 'organica', cls: 'informativo', key: 'q:y' }, NOW).sentToday, 1);
   assert.equal(inQuiet({ from: 22, to: 8 }, 23), true);
   assert.equal(inQuiet({ from: 22, to: 8 }, 12), false);
 });
