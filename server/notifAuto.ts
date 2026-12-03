@@ -10,7 +10,10 @@ import { AutoMeta, Candidate, DetectInput, SimReport, detectCandidates, endOfDay
 import { validateDraft } from '../services/notifQueue.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
 import { dateBRT } from '../services/reminderRules.js';
-import { loadDevices, loadNotifSettings } from './notifDeliver.js';
+import { loadDevices, loadNotifSettings, Sender, fcmSender } from './notifDeliver.js';
+import { sendQueueItem } from './notifQueue.js';
+import { effectiveMode } from '../services/notifAutoModes.js';
+import { AUTO_TYPES } from '../services/notifSettings.js';
 
 const rows = <T,>(s: { docs: { id: string; data: () => any }[] }) => s.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as T);
 
@@ -47,15 +50,17 @@ export type RunStatus = 'ok' | 'pulado' | 'erro';
 export interface RunLog {
   id: string; at: string; trigger: 'manual' | 'relogio'; by?: string; status: RunStatus; reason?: string;
   candidates: number; proposed: number; existing: number; invalid: number; expired: number; devices: number; ms: number; error?: string;
+  /** Modo automático (só tipos liberados): avisos enviados / que falharam / tipos pedidos mas ainda sem histórico para liberar. */
+  autoSent: number; autoFailed: number; autoBlocked: number;
 }
 
 /** Id do item da fila: o mesmo candidato gera sempre o mesmo id (rodar duas vezes não duplica). */
 export const queueIdOf = (candidateId: string) => `auto_${createHash('sha1').update(candidateId).digest('hex').slice(0, 20)}`;
 
 const blank = (id: string, at: string, trigger: RunLog['trigger'], by?: string): RunLog =>
-  ({ id, at, trigger, ...(by ? { by } : {}), status: 'ok', candidates: 0, proposed: 0, existing: 0, invalid: 0, expired: 0, devices: 0, ms: 0 });
+  ({ id, at, trigger, ...(by ? { by } : {}), status: 'ok', candidates: 0, proposed: 0, existing: 0, invalid: 0, expired: 0, devices: 0, ms: 0, autoSent: 0, autoFailed: 0, autoBlocked: 0 });
 
-export const runAuto = async (db: Firestore, o: { trigger: RunLog['trigger']; by?: string; now?: number }): Promise<RunLog> => {
+export const runAuto = async (db: Firestore, o: { trigger: RunLog['trigger']; by?: string; now?: number; send?: Sender }): Promise<RunLog> => {
   const t0 = Date.now();
   const now = o.now ?? t0;
   const at = new Date(now).toISOString();
@@ -107,6 +112,29 @@ export const runAuto = async (db: Firestore, o: { trigger: RunLog['trigger']; by
         return true;
       });
       if (created) log.proposed++; else log.existing++;
+    }
+
+    // Envio automático: só o RELÓGIO envia, só tipos que o admin liberou E que já provaram o caminho no modo revisar.
+    // Todo o resto fica "aguardando" para aprovação. O envio passa pelo mesmo caminho da fila (interruptores, portão, nota mínima).
+    const all = (await db.collection('notif_queue').where('kind', '==', 'organica').get()).docs.map(d => ({ id: d.id, ...(d.data() as object) }) as any);
+    const requested = AUTO_TYPES.filter(t => settings.autoModes[t] === 'automatico');
+    const live = requested.filter(t => effectiveMode(settings, all, t) === 'automatico');
+    log.autoBlocked = requested.length - live.length;
+    if (o.trigger === 'relogio' && live.length) {
+      const due = all.filter((i: any) => i.auto && live.includes(i.auto.detector) && ['aguardando', 'aprovado'].includes(i.status) && i.auto.expiresAt >= now)
+        .sort((a: any, b: any) => b.auto.base - a.auto.base || String(a.id).localeCompare(String(b.id)));
+      for (const it of due) {
+        try {
+          if (it.status === 'aguardando') {
+            await db.collection('notif_queue').doc(it.id).update({ status: 'aprovado', approval: { by: 'automacao', at, note: 'Envio automático liberado para este tipo' } });
+          }
+          const r = await sendQueueItem(it.id, 'automacao', { db, now, send: o.send ?? fcmSender });
+          if (r.sent > 0) log.autoSent++;
+        } catch (e: any) {
+          log.autoFailed++;
+          console.error('[auto-run] envio automático falhou:', it.id, String(e?.message || e).slice(0, 160));
+        }
+      }
     }
     return await finish({});
   } catch (e: any) {

@@ -24,6 +24,7 @@ async def main():
         ctx = await b.new_context(viewport={'width': 1100, 'height': 1000}, locale='pt-BR')
         page = await ctx.new_page()
         page.on('pageerror', lambda e: errors.append(f'PAGEERROR: {e}'))
+        page.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         calls = []
         RUN = {'id': 'r1', 'at': '2026-12-04T18:00:00.000Z', 'trigger': 'manual', 'status': 'ok', 'candidates': 2, 'proposed': 1, 'existing': 0, 'invalid': 0, 'expired': 0, 'devices': 12, 'ms': 40}
         async def handle(route):
@@ -82,6 +83,29 @@ async def main():
         await page.locator('[data-testid=org-approve]').click(); await page.wait_for_timeout(800)
         q = await mock_docs(page, 'notif_queue/')
         ok('aprovar muda para aprovado e registra quem aprovou; ainda nada enviado', q[0]['status'] == 'aprovado' and q[0]['approval']['by'] == 'adm' and 'result' not in q[0] and calls == ['auto-simulate', 'auto-run'], str(q[0]))
+        # ---- Etapa 5: liberação gradual por tipo ----
+        await page.get_by_role('button', name='Automação').click(); await page.wait_for_timeout(900)
+        ok('seis tipos, todos em revisar, com contagem de aprovações', await page.locator('[data-testid^=auto-mode-][data-testid$=hoje], [data-testid^=auto-mode-]').count() >= 6 and 'revisar' in await page.locator('[data-testid=auto-mode-evento_hoje]').inner_text() and '0 de 3' in await page.locator('[data-testid=auto-mode-evento_hoje]').inner_text(), await page.locator('[data-testid=auto-modes]').inner_text())
+        ok('sem histórico, o botão de liberar fica bloqueado', await page.locator('[data-testid=auto-mode-evento_hoje-on]').is_disabled())
+        await page.evaluate("""() => { const s = JSON.parse(sessionStorage.getItem('__mock_fs__'));
+          for (let i = 0; i < 3; i++) s.docs['notif_queue/old' + i] = { id: 'old' + i, kind: 'organica', status: 'enviado', ref: 'n_old' + i, title: 'Velho ' + i, body: 'x', link: '/eventos/z', audience: { cities: [], topic: 'eventos' }, createdBy: 'automacao', createdAt: '2026-11-2' + i + 'T10:00:00Z',
+            approval: { by: 'adm', at: '2026-11-20T10:00:00Z' }, result: { sent: 4, failed: 0, removed: 0, eligible: 4, at: '2026-11-20T10:05:00Z' }, auto: { candidateId: 'c' + i, detector: 'evento_hoje', base: 80, tags: [], cities: [], score: 90, reach: 4, runId: 'r', expiresAt: 1 } };
+          sessionStorage.setItem('__mock_fs__', JSON.stringify(s)); }""")
+        await page.goto(BASE + '/admin-dashboard'); await page.wait_for_timeout(1500)
+        tile = page.locator('[data-testid=admin-notifications-tile]')
+        if await tile.count() == 0:
+            await page.locator('button', has_text='ECOSSISTEMA').first.click(); await page.wait_for_timeout(800)
+        await tile.click(); await page.wait_for_timeout(700)
+        await page.get_by_role('button', name='Automação').click(); await page.wait_for_timeout(1000)
+        ok('com 3 aprovações enviadas o tipo pode ser liberado', '3 de 3' in await page.locator('[data-testid=auto-mode-evento_hoje]').inner_text() and not await page.locator('[data-testid=auto-mode-evento_hoje-on]').is_disabled())
+        ok('outro tipo continua bloqueado', await page.locator('[data-testid=auto-mode-materia-on]').is_disabled())
+        await page.locator('[data-testid=auto-mode-evento_hoje-on]').click(); await page.wait_for_timeout(800)
+        st = await mock_docs(page, 'settings/notif')
+        ok('liberar grava só aquele tipo como automático', st[0]['autoModes'] == {'evento_hoje': 'automatico'}, str(st))
+        ok('tela mostra o tipo como automático e oferece voltar', 'automático' in await page.locator('[data-testid=auto-mode-evento_hoje]').inner_text() and await page.locator('[data-testid=auto-mode-evento_hoje-back]').count() == 1)
+        await page.locator('[data-testid=auto-mode-evento_hoje-back]').click(); await page.wait_for_timeout(800)
+        st = await mock_docs(page, 'settings/notif')
+        ok('voltar para revisar desfaz', st[0]['autoModes'].get('evento_hoje') == 'revisar' and 'automático' not in (await page.locator('[data-testid=auto-mode-evento_hoje]').inner_text()).split('\n')[0])
         ok('nenhum erro de JavaScript', not errors, '; '.join(errors)[:300])
         await b.close()
     bad = [r for r in results if not r[1]]

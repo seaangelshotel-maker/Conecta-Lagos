@@ -18,6 +18,7 @@ export const simulateAutomation = (): Promise<AutoPlan> => call('auto-simulate')
 export interface RunLog {
   id: string; at: string; trigger: 'manual' | 'relogio'; by?: string; status: 'ok' | 'pulado' | 'erro'; reason?: string;
   candidates: number; proposed: number; existing: number; invalid: number; expired: number; devices: number; ms: number; error?: string;
+  autoSent: number; autoFailed: number; autoBlocked: number;
 }
 
 /** Gera as propostas na Fila (status "aguardando"). Não envia. */

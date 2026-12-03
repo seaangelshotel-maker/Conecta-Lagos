@@ -1,5 +1,5 @@
 /** Acesso do painel (admin) à fila notif_queue e aos aparelhos. O envio em si é feito no servidor. */
-import { collection, doc, getDocs, limit, orderBy, query, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { QueueItem, QueueKind, QueueStatus, QueueAudience, QueueSponsor, DeviceInfo } from './notifQueue';
 
@@ -21,6 +21,12 @@ export const createQueueItem = async (n: NewQueueItem, uid: string): Promise<str
 
 export const listQueue = async (): Promise<QueueItem[]> => {
   const s = await getDocs(query(collection(db, 'notif_queue'), orderBy('createdAt', 'desc'), limit(50)));
+  return s.docs.map(d => ({ ...(d.data() as QueueItem), id: d.id }));
+};
+
+/** Todos os avisos orgânicos da fila (para o histórico de aprovações que libera o envio automático). */
+export const listOrganicQueue = async (): Promise<QueueItem[]> => {
+  const s = await getDocs(query(collection(db, 'notif_queue'), where('kind', '==', 'organica')));
   return s.docs.map(d => ({ ...(d.data() as QueueItem), id: d.id }));
 };
 

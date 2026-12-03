@@ -6,15 +6,25 @@
  * O modo continua "revisar": nenhum envio sai sem aprovação do admin.
  */
 import type { SendClass } from './notifGate';
+import type { DetectorId } from './notifCandidates';
 
-export interface NotifSettings { enabled: boolean; adsEnabled: boolean; autoOrganic: boolean; updatedAt?: string; updatedBy?: string }
-export const DEFAULT_NOTIF_SETTINGS: NotifSettings = { enabled: true, adsEnabled: true, autoOrganic: false };
+/** Modo de cada tipo de aviso orgânico. Ausente = revisar (padrão). Só "automatico" explícito libera o envio sem aprovação. */
+export type AutoMode = 'revisar' | 'automatico';
+export const AUTO_TYPES: DetectorId[] = ['evento_hoje', 'cupom_vence', 'evento_fim_semana', 'materia', 'novidade', 'ajuda'];
+export interface NotifSettings { enabled: boolean; adsEnabled: boolean; autoOrganic: boolean; autoModes: Partial<Record<DetectorId, AutoMode>>; updatedAt?: string; updatedBy?: string }
+export const DEFAULT_NOTIF_SETTINGS: NotifSettings = { enabled: true, adsEnabled: true, autoOrganic: false, autoModes: {} };
+
+const sanitizeModes = (raw: unknown): Partial<Record<DetectorId, AutoMode>> => {
+  const out: Partial<Record<DetectorId, AutoMode>> = {};
+  if (raw && typeof raw === 'object') for (const t of AUTO_TYPES) if ((raw as Record<string, unknown>)[t] === 'automatico') out[t] = 'automatico';
+  return out;
+};
 
 /** Só `false` explícito desliga enabled/adsEnabled (ausente = ligado, como antes). A rotina automática só liga com `true` explícito. */
 export const sanitizeSettings = (raw: unknown): NotifSettings => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
-    enabled: r.enabled !== false, adsEnabled: r.adsEnabled !== false, autoOrganic: r.autoOrganic === true,
+    enabled: r.enabled !== false, adsEnabled: r.adsEnabled !== false, autoOrganic: r.autoOrganic === true, autoModes: sanitizeModes(r.autoModes),
     ...(typeof r.updatedAt === 'string' ? { updatedAt: r.updatedAt } : {}), ...(typeof r.updatedBy === 'string' ? { updatedBy: r.updatedBy } : {}),
   };
 };
