@@ -6,6 +6,7 @@ import { useNotification } from '../NotificationSystem';
 import { getPublishedEvents } from '../../services/eventService';
 import { getCoupons, getBlogPosts } from '../../services/dataService';
 import { listPublicOpportunities } from '../../services/opportunityService';
+import { DeviceNumbers, CampaignConnections } from './NotifNumbers';
 import { GENERATORS, generatePush, TITLE_MAX, BODY_MAX, GeneratorId, PushDraft } from '../../services/pushGenerator';
 
 const AUDIENCE = [
@@ -13,7 +14,7 @@ const AUDIENCE = [
   { id: 'materias', label: 'Matérias e notícias' }, { id: 'eventos', label: 'Eventos' }, { id: 'ajuda', label: 'Ajuda Colaborativa' },
 ];
 
-interface Campaign { id: string; title: string; body: string; topic: string; sent: number; failed: number; at: string }
+interface Campaign { id: string; title: string; body: string; topic: string; sent: number; failed: number; at: string; ref?: string }
 
 /** Página do admin: gerar avisos por categoria, ver como fica no celular e enviar (máx. 2 por dia). */
 export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -146,6 +147,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
 
       {tab === 'history' && (
         <div className="space-y-2" data-testid="push-history">
+          <DeviceNumbers />
           {!history && <Loader2 className="animate-spin text-ocean-600" />}
           {history && history.length === 0 && <p className="text-sm text-slate-500">Nenhum aviso enviado ainda.</p>}
           {history?.map(c => (
@@ -153,6 +155,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
               <p className="font-black text-sm text-ocean-950">{c.title}</p>
               <p className="text-xs text-slate-600">{c.body}</p>
               <p className="text-[11px] text-slate-400 mt-1">{new Date(c.at).toLocaleString('pt-BR')} · {c.topic} · enviado para {c.sent}{c.failed ? ` (${c.failed} falhas)` : ''}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5"><CampaignConnections campaignId={c.id} hasRef={!!c.ref} /></p>
             </div>
           ))}
         </div>
