@@ -6,6 +6,7 @@
  * Nada aqui é inferido por localização ou comportamento: só o que foi informado.
  */
 import { REGION_MUNICIPALITIES } from './regionGeo';
+import { BEHAVIOR_CONSENT_VERSION, BehaviorConsent } from './notifBehavior';
 
 /** Versão do texto de consentimento de ofertas. Mudou o texto → mude a versão e peça de novo. */
 export const ADS_CONSENT_VERSION = 'ofertas-v1';
@@ -32,6 +33,8 @@ export interface NotifPrefs {
   /** Categorias ligadas. null = ainda não escolheu neste registro (mantém o que o aparelho já tem). */
   topics: string[] | null;
   interests: string[];
+  /** Consentimento PRÓPRIO para personalizar pelo que a pessoa abre (separado do de ofertas). null = nunca respondeu. */
+  behavior: BehaviorConsent | null;
   quiet: QuietHours;
   freq: NotifFreq;
   ads: AdsConsent | null;
@@ -45,7 +48,7 @@ const CITY_IDS = new Set(REGION_MUNICIPALITIES.map(m => m.id));
 const ORIGINS: AdsOrigin[] = ['tela_avisos', 'cadastro', 'perfil'];
 
 export const defaultPrefs = (now = new Date().toISOString()): NotifPrefs => ({
-  profile: null, cityId: null, follow: [], dest: [], topics: null, interests: [], quiet: { ...DEFAULT_QUIET }, freq: 'normal', ads: null, updatedAt: now,
+  profile: null, cityId: null, follow: [], dest: [], topics: null, interests: [], behavior: null, quiet: { ...DEFAULT_QUIET }, freq: 'normal', ads: null, updatedAt: now,
 });
 
 const validCity = (v: unknown): v is string => typeof v === 'string' && CITY_IDS.has(v);
@@ -53,6 +56,10 @@ const hour = (v: unknown, fb: number) => (typeof v === 'number' && Number.isInte
 const uniq = <T,>(a: T[]) => Array.from(new Set(a));
 
 /** Aceita qualquer coisa vinda do armazenamento e devolve preferências válidas. */
+const sanitizeBehavior = (b: any): BehaviorConsent | null =>
+  b && typeof b === 'object' && typeof b.on === 'boolean' && typeof b.at === 'string' && typeof b.v === 'string' && ORIGINS.includes(b.origin)
+    ? { on: b.on, at: b.at.slice(0, 40), v: b.v.slice(0, 20), origin: b.origin as BehaviorConsent['origin'] } : null;
+
 export const sanitizePrefs = (raw: unknown, now = new Date().toISOString()): NotifPrefs => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
   const ads = r.ads && typeof r.ads === 'object' && typeof r.ads.on === 'boolean' && typeof r.ads.at === 'string'
@@ -72,6 +79,7 @@ export const sanitizePrefs = (raw: unknown, now = new Date().toISOString()): Not
     quiet: from === to ? { ...DEFAULT_QUIET } : { from, to },
     freq: r.freq === 'menos' ? 'menos' : 'normal',
     ads,
+    behavior: sanitizeBehavior(r.behavior),
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt.slice(0, 40) : now,
   };
 };
@@ -79,6 +87,10 @@ export const sanitizePrefs = (raw: unknown, now = new Date().toISOString()): Not
 /** Liga/desliga o consentimento de ofertas, registrando versão, data e origem. */
 export const withAdsConsent = (p: NotifPrefs, on: boolean, origin: AdsOrigin, now = new Date().toISOString()): NotifPrefs =>
   ({ ...p, ads: { on, at: now, v: ADS_CONSENT_VERSION, origin }, updatedAt: now });
+
+/** Liga/desliga a personalização por comportamento, com versão, data e origem. Independente do consentimento de ofertas. */
+export const withBehaviorConsent = (p: NotifPrefs, on: boolean, origin: AdsOrigin, now = new Date().toISOString()): NotifPrefs =>
+  ({ ...p, behavior: { on, at: now, v: BEHAVIOR_CONSENT_VERSION, origin }, updatedAt: now });
 
 /** Só vale como consentido se está ligado E é da versão atual do texto. */
 export const adsAllowed = (p: NotifPrefs | null | undefined): boolean =>
@@ -101,7 +113,12 @@ export const mergePrefs = (account: NotifPrefs | null, device: NotifPrefs | null
     const a = t(account.ads.at), d = t(device.ads.at);
     ads = a > d ? account.ads : d > a ? device.ads : (account.ads.on ? device.ads : account.ads);
   }
-  return { ...base, ads };
+  let behavior: BehaviorConsent | null = account.behavior || device.behavior || null;
+  if (account.behavior && device.behavior) {
+    const a = t(account.behavior.at), d = t(device.behavior.at);
+    behavior = a > d ? account.behavior : d > a ? device.behavior : (account.behavior.on ? device.behavior : account.behavior);
+  }
+  return { ...base, ads, behavior };
 };
 
 /** Campos que vão para push_tokens/{token} (os mesmos que as regras permitem o aparelho gravar). */
@@ -109,6 +126,7 @@ export const toDeviceFields = (p: NotifPrefs) => ({
   profile: p.profile, cityId: p.cityId, follow: p.follow, dest: p.dest, interests: p.interests, quiet: p.quiet, freq: p.freq,
   ...(p.topics ? { topics: p.topics } : {}),
   ...(p.ads ? { ads: p.ads } : {}),
+  ...(p.behavior ? { behavior: p.behavior } : {}),
 });
 
 /** Campos da conta (notif_prefs/{uid}): os mesmos do aparelho, sempre completos. */

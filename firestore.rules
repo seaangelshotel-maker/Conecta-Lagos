@@ -481,7 +481,7 @@ service cloud.firestore {
     // envio e pausa) são gravados apenas pelo servidor (Admin SDK) e o aparelho não consegue alterá-los.
     function pushDeviceKeys() {
       return ['token', 'topics', 'platform', 'updatedAt', 'lang', 'uid',
-              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads', 'profile', 'dest', 'opensFrom'];
+              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads', 'profile', 'dest', 'opensFrom', 'behavior'];
     }
     function pushServerKeys() {
       return ['sentDay', 'sentToday', 'recent', 'pausedUntil', 'fatigueUntil'];
@@ -505,7 +505,10 @@ service cloud.firestore {
               && d.quiet['to'] is int && d.quiet['to'] >= 0 && d.quiet['to'] <= 23))
         && (!('ads' in d) || (d.ads is map && d.ads.keys().hasOnly(['on', 'at', 'v', 'origin'])
               && d.ads.on is bool && isShortString(d.ads.at, 40) && isShortString(d.ads.v, 20)
-              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']));
+              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']))
+        && (!('behavior' in d) || (d.behavior is map && d.behavior.keys().hasOnly(['on', 'at', 'v', 'origin'])
+              && d.behavior.on is bool && isShortString(d.behavior.at, 40) && isShortString(d.behavior.v, 20)
+              && d.behavior.origin in ['tela_avisos', 'cadastro', 'perfil']));
     }
 
     match /push_tokens/{token} {
@@ -521,7 +524,7 @@ service cloud.firestore {
     // Preferências de aviso da CONTA (mesmas escolhas dos aparelhos, para acompanhar a pessoa entre aparelhos).
     // Só a própria pessoa lê e grava. Nenhum campo de envio mora aqui: contadores e histórico ficam nos aparelhos.
     function notifPrefsValid(d, id) {
-      return d.keys().hasOnly(['uid', 'profile', 'cityId', 'follow', 'dest', 'topics', 'interests', 'quiet', 'freq', 'ads', 'updatedAt'])
+      return d.keys().hasOnly(['uid', 'profile', 'cityId', 'follow', 'dest', 'topics', 'interests', 'quiet', 'freq', 'ads', 'behavior', 'updatedAt'])
         && d.uid == id
         && (d.profile == null || d.profile in ['morador', 'visitante', 'planejando'])
         && (d.cityId == null || isShortString(d.cityId, 40))
@@ -536,7 +539,10 @@ service cloud.firestore {
         && isShortString(d.updatedAt, 40)
         && (!('ads' in d) || (d.ads is map && d.ads.keys().hasOnly(['on', 'at', 'v', 'origin'])
               && d.ads.on is bool && isShortString(d.ads.at, 40) && isShortString(d.ads.v, 20)
-              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']));
+              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']))
+        && (!('behavior' in d) || (d.behavior is map && d.behavior.keys().hasOnly(['on', 'at', 'v', 'origin'])
+              && d.behavior.on is bool && isShortString(d.behavior.at, 40) && isShortString(d.behavior.v, 20)
+              && d.behavior.origin in ['tela_avisos', 'cadastro', 'perfil']));
     }
     match /notif_prefs/{id} {
       allow read: if isAuthenticated() && id == uid();

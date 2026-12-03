@@ -9,6 +9,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import { adminDb } from './firebaseAdmin.js';
 import { safeLink, withRef } from './pushLink.js';
+import { enrichAffinity } from './notifBehavior.js';
 import { deliver, loadDevices, loadNotifSettings, DeliverError, Sender, fcmSender } from './notifDeliver.js';
 import { switchBlock, SWITCH_MESSAGE } from '../services/notifSettings.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
@@ -54,7 +55,9 @@ export const sendQueueItem = async (
 
   const before = item.progress || { sent: 0, failed: 0 };
   try {
-    const devices = await loadDevices(db, item.kind === 'patrocinada' ? undefined : item.audience.topic);
+    const loaded = await loadDevices(db, item.kind === 'patrocinada' ? undefined : item.audience.topic);
+    // Etapa 7: só propostas automáticas usam afinidade, e só se o admin habilitou e a pessoa consentiu.
+    const devices = (item as any).auto ? await enrichAffinity(db, loaded, (await loadNotifSettings(db)).behavior, now) : loaded;
     const { title, body } = renderPush(item);
     const link = withRef(safeLink(item.link), item.ref);
     const auto = (item as any).auto as AutoMeta | undefined;

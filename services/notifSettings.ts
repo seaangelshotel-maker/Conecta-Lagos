@@ -11,8 +11,8 @@ import type { DetectorId } from './notifCandidates';
 /** Modo de cada tipo de aviso orgânico. Ausente = revisar (padrão). Só "automatico" explícito libera o envio sem aprovação. */
 export type AutoMode = 'revisar' | 'automatico';
 export const AUTO_TYPES: DetectorId[] = ['evento_hoje', 'cupom_vence', 'evento_fim_semana', 'materia', 'novidade', 'ajuda'];
-export interface NotifSettings { enabled: boolean; adsEnabled: boolean; autoOrganic: boolean; autoModes: Partial<Record<DetectorId, AutoMode>>; updatedAt?: string; updatedBy?: string }
-export const DEFAULT_NOTIF_SETTINGS: NotifSettings = { enabled: true, adsEnabled: true, autoOrganic: false, autoModes: {} };
+export interface NotifSettings { enabled: boolean; adsEnabled: boolean; autoOrganic: boolean; behavior: boolean; autoModes: Partial<Record<DetectorId, AutoMode>>; updatedAt?: string; updatedBy?: string }
+export const DEFAULT_NOTIF_SETTINGS: NotifSettings = { enabled: true, adsEnabled: true, autoOrganic: false, behavior: false, autoModes: {} };
 
 const sanitizeModes = (raw: unknown): Partial<Record<DetectorId, AutoMode>> => {
   const out: Partial<Record<DetectorId, AutoMode>> = {};
@@ -24,7 +24,7 @@ const sanitizeModes = (raw: unknown): Partial<Record<DetectorId, AutoMode>> => {
 export const sanitizeSettings = (raw: unknown): NotifSettings => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
-    enabled: r.enabled !== false, adsEnabled: r.adsEnabled !== false, autoOrganic: r.autoOrganic === true, autoModes: sanitizeModes(r.autoModes),
+    enabled: r.enabled !== false, adsEnabled: r.adsEnabled !== false, autoOrganic: r.autoOrganic === true, behavior: r.behavior === true, autoModes: sanitizeModes(r.autoModes),
     ...(typeof r.updatedAt === 'string' ? { updatedAt: r.updatedAt } : {}), ...(typeof r.updatedBy === 'string' ? { updatedBy: r.updatedBy } : {}),
   };
 };

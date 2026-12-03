@@ -8,6 +8,7 @@
  *
  * Independência do Ads: tudo aqui é "organica" (informativo). Cupons/matérias patrocinados nunca viram candidato.
  */
+import { affinityBonus, behaviorAllowed } from './notifBehavior';
 import type { AppEvent, BlogPost, Coupon, Opportunity } from '../types';
 import { addDays, filterEvents, isPublic, periodRange, sortByDate, cityLabel } from './eventRules.js';
 import { isCouponLive } from './weeklyDigest.js';
@@ -176,7 +177,7 @@ export const detectCandidates = (i: DetectInput): Candidate[] => {
 
 // ───────── Nota de relevância (0 a 100) ─────────
 
-export interface ScoreParts { base: number; cidade: number; acompanhada: number; perfil: number; interesse: number; fadiga: number }
+export interface ScoreParts { base: number; cidade: number; acompanhada: number; perfil: number; interesse: number; fadiga: number; comportamento: number }
 export interface Scored { score: number; parts: ScoreParts }
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -184,7 +185,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 /** Quantos envios o aparelho recebeu nos últimos 3 dias (cansaço). */
 const recentLoad = (d: DeviceInfo, now: number) => (d.recent || []).filter(r => now - Date.parse(r.at) < 3 * 86400000).length;
 
-/** Nota deste candidato para este aparelho. Só usa o que a pessoa DECLAROU (perfil, cidades, interesses); nunca localização nem comportamento. */
+/** Nota deste candidato para este aparelho. Usa o que a pessoa DECLAROU (perfil, cidades, interesses) e, só com consentimento próprio, um bônus de 0 a +10 pelo que ela ABRIU. Nunca localização; ausência de abertura nunca desconta. */
 export const scoreFor = (c: Candidate, d: DeviceInfo, now: number): Scored => {
   const own = new Set([d.profile === 'planejando' ? undefined : d.cityId, ...(d.profile === 'planejando' ? d.dest || [] : [])].filter(Boolean) as string[]);
   const follow = new Set((d.follow || []).filter(Boolean));
@@ -195,8 +196,10 @@ export const scoreFor = (c: Candidate, d: DeviceInfo, now: number): Scored => {
     perfil: d.profile && (PROFILE_FIT[d.profile] || []).includes(c.detector) ? 10 : 0,
     interesse: (d.interests || []).some(x => c.tags.some(t => norm(t) === norm(x))) ? 10 : 0,
     fadiga: recentLoad(d, now) >= 3 ? -15 : 0,
+    // Só reforço POSITIVO (0 a +10), só com consentimento próprio na versão atual e com afinidade calculada pelo servidor.
+    comportamento: behaviorAllowed(d.behavior) ? affinityBonus(d.affinity?.[c.detector]) : 0,
   };
-  return { score: clamp(parts.base + parts.cidade + parts.acompanhada + parts.perfil + parts.interesse + parts.fadiga), parts };
+  return { score: clamp(parts.base + parts.cidade + parts.acompanhada + parts.perfil + parts.interesse + parts.fadiga + parts.comportamento), parts };
 };
 
 // ───────── Simulação (nada é enviado nem gravado) ─────────

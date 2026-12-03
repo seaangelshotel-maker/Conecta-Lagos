@@ -27,10 +27,17 @@ const COPY = {
     confirmOff: 'Desligar a rotina de propostas? Os avisos já criados e os lembretes não são afetados.',
     field: 'autoOrganic' as const,
   },
+  comportamento: {
+    title: 'Personalização por comportamento (opcional)',
+    on: 'Habilitada. Só quem consentiu ganha até +10 de nota por tipos de aviso que abriu. Quem não abre nada não perde nota.',
+    off: 'Desligada (padrão). A nota usa só o que a pessoa declarou (perfil, cidades, interesses).',
+    confirmOff: 'Desligar a personalização por comportamento? A nota volta a usar só o que a pessoa declarou.',
+    field: 'behavior' as const,
+  },
 };
 
 /** Interruptor de segurança. "geral" vive na área orgânica; "ads" vive só no módulo Lagos GO Ads: um não depende do outro. */
-export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' | 'auto' }> = ({ which }) => {
+export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' | 'auto' | 'comportamento' }> = ({ which }) => {
   const { notify } = useNotification();
   const c = COPY[which];
   const [s, setS] = useState<NotifSettings | null>(null);
@@ -39,7 +46,7 @@ export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' | 'auto' }> = ({ whi
   if (!s) return <Loader2 className="animate-spin text-slate-400" />;
   const on = s[c.field];
   // A rotina nasce desligada: "desligada" é o estado normal, não um alerta.
-  const calm = which === 'auto';
+  const calm = which === 'auto' || which === 'comportamento';
   const toggle = async () => {
     if (on && !window.confirm(c.confirmOff)) return;
     setBusy(true);

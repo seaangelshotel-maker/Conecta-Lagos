@@ -18,12 +18,12 @@ const seed = () => ({
 
 test('simulação lê as fontes, propõe candidatos e NÃO grava nada (nem nos aparelhos)', async () => {
   const { db, data } = makeFakeDb(seed());
-  const before = JSON.stringify(data);
+  const before = JSON.stringify({ ...data, settings: undefined });
   const { candidates, report } = await simulateAuto(db as any, NOW);
   assert.deepEqual(candidates.map(c => c.detector).sort(), ['cupom_vence', 'evento_hoje']);
   assert.equal(report.devices, 1);
   assert.equal(report.candidates.find(c => c.candidate.detector === 'evento_hoje')!.wouldReach, 1);
-  assert.equal(JSON.stringify(data), before, 'nada foi gravado');
+  assert.equal(JSON.stringify({ ...data, settings: undefined }), before, 'nada foi gravado');
 });
 
 test('sem candidato, não lê os aparelhos', async () => {

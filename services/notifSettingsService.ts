@@ -10,6 +10,6 @@ export const getNotifSettings = async (): Promise<NotifSettings> => {
   return sanitizeSettings(s.exists() ? s.data() : undefined);
 };
 
-export const saveNotifSettings = async (patch: Partial<Pick<NotifSettings, 'enabled' | 'adsEnabled' | 'autoOrganic' | 'autoModes'>>, uid: string): Promise<void> => {
+export const saveNotifSettings = async (patch: Partial<Pick<NotifSettings, 'enabled' | 'adsEnabled' | 'autoOrganic' | 'behavior' | 'autoModes'>>, uid: string): Promise<void> => {
   await setDoc(ref(), { ...patch, updatedAt: new Date().toISOString(), updatedBy: uid }, { merge: true });
 };

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Bell, BellOff, Loader2 } from 'lucide-react';
 import { PUSH_TOPICS, PushTopic, enablePush, disablePush, savedPush, savedPrefs, updatePrefs, pushAvailability } from '../services/pushService';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo';
-import { NotifPrefs, NotifProfile, withAdsConsent, adsAllowed, ADS_CONSENT_TEXT } from '../services/notifPrefs';
+import { BEHAVIOR_CONSENT_TEXT, behaviorAllowed } from '../services/notifBehavior';
+import { NotifPrefs, NotifProfile, withAdsConsent, adsAllowed, ADS_CONSENT_TEXT, withBehaviorConsent } from '../services/notifPrefs';
 
 const PROFILES: { id: NotifProfile; label: string }[] = [
   { id: 'morador', label: 'Moro na região' },
@@ -54,6 +55,11 @@ export const PushPreferences: React.FC<{ uid?: string | null; compact?: boolean 
   const toggleFollow = (id: string) => change({ follow: prefs.follow.includes(id) ? prefs.follow.filter(x => x !== id) : [...prefs.follow, id] });
   const setAds = async (v: boolean) => {
     const next = withAdsConsent(prefs, v, 'tela_avisos');
+    setPrefs(next);
+    try { setPrefs(await updatePrefs(next, uid)); } catch { setMsg('Não foi possível salvar agora. Tente de novo.'); }
+  };
+  const setBehavior = async (v: boolean) => {
+    const next = withBehaviorConsent(prefs, v, 'tela_avisos');
     setPrefs(next);
     try { setPrefs(await updatePrefs(next, uid)); } catch { setMsg('Não foi possível salvar agora. Tente de novo.'); }
   };
@@ -134,6 +140,10 @@ export const PushPreferences: React.FC<{ uid?: string | null; compact?: boolean 
       <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 cursor-pointer">
         <input type="checkbox" className="mt-0.5" checked={adsAllowed(prefs)} onChange={e => setAds(e.target.checked)} data-testid="push-ads" />
         <span>{ADS_CONSENT_TEXT}</span>
+      </label>
+      <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 cursor-pointer">
+        <input type="checkbox" className="mt-0.5" checked={behaviorAllowed(prefs.behavior)} onChange={e => setBehavior(e.target.checked)} data-testid="push-behavior" />
+        <span>{BEHAVIOR_CONSENT_TEXT}</span>
       </label>
       <div className="flex gap-2">
         <button onClick={activate} disabled={busy} data-testid="push-enable" className="h-10 px-4 rounded-xl bg-ocean-600 text-white text-xs font-black flex items-center gap-2 disabled:opacity-60">

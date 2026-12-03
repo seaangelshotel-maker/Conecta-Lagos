@@ -15,8 +15,8 @@ const item = (kind: string, x: any = {}) => ({ kind, status: 'aprovado', ref: 'n
   ...(kind === 'patrocinada' ? { sponsor: { businessId: 'b', businessName: 'Barco Azul', bonus: true } } : {}), createdBy: 'a', createdAt: '2026-12-03T10:00:00Z', ...x });
 
 test('interruptores: documento ausente = ligado; só false desliga; Ads desligado não toca no orgânico', () => {
-  assert.deepEqual(sanitizeSettings(undefined), { enabled: true, adsEnabled: true, autoOrganic: false, autoModes: {} });
-  assert.deepEqual(sanitizeSettings({ enabled: 'x', autoOrganic: 'sim' }), { enabled: true, adsEnabled: true, autoOrganic: false, autoModes: {} });
+  assert.deepEqual(sanitizeSettings(undefined), { enabled: true, adsEnabled: true, autoOrganic: false, behavior: false, autoModes: {} });
+  assert.deepEqual(sanitizeSettings({ enabled: 'x', autoOrganic: 'sim' }), { enabled: true, adsEnabled: true, autoOrganic: false, behavior: false, autoModes: {} });
   assert.deepEqual(sanitizeSettings({ autoModes: { materia: 'automatico', ajuda: 'sim', xx: 'automatico' } }).autoModes, { materia: 'automatico' });
   assert.equal(sanitizeSettings({ autoOrganic: true }).autoOrganic, true);
   assert.equal(switchBlock(sanitizeSettings({ enabled: false }), 'essencial'), 'geral_desligado');

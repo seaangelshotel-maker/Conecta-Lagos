@@ -85,6 +85,7 @@ export const AutoPanel: React.FC = () => {
   return (
     <div className="space-y-3" data-testid="auto-panel">
       <NotifSwitch which="auto" />
+      <NotifSwitch which="comportamento" />
       <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2" data-testid="auto-mode">
         <p className="font-black text-sm text-ocean-950">Modo revisar</p>
         <p className="text-xs text-slate-600">A rotina detecta oportunidades e coloca na aba <b>Fila</b> como “aguardando”. Só sai push depois que você aprova e manda enviar, e mesmo assim o envio respeita os limites de frequência e a nota mínima ({SCORE_THRESHOLD}). Propostas do dia que ninguém aprovou vencem sozinhas. Nada disso depende do Lagos GO Ads.</p>

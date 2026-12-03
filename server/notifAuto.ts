@@ -10,6 +10,7 @@ import { AutoMeta, Candidate, DetectInput, SimReport, detectCandidates, endOfDay
 import { validateDraft } from '../services/notifQueue.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
 import { dateBRT } from '../services/reminderRules.js';
+import { enrichAffinity } from './notifBehavior.js';
 import { loadDevices, loadNotifSettings, Sender, fcmSender } from './notifDeliver.js';
 import { sendQueueItem } from './notifQueue.js';
 import { effectiveMode } from '../services/notifAutoModes.js';
@@ -36,7 +37,7 @@ export interface AutoPlan { candidates: Candidate[]; report: SimReport }
 export const simulateAuto = async (db: Firestore, now: number = Date.now(), opts: { ignoreQuiet?: boolean } = {}): Promise<AutoPlan> => {
   const candidates = detectCandidates(await loadSources(db, now));
   if (!candidates.length) return { candidates, report: { at: new Date(now).toISOString(), devices: 0, candidates: [], reachedDevices: 0, threshold: 60 } };
-  const devices = await loadDevices(db);
+  const devices = await enrichAffinity(db, await loadDevices(db), (await loadNotifSettings(db)).behavior, now);
   return { candidates, report: simulate(candidates, devices, now, undefined, opts) };
 };
 

@@ -42,6 +42,10 @@ export interface DeviceInfo {
   follow?: string[];
   dest?: string[];
   interests?: string[];
+  /** Consentimento próprio da personalização por comportamento (o app grava). */
+  behavior?: { on: boolean; at: string; v: string; origin: string } | null;
+  /** Aberturas por tipo nos últimos 60 dias (só o servidor grava, e só com consentimento + recurso habilitado). */
+  affinity?: Record<string, number>;
   quiet?: QuietHours;
   freq?: NotifFreq;
   ads?: AdsConsent | null;
