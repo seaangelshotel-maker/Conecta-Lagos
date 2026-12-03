@@ -299,3 +299,39 @@ test('admin confirma reserva e fecha saída; comum não fecha', async () => {
     await assertFails(updateDoc(doc(as('bruno'), 'tourSlots/' + SID), { closed: false }));
     await assertSucceeds(getDoc(doc(as(null), 'tourSlots/' + SID)));
 });
+
+// ---- Aparelhos de notificação (push_tokens) ----
+const pushDoc = (extra: Record<string, unknown> = {}) => ({ token: 'tk1', topics: ['eventos'], platform: 'web', updatedAt: '2026-12-03T10:00:00Z', lang: 'pt-BR', ...extra });
+test('push: aparelho grava as escolhas (cidade, temas, silêncio, consentimento)', async () => {
+    const db = as(null);
+    await assertSucceeds(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({
+        cityId: 'cabo-frio', follow: ['cabo-frio', 'buzios'], interests: ['eventos'], freq: 'menos',
+        quiet: { from: 22, to: 8 }, ads: { on: true, at: '2026-12-03T10:00:00Z', v: 'ofertas-v1', origin: 'tela_avisos' },
+    })));
+    await assertSucceeds(setDoc(doc(db, 'push_tokens/tk1'), { cityId: 'buzios', updatedAt: '2026-12-04T10:00:00Z' }, { merge: true }));
+});
+test('push: aparelho NÃO cria nem altera campos do servidor (contadores/pausa)', async () => {
+    const db = as(null);
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ sentToday: 0 })));
+    await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'push_tokens/tk1'), pushDoc({ sentToday: 2, sentDay: '2026-12-03' })); });
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), { sentToday: 0 }, { merge: true }));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), { pausedUntil: '2099-01-01' }, { merge: true }));
+    // atualizar só campos do aparelho continua valendo mesmo com contadores já gravados
+    await assertSucceeds(setDoc(doc(db, 'push_tokens/tk1'), { freq: 'normal', updatedAt: '2026-12-05T10:00:00Z' }, { merge: true }));
+});
+test('push: valores inválidos são recusados', async () => {
+    const db = as(null);
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ quiet: { from: 30, to: 8 } })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ freq: 'spam' })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ ads: { on: true, at: 'x', v: 'v1', origin: 'hack' } })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ ads: { on: true, at: 'x', v: 'v1', origin: 'perfil', extra: 1 } })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ follow: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ foo: 1 })));
+    await assertFails(setDoc(doc(db, 'push_tokens/tk1'), pushDoc({ token: 'outro' })));
+});
+test('push: só admin lê; qualquer aparelho pode se descadastrar', async () => {
+    await assertSucceeds(setDoc(doc(as(null), 'push_tokens/tk1'), pushDoc()));
+    await assertFails(getDoc(doc(as('bruno'), 'push_tokens/tk1')));
+    await assertSucceeds(getDoc(doc(as('adm'), 'push_tokens/tk1')));
+    await assertSucceeds(deleteDoc(doc(as(null), 'push_tokens/tk1')));
+});

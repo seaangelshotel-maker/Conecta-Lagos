@@ -477,13 +477,41 @@ service cloud.firestore {
     }
 
     // Aparelhos que aceitaram notificações. O id é o próprio token (segredo do aparelho).
+    // O aparelho grava só os campos de DEVICE (escolhas da pessoa). Os campos SERVER (contadores de
+    // envio e pausa) são gravados apenas pelo servidor (Admin SDK) e o aparelho não consegue alterá-los.
+    function pushDeviceKeys() {
+      return ['token', 'topics', 'platform', 'updatedAt', 'lang', 'uid',
+              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads'];
+    }
+    function pushServerKeys() {
+      return ['sentDay', 'sentToday', 'recent', 'pausedUntil'];
+    }
+    function pushDataValid(d, token) {
+      return d.token == token
+        && d.topics is list && d.topics.size() <= 10
+        && d.platform in ['web', 'android', 'ios']
+        && (!('uid' in d) || (isAuthenticated() && d.uid == uid()))
+        && (!('updatedAt' in d) || isShortString(d.updatedAt, 40))
+        && (!('lang' in d) || isShortString(d.lang, 20))
+        && (!('cityId' in d) || d.cityId == null || isShortString(d.cityId, 40))
+        && (!('follow' in d) || (d.follow is list && d.follow.size() <= 7))
+        && (!('interests' in d) || (d.interests is list && d.interests.size() <= 10))
+        && (!('freq' in d) || d.freq in ['normal', 'menos'])
+        && (!('quiet' in d) || (d.quiet is map && d.quiet.keys().hasOnly(['from', 'to'])
+              && d.quiet['from'] is int && d.quiet['from'] >= 0 && d.quiet['from'] <= 23
+              && d.quiet['to'] is int && d.quiet['to'] >= 0 && d.quiet['to'] <= 23))
+        && (!('ads' in d) || (d.ads is map && d.ads.keys().hasOnly(['on', 'at', 'v', 'origin'])
+              && d.ads.on is bool && isShortString(d.ads.at, 40) && isShortString(d.ads.v, 20)
+              && d.ads.origin in ['tela_avisos', 'cadastro', 'perfil']));
+    }
+
     match /push_tokens/{token} {
       allow read: if isAdmin();
-      allow create, update: if request.resource.data.token == token
-        && request.resource.data.keys().hasOnly(['token', 'topics', 'platform', 'updatedAt', 'lang', 'uid'])
-        && request.resource.data.topics is list && request.resource.data.topics.size() <= 10
-        && request.resource.data.platform in ['web', 'android', 'ios']
-        && (!('uid' in request.resource.data) || (isAuthenticated() && request.resource.data.uid == uid()));
+      allow create: if request.resource.data.keys().hasOnly(pushDeviceKeys())
+        && pushDataValid(request.resource.data, token);
+      allow update: if request.resource.data.keys().hasOnly(pushDeviceKeys().concat(pushServerKeys()))
+        && changedKeys().hasOnly(pushDeviceKeys())
+        && pushDataValid(request.resource.data, token);
       allow delete: if true;
     }
 

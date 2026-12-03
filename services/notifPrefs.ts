@@ -1,0 +1,91 @@
+/**
+ * Preferências de avisos e consentimento (puro, sem Firebase).
+ * Guarda o que a PESSOA escolheu: cidade, cidades que acompanha, temas, silêncio, frequência
+ * e o consentimento (separado) para ofertas de parceiros, com versão do texto, data e origem.
+ * Nada aqui é inferido por localização: só o que foi informado.
+ */
+import { REGION_MUNICIPALITIES } from './regionGeo';
+
+/** Versão do texto de consentimento de ofertas. Mudou o texto → mude a versão e peça de novo. */
+export const ADS_CONSENT_VERSION = 'ofertas-v1';
+
+export type AdsOrigin = 'tela_avisos' | 'cadastro' | 'perfil';
+export type NotifFreq = 'normal' | 'menos';
+
+export interface AdsConsent { on: boolean; at: string; v: string; origin: AdsOrigin }
+export interface QuietHours { from: number; to: number }
+export interface NotifPrefs {
+  cityId: string | null;
+  follow: string[];
+  interests: string[];
+  quiet: QuietHours;
+  freq: NotifFreq;
+  ads: AdsConsent | null;
+  updatedAt: string;
+}
+
+export const DEFAULT_QUIET: QuietHours = { from: 22, to: 8 };
+export const MAX_FOLLOW = REGION_MUNICIPALITIES.length;
+export const MAX_INTERESTS = 10;
+const CITY_IDS = new Set(REGION_MUNICIPALITIES.map(m => m.id));
+const ORIGINS: AdsOrigin[] = ['tela_avisos', 'cadastro', 'perfil'];
+
+export const defaultPrefs = (now = new Date().toISOString()): NotifPrefs => ({
+  cityId: null, follow: [], interests: [], quiet: { ...DEFAULT_QUIET }, freq: 'normal', ads: null, updatedAt: now,
+});
+
+const validCity = (v: unknown): v is string => typeof v === 'string' && CITY_IDS.has(v);
+const hour = (v: unknown, fb: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 23 ? v : fb);
+const uniq = <T,>(a: T[]) => Array.from(new Set(a));
+
+/** Aceita qualquer coisa vinda do armazenamento e devolve preferências válidas. */
+export const sanitizePrefs = (raw: unknown, now = new Date().toISOString()): NotifPrefs => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
+  const ads = r.ads && typeof r.ads === 'object' && typeof r.ads.on === 'boolean' && typeof r.ads.at === 'string'
+    && typeof r.ads.v === 'string' && ORIGINS.includes(r.ads.origin)
+    ? { on: r.ads.on, at: r.ads.at.slice(0, 40), v: r.ads.v.slice(0, 20), origin: r.ads.origin as AdsOrigin }
+    : null;
+  return {
+    cityId: validCity(r.cityId) ? r.cityId : null,
+    follow: uniq(Array.isArray(r.follow) ? r.follow.filter(validCity) : []).slice(0, MAX_FOLLOW),
+    interests: uniq(Array.isArray(r.interests) ? r.interests.filter((x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 30) : []).slice(0, MAX_INTERESTS),
+    quiet: { from: hour(r.quiet?.from, DEFAULT_QUIET.from), to: hour(r.quiet?.to, DEFAULT_QUIET.to) },
+    freq: r.freq === 'menos' ? 'menos' : 'normal',
+    ads,
+    updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt.slice(0, 40) : now,
+  };
+};
+
+/** Liga/desliga o consentimento de ofertas, registrando versão, data e origem. */
+export const withAdsConsent = (p: NotifPrefs, on: boolean, origin: AdsOrigin, now = new Date().toISOString()): NotifPrefs =>
+  ({ ...p, ads: { on, at: now, v: ADS_CONSENT_VERSION, origin }, updatedAt: now });
+
+/** Só vale como consentido se está ligado E é da versão atual do texto. */
+export const adsAllowed = (p: NotifPrefs | null | undefined): boolean =>
+  !!p?.ads && p.ads.on === true && p.ads.v === ADS_CONSENT_VERSION;
+
+const t = (s: string | undefined) => { const n = s ? Date.parse(s) : NaN; return Number.isNaN(n) ? 0 : n; };
+
+/**
+ * Junta o que está na conta com o que está no aparelho.
+ * Vale o mais recente, mas o consentimento é decidido sozinho: o registro com data mais recente vence,
+ * e em empate prevalece o "não" (nunca ligar oferta por empate).
+ */
+export const mergePrefs = (account: NotifPrefs | null, device: NotifPrefs | null): NotifPrefs => {
+  if (!account && !device) return defaultPrefs();
+  if (!account) return device!;
+  if (!device) return account;
+  const base = t(account.updatedAt) >= t(device.updatedAt) ? account : device;
+  let ads: AdsConsent | null = account.ads || device.ads || null;
+  if (account.ads && device.ads) {
+    const a = t(account.ads.at), d = t(device.ads.at);
+    ads = a > d ? account.ads : d > a ? device.ads : (account.ads.on ? device.ads : account.ads);
+  }
+  return { ...base, ads };
+};
+
+/** Campos que vão para push_tokens/{token} (os mesmos que as regras permitem o aparelho gravar). */
+export const toDeviceFields = (p: NotifPrefs) => ({
+  cityId: p.cityId, follow: p.follow, interests: p.interests, quiet: p.quiet, freq: p.freq,
+  ...(p.ads ? { ads: p.ads } : {}),
+});
