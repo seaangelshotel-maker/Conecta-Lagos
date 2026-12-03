@@ -13,6 +13,7 @@ import { dateBRT } from '../services/reminderRules.js';
 import { loadDevices, loadNotifSettings, Sender, fcmSender } from './notifDeliver.js';
 import { sendQueueItem } from './notifQueue.js';
 import { effectiveMode } from '../services/notifAutoModes.js';
+import { runHygiene } from './notifHealth.js';
 import { AUTO_TYPES } from '../services/notifSettings.js';
 
 const rows = <T,>(s: { docs: { id: string; data: () => any }[] }) => s.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as T);
@@ -52,6 +53,8 @@ export interface RunLog {
   candidates: number; proposed: number; existing: number; invalid: number; expired: number; devices: number; ms: number; error?: string;
   /** Modo automático (só tipos liberados): avisos enviados / que falharam / tipos pedidos mas ainda sem histórico para liberar. */
   autoSent: number; autoFailed: number; autoBlocked: number;
+  /** Higiene diária da base (só na primeira rodada do relógio do dia): aparelhos pausados por cansaço e removidos por inatividade. */
+  fatigued?: number; cleaned?: number;
 }
 
 /** Id do item da fila: o mesmo candidato gera sempre o mesmo id (rodar duas vezes não duplica). */
@@ -84,6 +87,11 @@ export const runAuto = async (db: Firestore, o: { trigger: RunLog['trigger']; by
   if (!got) return finish({ status: 'pulado', reason: 'em_andamento' });
 
   try {
+    // Higiene da base antes de propor: aparelhos cansados já ficam de fora da simulação de hoje. Uma vez por dia; falha aqui não para a rodada.
+    if (o.trigger === 'relogio') {
+      const h = await runHygiene(db, now).catch((e: any) => { console.error('[auto-run] higiene falhou:', String(e?.message || e).slice(0, 160)); return null; });
+      if (h) { log.fatigued = h.fatigued; log.cleaned = h.cleaned; }
+    }
     const validCities = REGION_MUNICIPALITIES.map(m => m.id);
     const { candidates, report } = await simulateAuto(db, now, { ignoreQuiet: true });
     log.candidates = candidates.length; log.devices = report.devices;

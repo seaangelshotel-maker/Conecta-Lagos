@@ -51,7 +51,7 @@ export const pushAvailability = (): { ok: boolean; reason?: string } => {
 const storeToken = async (token: string, topics: PushTopic[], uid?: string | null, prefs?: NotifPrefs) => {
   const now = new Date().toISOString();
   const p = prefs ?? savedPrefs();
-  const data: Record<string, unknown> = { token, topics, platform: platform(), updatedAt: now, lang: navigator.language || 'pt-BR', ...toDeviceFields(p) };
+  const data: Record<string, unknown> = { token, topics, platform: platform(), updatedAt: now, lang: navigator.language || 'pt-BR', opensFrom: opensFrom(Date.now()), ...toDeviceFields(p) };
   if (uid) data.uid = uid;
   await setDoc(doc(db, 'push_tokens', token), data, { merge: true });
   const st = { token, topics, platform: platform() };
@@ -101,6 +101,11 @@ export const updatePrefs = async (prefs: NotifPrefs, uid?: string | null): Promi
 };
 
 const RENEW_KEY = 'lagosgo_push_renew_v1';
+const OPENS_FROM_KEY = 'lagosgo_opens_from_v1';
+/** Desde quando este aparelho mede a abertura dos avisos (guardado uma vez; sobrevive a troca de token). */
+const opensFrom = (now: number): string => {
+  try { const v = localStorage.getItem(OPENS_FROM_KEY); if (v) return v; const n = new Date(now).toISOString(); localStorage.setItem(OPENS_FROM_KEY, n); return n; } catch { return new Date(now).toISOString(); }
+};
 const RENEW_EVERY_MS = 12 * 60 * 60 * 1000;
 
 /**
@@ -119,7 +124,7 @@ export const syncOnOpen = async (uid?: string | null, now = Date.now()): Promise
   }
   const s = savedPush();
   if (s) {
-    const fields: Record<string, unknown> = { token: s.token, platform: platform(), updatedAt: new Date(now).toISOString(), lang: navigator.language || 'pt-BR', ...(prefs ? toDeviceFields(prefs) : {}) };
+    const fields: Record<string, unknown> = { token: s.token, platform: platform(), updatedAt: new Date(now).toISOString(), lang: navigator.language || 'pt-BR', opensFrom: opensFrom(now), ...(prefs ? toDeviceFields(prefs) : {}) };
     if (uid) fields.uid = uid;
     let current = s.token;
     try {

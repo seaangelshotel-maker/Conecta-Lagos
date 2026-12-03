@@ -481,10 +481,10 @@ service cloud.firestore {
     // envio e pausa) são gravados apenas pelo servidor (Admin SDK) e o aparelho não consegue alterá-los.
     function pushDeviceKeys() {
       return ['token', 'topics', 'platform', 'updatedAt', 'lang', 'uid',
-              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads', 'profile', 'dest'];
+              'cityId', 'follow', 'interests', 'quiet', 'freq', 'ads', 'profile', 'dest', 'opensFrom'];
     }
     function pushServerKeys() {
-      return ['sentDay', 'sentToday', 'recent', 'pausedUntil'];
+      return ['sentDay', 'sentToday', 'recent', 'pausedUntil', 'fatigueUntil'];
     }
     function pushDataValid(d, token) {
       return d.token == token
@@ -498,6 +498,7 @@ service cloud.firestore {
         && (!('interests' in d) || (d.interests is list && d.interests.size() <= 10))
         && (!('profile' in d) || d.profile == null || d.profile in ['morador', 'visitante', 'planejando'])
         && (!('dest' in d) || (d.dest is list && d.dest.size() <= 7))
+        && (!('opensFrom' in d) || isShortString(d.opensFrom, 40))
         && (!('freq' in d) || d.freq in ['normal', 'menos'])
         && (!('quiet' in d) || (d.quiet is map && d.quiet.keys().hasOnly(['from', 'to'])
               && d.quiet['from'] is int && d.quiet['from'] >= 0 && d.quiet['from'] <= 23
@@ -541,6 +542,19 @@ service cloud.firestore {
       allow read: if isAuthenticated() && id == uid();
       allow create, update: if isAuthenticated() && id == uid() && notifPrefsValid(request.resource.data, id);
       allow delete: if isAuthenticated() && id == uid();
+    }
+
+    // Aberturas de avisos (uma por aparelho e por aviso: o id junta os dois, então não dá para contar duas vezes).
+    // O aparelho só cria; o código do aparelho é derivado do token (nunca o token). Só o admin lê.
+    match /notif_opens/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['ref', 'deviceKey', 'uid', 'at', 'day'])
+        && isShortString(request.resource.data.ref, 64) && request.resource.data.ref.matches('^n_[A-Za-z0-9_-]+$')
+        && isShortString(request.resource.data.deviceKey, 16) && request.resource.data.deviceKey.size() == 16
+        && id == request.resource.data.ref + '_' + request.resource.data.deviceKey
+        && isShortString(request.resource.data.at, 40) && isShortString(request.resource.data.day, 10)
+        && (!('uid' in request.resource.data) || (isAuthenticated() && request.resource.data.uid == uid()));
+      allow update, delete: if false;
     }
 
     // Registro das rodadas da automação orgânica (e a trava de execução). Só o admin lê; só o servidor (Admin SDK) grava.

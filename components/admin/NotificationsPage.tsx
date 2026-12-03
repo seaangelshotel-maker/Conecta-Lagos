@@ -6,10 +6,11 @@ import { useNotification } from '../NotificationSystem';
 import { getPublishedEvents } from '../../services/eventService';
 import { getCoupons, getBlogPosts } from '../../services/dataService';
 import { listPublicOpportunities } from '../../services/opportunityService';
-import { DeviceNumbers, CampaignConnections } from './NotifNumbers';
+import { DeviceNumbers, CampaignConnections, CampaignOpens } from './NotifNumbers';
 import { NotifSwitch } from './NotifSwitch';
 import { QueueList } from './QueueList';
 import { AutoPanel } from './AutoPanel';
+import { FATIGUE_SENDS, FATIGUE_PAUSE_DAYS, INACTIVE_DAYS } from '../../services/notifHealth';
 import { DAILY_MAX, INFORMATIVE_PER_DAY, INFORMATIVE_PER_WEEK, INFORMATIVE_PER_WEEK_LESS, PROMO_MIN_DAYS, SUBJECT_REPEAT_DAYS } from '../../services/notifGate';
 import { GENERATORS, generatePush, TITLE_MAX, BODY_MAX, GeneratorId, PushDraft } from '../../services/pushGenerator';
 
@@ -166,6 +167,8 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
               <li><b>Promocional</b> (Ads): 1 a cada {PROMO_MIN_DAYS} dias, só com consentimento próprio, nunca no mesmo dia de um informativo.</li>
               <li>Silêncio das 22h às 8h (ou o horário que a pessoa escolheu), para todas as classes.</li>
               <li>O mesmo assunto não repete em {SUBJECT_REPEAT_DAYS} dias, nem um aviso reescrito quase igual a um recente.</li>
+              <li>Quem recebe {FATIGUE_SENDS} avisos (fora os essenciais) e não abre nenhum descansa {FATIGUE_PAUSE_DAYS} dias. Só vale onde a abertura é medida; não abrir não diz que a pessoa não gosta do tema.</li>
+              <li>Aparelho que não renova o registro há {INACTIVE_DAYS} dias sai da base (as escolhas da conta ficam guardadas).</li>
               <li>A pessoa pode desligar temas, escolher cidades e pausar.</li>
             </ul>
           </div>
@@ -191,7 +194,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
               <p className="font-black text-sm text-ocean-950">{c.title}</p>
               <p className="text-xs text-slate-600">{c.body}</p>
               <p className="text-[11px] text-slate-400 mt-1">{new Date(c.at).toLocaleString('pt-BR')} · {c.topic} · enviado para {c.sent}{c.failed ? ` (${c.failed} falhas)` : ''}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5"><CampaignConnections campaignId={c.id} hasRef={!!c.ref} /></p>
+              <p className="text-[11px] text-slate-500 mt-0.5"><CampaignConnections campaignId={c.id} hasRef={!!c.ref} /> · <CampaignOpens campaignId={c.id} sent={c.sent} /></p>
             </div>
           ))}
         </div>

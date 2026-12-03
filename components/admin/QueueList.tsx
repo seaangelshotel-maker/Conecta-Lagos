@@ -5,7 +5,7 @@ import { useNotification } from '../NotificationSystem';
 import { REGION_MUNICIPALITIES } from '../../services/regionGeo';
 import { QueueItem, QueueStatus, STATUS_LABEL, renderPush } from '../../services/notifQueue';
 import { listQueue, setQueueStatus, sendQueueNow } from '../../services/notifQueueService';
-import { CampaignConnections } from './NotifNumbers';
+import { CampaignConnections, CampaignOpens } from './NotifNumbers';
 
 const BADGE: Record<QueueStatus, string> = {
   rascunho: 'bg-slate-100 text-slate-600', aguardando: 'bg-amber-50 text-amber-700', aprovado: 'bg-emerald-50 text-emerald-700',
@@ -75,7 +75,7 @@ export const QueueList: React.FC<{
             {it.status === 'cancelado' && it.cancelReason && <p className="text-[11px] text-slate-400">Cancelada: {it.cancelReason}.</p>}
             <p className="text-[11px] text-slate-400">Público: {cityNames(it.audience.cities)} · criada em {new Date(it.createdAt).toLocaleDateString('pt-BR')}</p>
             {it.result && (
-              <p className="text-xs text-slate-700" data-testid={`${testPrefix}-result`}>Enviado para <b>{it.result.sent}</b> de {it.result.eligible} aparelho(s) elegíveis{it.result.failed ? ` · ${it.result.failed} falhas` : ''} · <CampaignConnections campaignId={it.id} hasRef /></p>
+              <p className="text-xs text-slate-700" data-testid={`${testPrefix}-result`}>Enviado para <b>{it.result.sent}</b> de {it.result.eligible} aparelho(s) elegíveis{it.result.failed ? ` · ${it.result.failed} falhas` : ''} · <CampaignConnections campaignId={it.id} hasRef /> · <CampaignOpens campaignId={it.id} sent={it.result.sent} /></p>
             )}
             <div className="flex flex-wrap gap-2 pt-1">
               {it.status === 'rascunho' && <Btn busy={busyId === it.id} onClick={() => move(it, 'aguardando')} strong>Enviar para aprovação</Btn>}

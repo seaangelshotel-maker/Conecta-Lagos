@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import { goToLink, useInboxUnread } from '../services/inboxService';
 import { isNative } from '../services/native';
+import { recordNotifOpen } from '../services/notifOpens';
 
 /** Botão do sino com a bolinha de não lidos. Abre a página de avisos. */
 export const BellButton: React.FC<{ uid?: string | null; onClick: () => void; className?: string }> = ({ uid, onClick, className = '' }) => {
@@ -21,7 +22,7 @@ export const PushTapHandler: React.FC = () => {
     const P = (window as any).Capacitor?.Plugins?.PushNotifications;
     let handle: any;
     Promise.resolve(P?.addListener?.('pushNotificationActionPerformed', (a: any) => {
-      const link = a?.notification?.data?.link; if (typeof link === 'string' && link.startsWith('/')) goToLink(link);
+      const link = a?.notification?.data?.link; if (typeof link === 'string' && link.startsWith('/')) { recordNotifOpen(link).catch(() => undefined); goToLink(link); }
     })).then(h => { handle = h; }).catch(() => {});
     return () => { try { handle?.remove?.(); } catch { /* ok */ } };
   }, []);

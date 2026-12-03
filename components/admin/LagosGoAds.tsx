@@ -12,7 +12,7 @@ import { QueueList } from './QueueList';
 import { NotifSwitch } from './NotifSwitch';
 
 const WHY: Record<ExcludeReason, string> = {
-  consentimento: 'não aceitaram ofertas de parceiros', tema: 'tema diferente', cidade: 'cidade diferente', pausado: 'avisos pausados',
+  consentimento: 'não aceitaram ofertas de parceiros', tema: 'tema diferente', cidade: 'cidade diferente', pausado: 'avisos pausados', fadiga: 'em pausa por cansaço (muitos avisos sem abrir)',
   limite_diario: 'já receberam o máximo de hoje', limite_patrocinada: 'receberam patrocinado nos últimos 10 dias', silencio: 'horário de silêncio',
   ja_enviado: 'já receberam este aviso', limite_informativo: 'já receberam um aviso informativo hoje', limite_semanal: 'chegaram ao limite de informativos da semana',
   promocional_no_dia: 'recebem promocional e informativo em dias diferentes', assunto_repetido: 'já receberam este assunto há pouco', muito_parecido: 'já receberam um aviso quase igual',

@@ -38,3 +38,16 @@ export const CampaignConnections: React.FC<{ campaignId: string; hasRef: boolean
   if (n === 'erro') return <span className="text-red-600">conexões: erro ao contar</span>;
   return <span>conexões geradas: <b>{n}</b></span>;
 };
+
+/** Aberturas confiáveis do aviso: 1 por aparelho (o app grava ao abrir pelo link do aviso). Nunca estimado. */
+export const CampaignOpens: React.FC<{ campaignId: string; sent?: number }> = ({ campaignId, sent }) => {
+  const [n, setN] = useState<number | null | 'erro'>(null);
+  useEffect(() => {
+    getCountFromServer(query(collection(db, 'notif_opens'), where('ref', '==', `n_${campaignId}`)))
+      .then(s => setN(s.data().count)).catch(() => setN('erro'));
+  }, [campaignId]);
+  if (n === null) return <span className="text-slate-400">aberturas: contando…</span>;
+  if (n === 'erro') return <span className="text-red-600">aberturas: erro ao contar</span>;
+  const rate = sent && sent > 0 ? ` (${Math.round((n / sent) * 100)}% dos enviados)` : '';
+  return <span data-testid="opens-count">aberturas: <b>{n}</b>{rate} <span className="text-slate-400">· só aparelhos com a medição ativa</span></span>;
+};

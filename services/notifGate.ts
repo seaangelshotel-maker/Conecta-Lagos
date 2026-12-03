@@ -50,6 +50,10 @@ export interface DeviceInfo {
   sentToday?: number;
   recent?: RecentSend[];
   pausedUntil?: string;
+  /** Pausa por cansaço (servidor): vale só para informativo e promocional; o essencial (lembrete pedido) continua. */
+  fatigueUntil?: string;
+  /** Desde quando a abertura dos avisos neste aparelho é medida (o app grava). Sem isso, nunca há pausa por cansaço. */
+  opensFrom?: string;
 }
 
 /** O que vai ser enviado, na linguagem do portão. `key` identifica este aviso (nunca vai duas vezes ao mesmo aparelho). */
@@ -70,7 +74,7 @@ export interface GateNotice {
 }
 
 export type ExcludeReason =
-  | 'consentimento' | 'tema' | 'cidade' | 'pausado' | 'ja_enviado'
+  | 'consentimento' | 'tema' | 'cidade' | 'pausado' | 'fadiga' | 'ja_enviado'
   | 'limite_diario' | 'limite_informativo' | 'limite_semanal'
   | 'limite_patrocinada' | 'promocional_no_dia' | 'assunto_repetido' | 'muito_parecido' | 'silencio';
 
@@ -116,6 +120,7 @@ export const gateReason = (n: GateNotice, d: DeviceInfo, now: number, opts: { ig
     if (!n.cities.some(c => mine.has(c))) return 'cidade';
   }
   if (d.pausedUntil && Date.parse(d.pausedUntil) > now) return 'pausado';
+  if (n.cls !== 'essencial' && d.fatigueUntil && Date.parse(d.fatigueUntil) > now) return 'fadiga';
   const recent = d.recent || [];
   if (recent.some(r => r.key === n.key)) return 'ja_enviado';
   if (todayTotal(d, now) >= DAILY_MAX) return 'limite_diario';

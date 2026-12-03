@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, FlaskConical, ListPlus } from 'lucide-react';
 import { useNotification } from '../NotificationSystem';
-import { simulateAutomation, runAutomation, listRuns, AutoPlan, RunLog } from '../../services/notifAutoService';
+import { simulateAutomation, runAutomation, listRuns, AutoPlan, RunLog, HygieneRow } from '../../services/notifAutoService';
 import { NotifSwitch } from './NotifSwitch';
 import { auth } from '../../services/firebase';
 import { getNotifSettings, saveNotifSettings } from '../../services/notifSettingsService';
@@ -12,8 +12,9 @@ import type { QueueItem } from '../../services/notifQueue';
 import { DETECTOR_LABEL, SCORE_THRESHOLD } from '../../services/notifCandidates';
 
 const BLOCK_LABEL: Record<string, string> = {
-  tema: 'tema desligado', cidade: 'outra cidade', silencio: 'horário de silêncio', limite_diario: 'teto diário', limite_informativo: 'cota de informativos',
-  repetido: 'assunto repetido', parecido: 'aviso parecido', pausado: 'pausado', consentimento: 'sem consentimento', nota_baixa: `nota abaixo de ${SCORE_THRESHOLD}`,
+  tema: 'tema desligado', cidade: 'outra cidade', silencio: 'horário de silêncio', limite_diario: 'teto diário', limite_informativo: 'cota de informativos do dia',
+  limite_semanal: 'cota de informativos da semana', assunto_repetido: 'assunto repetido', muito_parecido: 'aviso parecido', ja_enviado: 'já recebeu', pausado: 'pausado',
+  fadiga: 'pausa por cansaço', consentimento: 'sem consentimento', promocional_no_dia: 'dia de promocional', limite_patrocinada: 'cota de patrocinado', nota_baixa: `nota abaixo de ${SCORE_THRESHOLD}`,
 };
 
 /** Automação orgânica: o que seria avisado agora e para quantos aparelhos. Simulação: nada é enviado. */
@@ -65,7 +66,7 @@ export const AutoPanel: React.FC = () => {
   const [plan, setPlan] = useState<AutoPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [runBusy, setRunBusy] = useState(false);
-  const [runs, setRuns] = useState<RunLog[] | null>(null);
+  const [runs, setRuns] = useState<(RunLog | HygieneRow)[] | null>(null);
   const [last, setLast] = useState<RunLog | null>(null);
   const loadRuns = () => listRuns().then(setRuns).catch(() => setRuns([]));
   useEffect(() => { loadRuns(); }, []);
@@ -108,9 +109,13 @@ export const AutoPanel: React.FC = () => {
         <p className="font-black text-sm text-ocean-950">Últimas rodadas</p>
         {!runs && <Loader2 size={14} className="animate-spin text-slate-400" />}
         {runs && runs.length === 0 && <p className="text-xs text-slate-500">Nenhuma rodada registrada ainda.</p>}
-        {runs?.map(r => (
+        {runs?.map(r => 'kind' in r ? (
+          <p key={r.id} className="text-[11px] text-slate-600" data-testid="auto-hyg-row">
+            {new Date(r.at).toLocaleString('pt-BR')} · higiene da base · {r.devices} aparelho(s) · {r.fatigued} em pausa por cansaço · {r.cleaned} removido(s) por inatividade
+          </p>
+        ) : (
           <p key={r.id} className="text-[11px] text-slate-600" data-testid="auto-run-row">
-            {new Date(r.at).toLocaleString('pt-BR')} · {r.trigger === 'relogio' ? 'relógio' : 'manual'} · {r.status === 'ok' ? `${r.proposed} proposta(s), ${r.existing} já existiam` : r.status === 'pulado' ? `pulada (${REASON[r.reason || ''] || r.reason})` : `erro: ${r.error}`} · {r.ms} ms
+            {new Date(r.at).toLocaleString('pt-BR')} · {r.trigger === 'relogio' ? 'relógio' : 'manual'} · {r.status === 'ok' ? `${r.proposed} proposta(s), ${r.existing} já existiam${r.autoSent ? `, ${r.autoSent} enviada(s) automaticamente` : ''}` : r.status === 'pulado' ? `pulada (${REASON[r.reason || ''] || r.reason})` : `erro: ${r.error}`} · {r.ms} ms
           </p>
         ))}
       </div>
