@@ -5,7 +5,7 @@
 import { getMessaging } from 'firebase-admin/messaging';
 import { adminDb, getAdminApp, isAdminToken, verifyRequestUser } from './firebaseAdmin.js';
 import { Req, Res, sendJson, readJsonBody, methodNotAllowed } from './http.js';
-import { safeLink } from './pushLink.js';
+import { safeLink, withRef } from './pushLink.js';
 import { addBroadcastToInbox } from './inbox.js';
 import { MAX_PUSH_PER_DAY, limitReached, startOfDayBRT } from './pushLimit.js';
 
@@ -30,6 +30,8 @@ export const handlePushSend = async (req: Req, res: Res) => {
   try {
     getAdminApp();
     const db = adminDb();
+    const campaignDoc = db.collection('push_campaigns').doc();
+    const trackedLink = withRef(link, `n_${campaignDoc.id}`);
     const q = topic === 'todos' ? db.collection('push_tokens') : db.collection('push_tokens').where('topics', 'array-contains', topic);
     const snap = await q.get();
     const tokens = snap.docs.map(d => d.id);
@@ -46,8 +48,8 @@ export const handlePushSend = async (req: Req, res: Res) => {
       const r = await getMessaging().sendEachForMulticast({
         tokens: chunk,
         notification: { title, body: text },
-        data: { link, title, body: text },
-        webpush: { fcmOptions: { link }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' } },
+        data: { link: trackedLink, title, body: text, campaignId: campaignDoc.id },
+        webpush: { fcmOptions: { link: trackedLink }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' } },
         android: { priority: 'high', notification: { clickAction: 'FCM_PLUGIN_ACTIVITY' } },
         apns: { payload: { aps: { sound: 'default' } } },
       });
@@ -56,9 +58,9 @@ export const handlePushSend = async (req: Req, res: Res) => {
     }
     await Promise.all(dead.map(t => db.collection('push_tokens').doc(t).delete().catch(() => undefined)));
     const at = new Date().toISOString();
-    await db.collection('push_campaigns').add({ title, body: text, link, topic, sent, failed, removed: dead.length, by: token.uid, at });
+    await campaignDoc.set({ title, body: text, link, ref: `n_${campaignDoc.id}`, topic, sent, failed, removed: dead.length, by: token.uid, at });
     // Cópia para o sininho do app; se falhar, o envio já foi feito e segue valendo.
-    await addBroadcastToInbox(db, { title, body: text, link, at }).catch(e => console.error('[push-send] sininho:', String(e?.message || e).slice(0, 200)));
+    await addBroadcastToInbox(db, { title, body: text, link: trackedLink, at }).catch(e => console.error('[push-send] sininho:', String(e?.message || e).slice(0, 200)));
     return sendJson(res, 200, { recipients: tokens.length, sent, failed, removed: dead.length });
   } catch (e: any) {
     const code = String(e?.code || e?.errorInfo?.code || 'desconhecido');

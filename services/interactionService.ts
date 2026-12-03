@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { InteractionEvent, InteractionType } from '../types';
+import { packRef, readRef } from './refAttribution';
 
 const SESSION_STORAGE_KEY = 'lagos_go_sid_v1';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -50,13 +51,13 @@ export const captureReferral = () => {
     try {
         const params = new URLSearchParams(window.location.search);
         const ref = params.get('ref') || params.get('utm_source');
-        if (ref) localStorage.setItem(REF_STORAGE_KEY, ref.slice(0, 64));
+        if (ref) localStorage.setItem(REF_STORAGE_KEY, packRef(ref));
     } catch { /* sem armazenamento disponível */ }
 };
 
 const getReferral = (): string | undefined => {
     try {
-        return localStorage.getItem(REF_STORAGE_KEY) || undefined;
+        return readRef(localStorage.getItem(REF_STORAGE_KEY));
     } catch {
         return undefined;
     }

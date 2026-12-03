@@ -24,3 +24,22 @@ test('trava de avisos: o dia começa à meia-noite de Brasília e o limite barra
   assert.equal(limitReached(MAX_PUSH_PER_DAY - 1), false);
   assert.equal(limitReached(MAX_PUSH_PER_DAY), true);
 });
+
+import { withRef } from '../server/pushLink';
+import { readRef, packRef, REF_WINDOW_MS } from '../services/refAttribution';
+
+test('withRef acrescenta a origem do aviso mantendo parâmetros e âncora; link externo vira Home', () => {
+  assert.equal(withRef('/guia/x', 'n_abc'), '/guia/x?ref=n_abc');
+  assert.equal(withRef('/eventos?cidade=cabo-frio#hoje', 'n_abc'), '/eventos?cidade=cabo-frio&ref=n_abc#hoje');
+  assert.equal(withRef('/a?ref=velho', 'n_abc'), '/a?ref=n_abc');
+  assert.equal(withRef('https://evil.com', 'n_abc'), '/?ref=n_abc');
+});
+
+test('origem da visita vale 7 dias; valor antigo sem data e datas estranhas são descartados', () => {
+  const t0 = Date.parse('2026-12-03T12:00:00Z');
+  assert.equal(readRef(packRef('n_abc', t0), t0 + REF_WINDOW_MS - 1000), 'n_abc');
+  assert.equal(readRef(packRef('n_abc', t0), t0 + REF_WINDOW_MS + 1000), undefined);
+  assert.equal(readRef('instagram', t0), undefined);
+  assert.equal(readRef(null, t0), undefined);
+  assert.equal(readRef(packRef('x', t0 + 3600_000), t0), undefined);
+});
