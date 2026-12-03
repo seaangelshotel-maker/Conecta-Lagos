@@ -11,6 +11,7 @@ import { MAX_PUSH_PER_DAY, limitReached, startOfDayBRT } from './pushLimit.js';
 import { deliver, loadDevices, loadNotifSettings, preview, DeliverError } from './notifDeliver.js';
 import { switchBlock, SWITCH_MESSAGE } from '../services/notifSettings.js';
 import { GateNotice, subjectFromLink } from '../services/notifGate.js';
+import { simulateAuto } from './notifAuto.js';
 
 const TOPICS = ['cupons', 'materias', 'eventos', 'ajuda', 'todos'];
 
@@ -30,6 +31,16 @@ export const handlePushSend = async (req: Req, res: Res) => {
       if (e instanceof QueueError) return sendJson(res, e.status, { error: e.message });
       console.error('[queue-send] falha:', String(e?.code || ''), String(e?.message || e).slice(0, 300));
       return sendJson(res, 500, { error: 'Falha ao enviar o aviso da fila. Confira o resultado no painel e as credenciais do Firebase.' });
+    }
+  }
+  if (body.action === 'auto-simulate') {
+    // Simulação da automação orgânica: só leitura. Não envia, não reserva e não grava nada.
+    try {
+      getAdminApp();
+      return sendJson(res, 200, await simulateAuto(adminDb()));
+    } catch (e: any) {
+      console.error('[auto-simulate] falha:', String(e?.code || ''), String(e?.message || e).slice(0, 300));
+      return sendJson(res, 500, { error: 'Não consegui simular agora. Confira as credenciais do Firebase na Vercel.' });
     }
   }
   const title = String(body.title || '').trim().slice(0, 80);

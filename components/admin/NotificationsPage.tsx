@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Bell, Send, Loader2, Sparkles, History, Copy, Activity, ListChecks } from 'lucide-react';
+import { ArrowLeft, Bell, Send, Loader2, Sparkles, History, Copy, Activity, ListChecks, FlaskConical } from 'lucide-react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { useNotification } from '../NotificationSystem';
@@ -9,6 +9,7 @@ import { listPublicOpportunities } from '../../services/opportunityService';
 import { DeviceNumbers, CampaignConnections } from './NotifNumbers';
 import { NotifSwitch } from './NotifSwitch';
 import { QueueList } from './QueueList';
+import { AutoPanel } from './AutoPanel';
 import { DAILY_MAX, INFORMATIVE_PER_DAY, INFORMATIVE_PER_WEEK, INFORMATIVE_PER_WEEK_LESS, PROMO_MIN_DAYS, SUBJECT_REPEAT_DAYS } from '../../services/notifGate';
 import { GENERATORS, generatePush, TITLE_MAX, BODY_MAX, GeneratorId, PushDraft } from '../../services/pushGenerator';
 
@@ -22,7 +23,7 @@ interface Campaign { id: string; title: string; body: string; topic: string; sen
 /** Página do admin: gerar avisos por categoria, ver como fica no celular e enviar (máx. 2 por dia). */
 export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { notify } = useNotification();
-  const [tab, setTab] = useState<'create' | 'estado' | 'fila' | 'history'>('create');
+  const [tab, setTab] = useState<'create' | 'estado' | 'auto' | 'fila' | 'history'>('create');
   const [f, setF] = useState({ title: '', body: '', link: '/', topic: 'todos' });
   const [loadingGen, setLoadingGen] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -96,7 +97,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
         {usage && <span data-testid="push-usage" className={`text-xs font-black px-3 py-1.5 rounded-full ${usage.sentToday >= usage.limit ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{usage.sentToday} de {usage.limit} avisos hoje</span>}
       </div>
       <div className="flex gap-2">
-        {([['create', 'Criar', Sparkles], ['estado', 'Estado e regras', Activity], ['fila', 'Fila', ListChecks], ['history', 'Histórico', History]] as const).map(([id, label, Icon]) => (
+        {([['create', 'Criar', Sparkles], ['estado', 'Estado e regras', Activity], ['auto', 'Automação', FlaskConical], ['fila', 'Fila', ListChecks], ['history', 'Histórico', History]] as const).map(([id, label, Icon]) => (
           <button key={id} onClick={() => setTab(id)} className={`h-10 px-4 rounded-xl text-sm font-black flex items-center gap-2 ${tab === id ? 'bg-ocean-600 text-white' : 'bg-slate-100 text-slate-600'}`}><Icon size={15} /> {label}</button>
         ))}
       </div>
@@ -171,6 +172,8 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
           <DeviceNumbers />
         </div>
       )}
+
+      {tab === 'auto' && <AutoPanel />}
 
       {tab === 'fila' && (
         <QueueList scope="organico" accent="ocean" testPrefix="org"

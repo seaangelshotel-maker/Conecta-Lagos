@@ -41,6 +41,7 @@ export interface DeviceInfo {
   cityId?: string | null;
   follow?: string[];
   dest?: string[];
+  interests?: string[];
   quiet?: QuietHours;
   freq?: NotifFreq;
   ads?: AdsConsent | null;
