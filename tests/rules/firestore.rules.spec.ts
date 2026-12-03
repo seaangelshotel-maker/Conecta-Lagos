@@ -335,3 +335,34 @@ test('push: só admin lê; qualquer aparelho pode se descadastrar', async () => 
     await assertSucceeds(getDoc(doc(as('adm'), 'push_tokens/tk1')));
     await assertSucceeds(deleteDoc(doc(as(null), 'push_tokens/tk1')));
 });
+
+// ---- Fila de notificações (notif_queue) ----
+const qItem = (id: string, extra: Record<string, unknown> = {}) => ({
+    id, kind: 'organica', status: 'rascunho', ref: 'n_' + id, title: 'Evento hoje', body: 'Tem música na praça.', link: '/eventos',
+    audience: { cities: ['cabo-frio'], topic: 'todos' }, createdBy: 'adm', createdAt: '2026-12-03T10:00:00Z', ...extra,
+});
+const qSponsor = { businessId: 'ana', businessName: 'Barco Azul', bonus: true };
+test('fila: só admin cria; usuário comum e anônimo não leem nem criam', async () => {
+    await assertSucceeds(setDoc(doc(as('adm'), 'notif_queue/q1'), qItem('q1')));
+    await assertFails(setDoc(doc(as('bruno'), 'notif_queue/q2'), qItem('q2', { createdBy: 'bruno' })));
+    await assertFails(getDoc(doc(as('bruno'), 'notif_queue/q1')));
+    await assertFails(getDoc(doc(as(null), 'notif_queue/q1')));
+});
+test('fila: patrocinada só como bonificação com empresa; normal não leva patrocinador', async () => {
+    await assertSucceeds(setDoc(doc(as('adm'), 'notif_queue/q3'), qItem('q3', { kind: 'patrocinada', sponsor: qSponsor })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q4'), qItem('q4', { kind: 'patrocinada', sponsor: { ...qSponsor, bonus: false } })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q5'), qItem('q5', { kind: 'patrocinada' })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q6'), qItem('q6', { sponsor: qSponsor })));
+});
+test('fila: admin não grava enviando/enviado nem resultado; link externo e ref errado barrados', async () => {
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q7'), qItem('q7', { status: 'enviado' })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q8'), qItem('q8', { link: 'https://x.com' })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/q9'), qItem('q9', { link: '//x.com' })));
+    await assertFails(setDoc(doc(as('adm'), 'notif_queue/qa'), qItem('qa', { ref: 'n_outro' })));
+    await assertSucceeds(setDoc(doc(as('adm'), 'notif_queue/qb'), qItem('qb')));
+    await assertFails(updateDoc(doc(as('adm'), 'notif_queue/qb'), { status: 'enviando' }));
+    await assertFails(updateDoc(doc(as('adm'), 'notif_queue/qb'), { result: { sent: 99, failed: 0, removed: 0, eligible: 99, at: 'x' } }));
+    await assertSucceeds(updateDoc(doc(as('adm'), 'notif_queue/qb'), { status: 'aguardando' }));
+    await assertSucceeds(updateDoc(doc(as('adm'), 'notif_queue/qb'), { status: 'aprovado', approval: { by: 'adm', at: '2026-12-03T11:00:00Z' } }));
+    await assertFails(updateDoc(doc(as('adm'), 'notif_queue/qb'), { approval: { by: 'outro', at: 'x' } }));
+});

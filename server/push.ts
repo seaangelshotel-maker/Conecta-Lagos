@@ -7,6 +7,7 @@ import { adminDb, getAdminApp, isAdminToken, verifyRequestUser } from './firebas
 import { Req, Res, sendJson, readJsonBody, methodNotAllowed } from './http.js';
 import { safeLink, withRef } from './pushLink.js';
 import { addBroadcastToInbox } from './inbox.js';
+import { sendQueueItem, QueueError } from './notifQueue.js';
 import { MAX_PUSH_PER_DAY, limitReached, startOfDayBRT } from './pushLimit.js';
 
 const TOPICS = ['cupons', 'materias', 'eventos', 'ajuda', 'todos'];
@@ -20,7 +21,16 @@ export const handlePushSend = async (req: Req, res: Res) => {
   if (!token || !(await isAdminToken(token).catch(() => false))) return sendJson(res, 403, { error: 'Apenas o administrador pode enviar notificações.' });
   if (!pushConfigured()) return sendJson(res, 503, { error: 'Envio ainda não configurado: falta a variável FIREBASE_SERVICE_ACCOUNT na Vercel.' });
 
-  const body = await readJsonBody<{ title?: string; body?: string; link?: string; topic?: string; dryRun?: boolean; force?: boolean }>(req).catch(() => ({} as any));
+  const body = await readJsonBody<{ title?: string; body?: string; link?: string; topic?: string; dryRun?: boolean; force?: boolean; action?: string; queueId?: string }>(req).catch(() => ({} as any));
+  if (body.action === 'queue-send') {
+    try {
+      return sendJson(res, 200, await sendQueueItem(String(body.queueId || ''), token.uid));
+    } catch (e: any) {
+      if (e instanceof QueueError) return sendJson(res, e.status, { error: e.message });
+      console.error('[queue-send] falha:', String(e?.code || ''), String(e?.message || e).slice(0, 300));
+      return sendJson(res, 500, { error: 'Falha ao enviar o aviso da fila. Confira o resultado no painel e as credenciais do Firebase.' });
+    }
+  }
   const title = String(body.title || '').trim().slice(0, 80);
   const text = String(body.body || '').trim().slice(0, 240);
   const topic = TOPICS.includes(String(body.topic)) ? String(body.topic) : 'todos';

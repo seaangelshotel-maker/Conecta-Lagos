@@ -515,6 +515,39 @@ service cloud.firestore {
       allow delete: if true;
     }
 
+    // Fila de notificações (Lagos GO Ads / avisos). Só o admin cria e edita rascunhos e aprova.
+    // "enviando", "enviado" e o resultado só o servidor grava (Admin SDK). Beta: patrocinada = bonificação.
+    function queueValid(d, id) {
+      return d.id == id && d.ref == 'n_' + id
+        && d.kind in ['servico', 'editorial', 'organica', 'patrocinada']
+        && isShortString(d.title, 80) && d.title.size() > 0
+        && isShortString(d.body, 240) && d.body.size() > 0
+        && isShortString(d.link, 300) && (d.link == '/' || d.link.matches('^/[^/].*'))
+        && d.audience is map && d.audience.keys().hasOnly(['cities', 'topic'])
+        && d.audience.cities is list && d.audience.cities.size() <= 7
+        && d.audience.topic in ['todos', 'cupons', 'materias', 'eventos', 'ajuda']
+        && (d.kind == 'patrocinada'
+              ? (d.sponsor is map && d.sponsor.keys().hasOnly(['businessId', 'businessName', 'bonus', 'note'])
+                  && isShortString(d.sponsor.businessId, 128) && isShortString(d.sponsor.businessName, 80)
+                  && d.sponsor.bonus == true)
+              : !('sponsor' in d));
+    }
+    match /notif_queue/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['id', 'kind', 'status', 'ref', 'title', 'body', 'link', 'audience', 'sponsor', 'createdBy', 'createdAt', 'scheduleAt'])
+        && request.resource.data.status in ['rascunho', 'aguardando']
+        && request.resource.data.createdBy == uid()
+        && queueValid(request.resource.data, id);
+      allow update: if isAdmin()
+        && resource.data.status in ['rascunho', 'aguardando', 'aprovado', 'rejeitado']
+        && request.resource.data.status in ['rascunho', 'aguardando', 'aprovado', 'rejeitado', 'cancelado']
+        && changedKeys().hasOnly(['status', 'title', 'body', 'link', 'audience', 'sponsor', 'scheduleAt', 'approval'])
+        && queueValid(request.resource.data, id)
+        && (!('approval' in changedKeys()) || request.resource.data.approval.by == uid());
+      allow delete: if isAdmin() && resource.data.status == 'rascunho';
+    }
+
     // Histórico de envios (gravado pelo servidor).
     match /push_campaigns/{id} {
       allow read: if isAdmin();
