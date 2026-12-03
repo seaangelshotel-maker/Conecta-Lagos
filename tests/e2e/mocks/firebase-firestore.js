@@ -158,3 +158,5 @@ export const onSnapshot = (ref, cb) => {
 };
 
 export const runTransaction = async (_db, fn) => { const tx = { get: async (ref) => getDoc(ref), set: (ref, d, o) => { setDoc(ref, d, o); }, update: (ref, d) => { updateDoc(ref, d); }, delete: (ref) => { deleteDoc(ref); } }; return fn(tx); };
+
+export const getCountFromServer = async (ref) => { const s = await getDocs(ref); return { data: () => ({ count: s.size }) }; };

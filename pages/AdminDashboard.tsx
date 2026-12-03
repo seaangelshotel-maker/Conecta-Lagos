@@ -59,6 +59,7 @@ import { LegalSettingsAdmin } from '../components/admin/LegalSettingsAdmin';
 import { PrivacyRequestsAdmin } from '../components/admin/PrivacyRequestsAdmin';
 import { PushAdmin } from '../components/admin/PushAdmin';
 import { NotificationsPage } from '../components/admin/NotificationsPage';
+import { LagosGoAds } from '../components/admin/LagosGoAds';
 import { NewUsersAdmin } from '../components/admin/NewUsersAdmin';
 import { EmailAdmin } from '../components/admin/EmailAdmin';
 import { ClientLimitsAdmin } from '../components/admin/ClientLimitsAdmin';
@@ -96,7 +97,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const [showPlanPreview, setShowPlanPreview] = useState(false);
   const NUDGE_KEY = 'lagos_menu_nudge_v1';
   const [menuNudge, setMenuNudge] = useState(false);
-  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'FUNNEL'>(() => {
+  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'ADS' | 'FUNNEL'>(() => {
     try { const v = new URLSearchParams(window.location.search).get('view'); return v === 'events' ? 'EVENTS' : v === 'tours' ? 'TOURS' : 'HOME'; } catch { return 'HOME'; }
   });
   const [blogAds, setBlogAds] = useState<BlogAd[]>([]);
@@ -777,6 +778,10 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                               <button onClick={() => setView('NOTIFICATIONS')} data-testid="admin-notifications-tile" className="bg-slate-50 hover:bg-ocean-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
                                   <h4 className="font-bold text-ocean-600 mb-1">Notificações</h4>
                                   <p className="text-[10px] md:text-xs text-slate-500">Gere avisos por categoria (eventos, cupons, notícias, ajuda) e envie para o app.</p>
+                              </button>
+                              <button onClick={() => setView('ADS')} data-testid="admin-ads-tile" className="bg-slate-50 hover:bg-orange-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
+                                  <h4 className="font-bold text-orange-600 mb-1">Lagos GO Ads</h4>
+                                  <p className="text-[10px] md:text-xs text-slate-500">Campanhas em nome de empresas parceiras (fase de teste, bonificação): criar, aprovar, enviar e ver resultado.</p>
                               </button>
                               <button onClick={() => setView('TOURS')} data-testid="admin-tours-tile" className="bg-slate-50 hover:bg-ocean-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
                                   <h4 className="font-bold text-ocean-600 mb-1">Passeios e reservas</h4>
@@ -3027,6 +3032,10 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
 
       {view === 'NOTIFICATIONS' && currentUser.role === UserRole.SUPER_ADMIN && (
           <NotificationsPage onBack={() => setView('HOME')} />
+      )}
+
+      {view === 'ADS' && currentUser.role === UserRole.SUPER_ADMIN && (
+          <LagosGoAds onBack={() => setView('HOME')} />
       )}
 
       {view === 'HOME_EDITORIAL' && currentUser.role === UserRole.SUPER_ADMIN && (
