@@ -1489,6 +1489,7 @@ export const saveBusiness = async (b: BusinessProfile) => {
         }
         notifyListeners();
     } catch (error) {
+        if ((error as any)?.userMessage) throw error;
         handleFirestoreError(error, OperationType.WRITE, `businesses/${b.id}`);
     }
 };
