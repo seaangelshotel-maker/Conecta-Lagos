@@ -120,7 +120,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 
 const postDraft = (kind: GeneratorId, category: string, label: string, i: GeneratorInput): PushDraft => {
   const list = (i.posts || [])
-    .filter(p => p.kind !== 'guia' && p.status !== 'draft' && norm(p.category || '') === norm(category))
+    .filter(p => p.kind !== 'guia' && !p.sponsored && p.status !== 'draft' && norm(p.category || '') === norm(category))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   if (!list.length) return empty(kind, `Não há ${label} publicada no Feed.`);
   const p = list[0];

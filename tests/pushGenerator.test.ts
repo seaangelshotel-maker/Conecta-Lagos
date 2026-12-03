@@ -73,3 +73,8 @@ test('todo gerador respeita os limites e só gera links internos válidos', () =
     assert.equal(safeLink(d.link), d.link, `${g.id}: link ${d.link}`);
   }
 });
+
+test('notícia nunca pega matéria patrocinada, mesmo que seja a mais recente da categoria', () => {
+  const posts = [post({ id: 'sp', date: '2026-11-19', title: 'Anúncio', sponsored: { businessId: 'b', businessName: 'X', bonus: true } }), post({})] as any;
+  assert.equal(generatePush('noticia', { posts }).title, 'Obras na Rodovia');
+});

@@ -347,6 +347,8 @@ export interface ImageCredit {
 }
 
 export interface BlogPost {
+  /** Matéria patrocinada (beta: bonificação). Sempre exibida com o rótulo "Patrocinado"; nunca entra nos avisos de notícia. */
+  sponsored?: { businessId: string; businessName: string; bonus: boolean };
   /** Publicação agendada (AAAA-MM-DD): continua rascunho até a data e a rotina diária publica. Vem do Execute Studio. */
   scheduledFor?: string;
   /** Crédito da foto de capa quando ela é de terceiros. */

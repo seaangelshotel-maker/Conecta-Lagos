@@ -348,6 +348,7 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ postId, previewKey, onNa
         {/* Floating title block matching premium editorial styles */}
         <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 max-w-4xl mx-auto text-white">
           <div className="flex gap-2 mb-3">
+            {post.sponsored && <span className="bg-orange-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md" data-testid="sponsored-detail">Patrocinado por {post.sponsored.businessName}</span>}
             <span className="bg-red-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">
               {post.category}
             </span>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Megaphone, Loader2, Send, CheckCircle2, XCircle } from 'lucide-react';
 import { auth } from '../../services/firebase';
-import { getBusinesses } from '../../services/dataService';
+import { getBusinesses, saveBlogPost } from '../../services/dataService';
 import { REGION_MUNICIPALITIES } from '../../services/regionGeo';
 import { useNotification } from '../NotificationSystem';
 import {
@@ -32,6 +32,8 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [devices, setDevices] = useState<DeviceInfo[] | null>(null);
   const [f, setF] = useState({ businessId: '', title: '', body: '', link: '/', cities: [] as string[] });
   const [saving, setSaving] = useState(false);
+  const [type, setType] = useState<'notificacao' | 'materia'>('notificacao');
+  const [m, setM] = useState({ title: '', excerpt: '', content: '', imageUrl: '' });
 
   const reload = () => listQueue().then(setItems).catch(() => { setItems([]); notify('error', 'Não consegui carregar as campanhas.'); });
   useEffect(() => { reload(); /* eslint-disable-next-line */ }, []);
@@ -49,6 +51,26 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const errors = validateDraft(draft, REGION_MUNICIPALITIES.map(m => m.id));
   const est = useMemo(() => devices ? estimateAudience({ kind: 'patrocinada', audience: draft.audience as any }, devices, Date.now(), { ignoreQuiet: true }) : null, [devices, draft.audience]);
   const preview = renderPush({ kind: 'patrocinada', title: f.title || 'Título do aviso', body: f.body || 'O texto aparece aqui.', sponsor: draft.sponsor });
+  const mErrors: string[] = [];
+  if (!biz) mErrors.push('Escolha a empresa parceira.');
+  if (m.title.trim().length < 10) mErrors.push('O título precisa de pelo menos 10 caracteres.');
+  if (m.excerpt.trim().length < 40) mErrors.push('O resumo precisa de pelo menos 40 caracteres.');
+  if (m.content.trim().length < 300) mErrors.push('O texto precisa de pelo menos 300 caracteres.');
+  const saveArticle = async () => {
+    if (mErrors.length || !biz) { notify('warning', mErrors[0] || 'Escolha a empresa.'); return; }
+    setSaving(true);
+    try {
+      const id = `patrocinado-${biz.id}-${Date.now().toString(36)}`.slice(0, 100);
+      await saveBlogPost({
+        id, title: m.title.trim(), excerpt: m.excerpt.trim(), content: m.content.trim(), imageUrl: m.imageUrl.trim(),
+        category: 'Patrocinado', date: new Date().toISOString().slice(0, 10), author: biz.name, tags: ['Patrocinado'],
+        status: 'draft', sponsored: { businessId: biz.id, businessName: biz.name, bonus: true },
+      } as any);
+      notify('success', 'Matéria criada como rascunho. Revise e publique em "Matérias do Feed"; depois divulgue com um aviso.');
+      setM({ title: '', excerpt: '', content: '', imageUrl: '' });
+    } catch (e: any) { notify('error', e?.message || 'Não foi possível salvar a matéria.'); }
+    finally { setSaving(false); }
+  };
   const toggleCity = (id: string) => setF(s => ({ ...s, cities: s.cities.includes(id) ? s.cities.filter(c => c !== id) : [...s.cities, id] }));
 
   const save = async (status: 'rascunho' | 'aguardando') => {
@@ -133,6 +155,35 @@ export const LagosGoAds: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       )}
 
       {tab === 'nova' && (
+        <div className="flex gap-2" data-testid="ads-type">
+          {([['notificacao', 'Aviso no celular'], ['materia', 'Matéria patrocinada']] as const).map(([id, label]) => (
+            <button key={id} onClick={() => setType(id)} data-testid={`ads-type-${id}`} aria-pressed={type === id} className={`h-9 px-4 rounded-full text-xs font-black border ${type === id ? 'bg-orange-50 text-orange-700 border-orange-300' : 'bg-white text-slate-600 border-slate-200'}`}>{label}</button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'nova' && type === 'materia' && (
+        <div className="space-y-3 max-w-2xl" data-testid="ads-article">
+          <label className="block text-xs font-bold text-slate-500">Empresa parceira
+            <select value={f.businessId} onChange={e => setF({ ...f, businessId: e.target.value })} data-testid="ads-article-business" className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="">Escolha a empresa</option>
+              {bizList.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select></label>
+          <label className="block text-xs font-bold text-slate-500">Título
+            <input value={m.title} onChange={e => setM({ ...m, title: e.target.value })} data-testid="ads-article-title" className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" /></label>
+          <label className="block text-xs font-bold text-slate-500">Resumo (aparece no Feed)
+            <textarea rows={2} value={m.excerpt} onChange={e => setM({ ...m, excerpt: e.target.value })} data-testid="ads-article-excerpt" className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" /></label>
+          <label className="block text-xs font-bold text-slate-500">Texto (use ## para subtítulo)
+            <textarea rows={8} value={m.content} onChange={e => setM({ ...m, content: e.target.value })} data-testid="ads-article-content" className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" /></label>
+          <label className="block text-xs font-bold text-slate-500">Foto (endereço da imagem, opcional)
+            <input value={m.imageUrl} onChange={e => setM({ ...m, imageUrl: e.target.value })} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" /></label>
+          <p className="text-[11px] text-slate-500">A matéria sai com o rótulo “Patrocinado por {biz?.name || 'a empresa'}” no Feed e na página. Nasce como rascunho: nada vai ao ar até você publicar.</p>
+          {mErrors.length > 0 && <ul className="text-[11px] text-amber-700 list-disc pl-4" data-testid="ads-article-errors">{mErrors.map(e => <li key={e}>{e}</li>)}</ul>}
+          <Btn busy={saving} onClick={saveArticle} kind="main" testid="ads-article-save">Criar rascunho da matéria</Btn>
+        </div>
+      )}
+
+      {tab === 'nova' && type === 'notificacao' && (
         <div className="grid md:grid-cols-2 gap-5" data-testid="ads-new">
           <div className="space-y-3">
             <label className="block text-xs font-bold text-slate-500">Empresa parceira

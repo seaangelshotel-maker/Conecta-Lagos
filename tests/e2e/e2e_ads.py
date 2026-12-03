@@ -41,6 +41,19 @@ async def main():
         ok('aprovar muda o status e registra quem aprovou', q[0]['status'] == 'aprovado' and q[0]['approval']['by'] == 'adm', str(q))
         ok('aparece o botão Enviar agora', await page.locator('[data-testid=ads-send]').count() == 1)
         await page.screenshot(path='shots/ads.png')
+
+        # ---- matéria patrocinada: nasce como rascunho com o selo ----
+        await page.locator('[data-testid=ads-tab-nova]').click(); await page.wait_for_timeout(500)
+        await page.locator('[data-testid=ads-type-materia]').click(); await page.wait_for_timeout(300)
+        ok('matéria curta demais é barrada com motivo', await page.locator('[data-testid=ads-article-errors] li').count() >= 1)
+        await page.locator('[data-testid=ads-article-business]').select_option('ana')
+        await page.locator('[data-testid=ads-article-title]').fill('Passeio de barco em Arraial do Cabo')
+        await page.locator('[data-testid=ads-article-excerpt]').fill('Saídas diárias da Praia dos Anjos com parada para mergulho.')
+        await page.locator('[data-testid=ads-article-content]').fill('## Como é o passeio\n' + 'Saímos da Praia dos Anjos e seguimos pelas águas claras de Arraial. ' * 6)
+        ok('sem erros quando completa', await page.locator('[data-testid=ads-article-errors]').count() == 0)
+        await page.locator('[data-testid=ads-article-save]').click(); await page.wait_for_timeout(6000)
+        bp = [d for d in await mock_docs(page, 'blog_posts/') if d.get('sponsored')]
+        ok('grava rascunho com selo de patrocínio e bonificação', len(bp) == 1 and bp[0]['status'] == 'draft' and bp[0]['sponsored']['businessId'] == 'ana' and bp[0]['sponsored']['bonus'] is True, str(bp)[:300])
         ok('nenhum erro de JavaScript', not errors, '; '.join(errors)[:300])
         await b.close()
     bad = [r for r in results if not r[1]]

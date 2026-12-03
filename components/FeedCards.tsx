@@ -30,6 +30,7 @@ export const formatDate = (d?: string) => {
 };
 
 export const TypeBadge: React.FC<{ post: BlogPost; className?: string }> = ({ post, className = '' }) => {
+  if (post.sponsored) return <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500 text-white ${className}`} data-type="patrocinado" data-testid="sponsored-badge">Patrocinado</span>;
   const t = TYPE_META[contentType(post)];
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${t.cls} ${className}`} data-type={contentType(post)}>
