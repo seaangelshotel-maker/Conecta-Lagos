@@ -67,6 +67,12 @@ export const QueueList: React.FC<{
             </div>
             <p className="font-black text-sm text-ocean-950">{pr.title}</p>
             <p className="text-xs text-slate-600">{pr.body}</p>
+            {it.auto && (
+              <p className="text-[11px] font-bold text-ocean-700" data-testid={`${testPrefix}-auto-${it.id}`}>
+                Proposta automática · nota {it.auto.score} · iria a {it.auto.reach} aparelho(s) na hora da proposta · vale até {new Date(it.auto.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+              </p>
+            )}
+            {it.status === 'cancelado' && it.cancelReason && <p className="text-[11px] text-slate-400">Cancelada: {it.cancelReason}.</p>}
             <p className="text-[11px] text-slate-400">Público: {cityNames(it.audience.cities)} · criada em {new Date(it.createdAt).toLocaleDateString('pt-BR')}</p>
             {it.result && (
               <p className="text-xs text-slate-700" data-testid={`${testPrefix}-result`}>Enviado para <b>{it.result.sent}</b> de {it.result.eligible} aparelho(s) elegíveis{it.result.failed ? ` · ${it.result.failed} falhas` : ''} · <CampaignConnections campaignId={it.id} hasRef /></p>

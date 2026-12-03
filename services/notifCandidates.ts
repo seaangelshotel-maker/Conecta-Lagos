@@ -226,7 +226,7 @@ const bump = (o: Partial<Record<SimBlock, number>>, k: SimBlock) => { o[k] = (o[
  * Cada envio "fingido" consome a cota do aparelho (e da conta), então o segundo informativo do dia
  * já aparece bloqueado, como aconteceria de verdade. Nenhum dado real é alterado.
  */
-export const simulate = (candidates: Candidate[], devices: DeviceInfo[], now: number, threshold = SCORE_THRESHOLD): SimReport => {
+export const simulate = (candidates: Candidate[], devices: DeviceInfo[], now: number, threshold = SCORE_THRESHOLD, opts: { ignoreQuiet?: boolean } = {}): SimReport => {
   let sim: DeviceInfo[] = devices.map(d => ({ ...d }));
   const reached = new Set<string>();
   const order = [...candidates].sort((a, b) => b.base - a.base || a.id.localeCompare(b.id));
@@ -237,7 +237,7 @@ export const simulate = (candidates: Candidate[], devices: DeviceInfo[], now: nu
     const chosen: string[] = [];
     let top = 0;
     merged.forEach((d, i) => {
-      const why = gateReason(n, d, now);
+      const why = gateReason(n, d, now, opts);
       if (why) { bump(blocked, why); return; }
       const s = scoreFor(c, sim[i], now);
       if (s.score < threshold) { bump(blocked, 'nota_baixa'); return; }
@@ -248,3 +248,23 @@ export const simulate = (candidates: Candidate[], devices: DeviceInfo[], now: nu
   });
   return { at: new Date(now).toISOString(), devices: devices.length, candidates: out, reachedDevices: reached.size, threshold };
 };
+
+// ───────── Proposta automática na fila ─────────
+
+/** O que fica gravado no item da fila quando a rotina o propõe. Serve para: explicar a origem, vencer no fim do dia e filtrar por nota no envio. */
+export interface AutoMeta {
+  candidateId: string; detector: DetectorId; base: number; tags: string[]; cities: string[];
+  /** Maior nota e quantos aparelhos receberiam na hora da proposta (só informação para quem aprova). */
+  score: number; reach: number; runId: string;
+  /** Instante (ms) em que a proposta deixa de valer: o fim do dia de Brasília em que nasceu. */
+  expiresAt: number;
+}
+
+/** Fim do dia (BRT) do instante dado, em ms UTC. */
+export const endOfDayBRT = (now: number): number => Date.parse(`${dateBRT(now, 1)}T03:00:00Z`);
+
+/** Reconstrói o candidato a partir do item da fila, para calcular a nota na hora do envio. */
+export const candidateOf = (a: AutoMeta, item: { title: string; body: string; link: string; audience: { topic: string } }): Candidate => ({
+  id: a.candidateId, detector: a.detector, title: item.title, body: item.body, link: item.link, topic: item.audience.topic,
+  cities: a.cities, tags: a.tags, base: a.base, groupedFrom: [],
+});

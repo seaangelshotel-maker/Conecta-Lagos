@@ -154,7 +154,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
           <NotifSwitch which="geral" />
           <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-1.5">
             <p className="font-black text-sm text-ocean-950">Automação orgânica</p>
-            <p className="text-xs text-slate-600" data-testid="notif-mode">Modo: <b>revisar</b>. A rotina automática (detectar oportunidades e montar a fila sozinha) ainda não foi ligada: nenhum envio automático novo existe. Hoje saem apenas os lembretes diários que a pessoa pediu e os avisos que você cria e envia.</p>
+            <p className="text-xs text-slate-600" data-testid="notif-mode">Modo: <b>revisar</b>. A rotina automática só PROPÕE avisos na Fila (aba Automação) e nasce desligada: nenhum envio automático existe. Saem apenas os lembretes diários que a pessoa pediu e os avisos que você aprova ou cria e envia.</p>
             <p className="text-xs text-slate-500">Os envios do Lagos GO Ads são outro módulo e não alteram nada aqui.</p>
           </div>
           <div className="bg-white border border-slate-100 rounded-2xl p-4 space-y-1.5" data-testid="notif-rules">
@@ -177,7 +177,7 @@ export const NotificationsPage: React.FC<{ onBack: () => void }> = ({ onBack }) 
 
       {tab === 'fila' && (
         <QueueList scope="organico" accent="ocean" testPrefix="org"
-          emptyText="Nenhum aviso orgânico na fila. Os avisos criados na aba Criar são enviados na hora e ficam no Histórico; a fila automática chega junto com a rotina (ainda não ligada)."
+          emptyText="Nenhum aviso orgânico na fila. Os avisos criados na aba Criar são enviados na hora e ficam no Histórico; as propostas da automação (modo revisar) aparecem aqui como “aguardando” para você aprovar."
           sendWarning="Chega a quem tem o tema ligado e está dentro dos limites de frequência." />
       )}
 

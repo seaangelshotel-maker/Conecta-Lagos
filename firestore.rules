@@ -543,6 +543,12 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && id == uid();
     }
 
+    // Registro das rodadas da automação orgânica (e a trava de execução). Só o admin lê; só o servidor (Admin SDK) grava.
+    match /notif_runs/{runId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Fila de notificações (Lagos GO Ads / avisos). Só o admin cria e edita rascunhos e aprova.
     // "enviando", "enviado" e o resultado só o servidor grava (Admin SDK). Beta: patrocinada = bonificação.
     function queueValid(d, id) {

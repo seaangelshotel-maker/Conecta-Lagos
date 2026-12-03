@@ -1,0 +1,21 @@
+name: Automação orgânica (propor avisos)
+# Relógio da automação orgânica do Lagos GO. Só PROPÕE avisos na fila para aprovação (modo revisar); não envia nada.
+# Horários em UTC (Brasília = UTC-3): 11h, 14h, 17h e 20h de Brasília. Só trabalha se o admin ligar a rotina no painel.
+# Precisa dos segredos CRON_SECRET (o mesmo da Vercel). Sem o segredo, o passo falha e nada acontece.
+on:
+  schedule:
+    - cron: '0 14,17,20 * * *'
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  propor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Chamar a automação (modo revisar)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || { echo "Falta o segredo CRON_SECRET"; exit 1; }
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "https://lagosgo.com.br/api/push-reminders?acao=automacao"

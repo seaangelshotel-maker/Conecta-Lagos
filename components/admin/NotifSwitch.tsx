@@ -20,10 +20,17 @@ const COPY = {
     confirmOff: 'Desligar o Lagos GO Ads? Campanhas patrocinadas param. Nada do orgânico é afetado.',
     field: 'adsEnabled' as const,
   },
+  auto: {
+    title: 'Rotina de propostas orgânicas (relógio)',
+    on: 'Ligada. O relógio coloca propostas na Fila para você aprovar. Nada é enviado sem a sua aprovação.',
+    off: 'Desligada (padrão). O relógio não propõe nada. Você ainda pode gerar propostas na mão, na aba Automação.',
+    confirmOff: 'Desligar a rotina de propostas? Os avisos já criados e os lembretes não são afetados.',
+    field: 'autoOrganic' as const,
+  },
 };
 
 /** Interruptor de segurança. "geral" vive na área orgânica; "ads" vive só no módulo Lagos GO Ads: um não depende do outro. */
-export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' }> = ({ which }) => {
+export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' | 'auto' }> = ({ which }) => {
   const { notify } = useNotification();
   const c = COPY[which];
   const [s, setS] = useState<NotifSettings | null>(null);
@@ -31,6 +38,8 @@ export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' }> = ({ which }) => 
   useEffect(() => { getNotifSettings().then(setS).catch(() => notify('error', 'Não consegui ler os interruptores.')); }, []);
   if (!s) return <Loader2 className="animate-spin text-slate-400" />;
   const on = s[c.field];
+  // A rotina nasce desligada: "desligada" é o estado normal, não um alerta.
+  const calm = which === 'auto';
   const toggle = async () => {
     if (on && !window.confirm(c.confirmOff)) return;
     setBusy(true);
@@ -42,13 +51,13 @@ export const NotifSwitch: React.FC<{ which: 'geral' | 'ads' }> = ({ which }) => 
     finally { setBusy(false); }
   };
   return (
-    <div className={`rounded-2xl border p-4 flex items-start gap-3 ${on ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`} data-testid={`switch-${which}`}>
-      <Power size={20} className={on ? 'text-emerald-600' : 'text-red-600'} />
+    <div className={`rounded-2xl border p-4 flex items-start gap-3 ${on ? 'bg-emerald-50 border-emerald-100' : calm ? 'bg-slate-50 border-slate-100' : 'bg-red-50 border-red-100'}`} data-testid={`switch-${which}`}>
+      <Power size={20} className={on ? 'text-emerald-600' : calm ? 'text-slate-500' : 'text-red-600'} />
       <div className="flex-1">
         <p className="font-black text-sm text-ocean-950">{c.title}</p>
         <p className="text-xs text-slate-600" role="status">{on ? c.on : c.off}</p>
       </div>
-      <button onClick={toggle} disabled={busy} data-testid={`switch-${which}-btn`} className={`h-9 px-4 rounded-xl text-xs font-black text-white disabled:opacity-60 ${on ? 'bg-red-600' : 'bg-emerald-600'}`}>
+      <button onClick={toggle} disabled={busy} data-testid={`switch-${which}-btn`} className={`h-9 px-4 rounded-xl text-xs font-black text-white disabled:opacity-60 ${on && !calm ? 'bg-red-600' : on ? 'bg-slate-600' : 'bg-emerald-600'}`}>
         {busy ? '...' : on ? 'Desligar' : 'Ligar'}
       </button>
     </div>

@@ -36,7 +36,7 @@ async def main():
         await open_tile(page, 'admin-notifications-tile')
         await page.get_by_role('button', name='Estado e regras').click(); await page.wait_for_timeout(600)
         est = await page.locator('[data-testid=notif-estado]').inner_text()
-        ok('Estado: modo revisar e nenhum envio automático novo', 'revisar' in await page.locator('[data-testid=notif-mode]').inner_text() and 'nenhum envio automático novo' in est)
+        ok('Estado: modo revisar e nenhum envio automático novo', 'revisar' in await page.locator('[data-testid=notif-mode]').inner_text() and 'nenhum envio automático' in est)
         ok('Estado: regras de frequência (teto 2 por dia, essencial incluso)', '2 avisos por dia' in await page.locator('[data-testid=notif-rules]').inner_text() and 'essenciais' in est)
         ok('Estado: interruptor geral aparece ligado', 'Ligado' in await page.locator('[data-testid=switch-geral]').inner_text())
         ok('Estado: não mostra interruptor do Ads (módulos separados)', await page.locator('[data-testid=switch-ads]').count() == 0)

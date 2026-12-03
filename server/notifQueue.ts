@@ -13,6 +13,8 @@ import { deliver, loadDevices, loadNotifSettings, DeliverError, Sender, fcmSende
 import { switchBlock, SWITCH_MESSAGE } from '../services/notifSettings.js';
 import { REGION_MUNICIPALITIES } from '../services/regionGeo.js';
 import { QueueItem, validateDraft, renderPush, queueNotice } from '../services/notifQueue.js';
+import { AutoMeta, SCORE_THRESHOLD, candidateOf, scoreFor } from '../services/notifCandidates.js';
+import type { DeviceInfo } from '../services/notifGate.js';
 
 export class QueueError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
@@ -39,6 +41,8 @@ export const sendQueueItem = async (
     const snap = await tx.get(ref);
     if (!snap.exists) throw new QueueError(404, 'Aviso não encontrado na fila.');
     const it = { id: snap.id, ...(snap.data() as Omit<QueueItem, 'id'>) } as QueueItem & { lease?: { until: number }; progress?: { sent: number; failed: number } };
+    const auto = (it as any).auto as AutoMeta | undefined;
+    if (auto && auto.expiresAt < now) throw new QueueError(409, 'Esta proposta automática venceu (o assunto era do dia). Descarte e gere de novo se ainda fizer sentido.');
     const liveLease = it.status === 'enviando' && (it.lease?.until || 0) > now;
     if (liveLease) throw new QueueError(409, 'Este aviso já está sendo enviado agora. Aguarde terminar.');
     if (it.status !== 'aprovado' && it.status !== 'enviando') throw new QueueError(409, `Este aviso está "${it.status}". Só dá para enviar o que está aprovado.`);
@@ -53,7 +57,10 @@ export const sendQueueItem = async (
     const devices = await loadDevices(db, item.kind === 'patrocinada' ? undefined : item.audience.topic);
     const { title, body } = renderPush(item);
     const link = withRef(safeLink(item.link), item.ref);
-    const r = await deliver(db, queueNotice(item), { title, body, link, data: { campaignId: item.id, kind: item.kind } }, devices, now, deps.send ?? fcmSender);
+    const auto = (item as any).auto as AutoMeta | undefined;
+    // Proposta automática só vai a quem passa da nota mínima de relevância (a mesma da simulação).
+    const accept = auto ? (d: DeviceInfo) => scoreFor(candidateOf(auto, item), d, now).score >= SCORE_THRESHOLD : undefined;
+    const r = await deliver(db, queueNotice(item), { title, body, link, data: { campaignId: item.id, kind: item.kind } }, devices, now, deps.send ?? fcmSender, accept);
     const result = { sent: before.sent + r.sent, failed: r.failed, removed: r.removed, eligible: r.eligible, excluded: r.excluded, at: new Date().toISOString(), ...(resumed ? { resumed: true } : {}) };
     await ref.update({ status: 'enviado', result, sentBy: adminUid, lease: FieldValue.delete(), progress: FieldValue.delete() });
     return result;

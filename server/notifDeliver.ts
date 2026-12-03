@@ -87,17 +87,21 @@ const release = async (db: Firestore, key: string, ids: string[]) => {
 export const preview = (n: GateNotice, devices: DeviceInfo[], now: number = Date.now()) => selectTargets(n, devices, now);
 
 export const deliver = async (
-  db: Firestore, n: GateNotice, msg: Outgoing, devices: DeviceInfo[], now: number = Date.now(), send: Sender = fcmSender,
+  db: Firestore, n: GateNotice, msg: Outgoing, devices: DeviceInfo[], now: number = Date.now(), send: Sender = fcmSender, accept?: (d: DeviceInfo) => boolean,
 ): Promise<DeliverResult> => {
   // Rede de segurança: mesmo que quem chamou esqueça de checar, interruptor desligado = nada sai.
   const blocked = switchBlock(await loadNotifSettings(db), n.cls);
   if (blocked) return { total: devices.length, eligible: 0, reserved: 0, sent: 0, failed: 0, removed: 0, excluded: {}, blocked };
   const sel = selectTargets(n, devices, now);
-  const out: DeliverResult = { total: sel.total, eligible: sel.targets.length, reserved: 0, sent: 0, failed: 0, removed: 0, excluded: { ...sel.excluded } };
+  // `accept` = filtro extra de quem chama (ex.: nota de relevância mínima). Roda DEPOIS do portão, para que a cota por conta
+  // continue vendo todos os aparelhos da pessoa.
+  const targets = accept ? sel.targets.filter(accept) : sel.targets;
+  const out: DeliverResult = { total: sel.total, eligible: targets.length, reserved: 0, sent: 0, failed: 0, removed: 0, excluded: { ...sel.excluded } };
+  if (targets.length < sel.targets.length) (out.excluded as Record<string, number>).nota_baixa = sel.targets.length - targets.length;
 
   const reserved: DeviceInfo[] = [];
-  for (let i = 0; i < sel.targets.length; i += TX_CHUNK) {
-    const r = await reserve(db, n, sel.targets.slice(i, i + TX_CHUNK), now);
+  for (let i = 0; i < targets.length; i += TX_CHUNK) {
+    const r = await reserve(db, n, targets.slice(i, i + TX_CHUNK), now);
     reserved.push(...r.ok);
     for (const [k, v] of Object.entries(r.excluded)) out.excluded[k as ExcludeReason] = (out.excluded[k as ExcludeReason] || 0) + (v as number);
   }

@@ -4,6 +4,7 @@
  *
  * Beta: campanha patrocinada só existe como BONIFICAÇÃO (sem crédito, sem cobrança), criada e aprovada pelo admin.
  */
+import type { AutoMeta } from './notifCandidates';
 import {
   GateNotice, DeviceInfo, ExcludeReason, SendClass, DAILY_MAX, PROMO_MIN_DAYS, gateReason, selectTargets, subjectFromLink,
 } from './notifGate';
@@ -40,6 +41,9 @@ export interface QueueItem {
   createdAt: string;
   scheduleAt?: string;
   approval?: { by: string; at: string; note?: string };
+  /** Presente só quando a rotina automática (modo revisar) propôs o item. */
+  auto?: AutoMeta;
+  cancelReason?: string;
   result?: { sent: number; failed: number; removed: number; eligible: number; at: string };
 }
 
