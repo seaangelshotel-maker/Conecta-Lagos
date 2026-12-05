@@ -480,7 +480,7 @@ function AppContent() {
       <PushOptIn uid={user?.id} />
       {showChrome && <AppTour page={page} />}
       <PushTapHandler />
-      {showChrome && page !== 'admin-dashboard' && <Saleirinho />}
+      {showChrome && page !== 'admin-dashboard' && <Saleirinho preview={user?.role === UserRole.SUPER_ADMIN} />}
       {showChrome && (
           <NavBar
             currentUser={user}

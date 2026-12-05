@@ -11,7 +11,7 @@ def ok(name, cond, detail=''):
 REPLY = {'reply': 'Tem o Restaurante do Mar em Arraial do Cabo.', 'cards': [{'type': 'lugar', 'id': 'b1', 'title': 'Restaurante do Mar', 'subtitle': 'Restaurantes · Arraial do Cabo', 'link': '/business/b1'}]}
 
 async def seen(ctx):
-    await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1')")
+    await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1'); sessionStorage.setItem('saleirinho_seen','1')")
 
 async def mock(page, enabled=True, chat_status=200):
     sent = []
@@ -67,6 +67,18 @@ async def main():
         await mock(page, enabled=False)
         await page.goto(BASE + '/'); await page.wait_for_timeout(2000)
         ok('Desligado: personagem não aparece', await page.locator('[data-testid=saleirinho-fab]').count() == 0)
+        await ctx.close()
+
+        # ---- entrada aos 10 s ----
+        ctx = await b.new_context(viewport={'width': 390, 'height': 780}, locale='pt-BR')
+        await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1')")
+        page = await ctx.new_page(); await mock(page)
+        await page.goto(BASE + '/'); await page.wait_for_timeout(3000)
+        ok('Antes dos 10 s: nem personagem nem entrada', await page.locator('[data-testid=saleirinho-fab]').count() == 0 and await page.locator('[data-testid=saleirinho-entrada]').count() == 0)
+        await page.wait_for_timeout(8500)
+        ok('Aos ~10 s: ele entra espiando pela lateral', await page.locator('[data-testid=saleirinho-entrada]').count() == 1)
+        await page.wait_for_timeout(4500)
+        ok('Depois: fica no canto e a entrada some', await page.locator('[data-testid=saleirinho-fab]').count() == 1 and await page.locator('[data-testid=saleirinho-entrada]').count() == 0)
         await ctx.close()
 
         # ---- computador ----

@@ -27,7 +27,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1100, 'height': 1000}, locale='pt-BR')
-        await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1')")
+        await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1'); sessionStorage.setItem('saleirinho_seen','1')")
         page = await ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))
         await page.route('**/api/email?action=saleirinho-*', handler)
         await login(page, 'admin@teste.com')
