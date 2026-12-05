@@ -72,7 +72,7 @@ export const Saleirinho: React.FC<{ preview?: boolean }> = ({ preview }) => {
             <div className="flex-1 leading-tight"><div className="font-black text-sm">Saleirinho</div><div className="text-[10px] opacity-90">Guia do Lagos GO · pode errar, confira os detalhes</div></div>
             <button onClick={() => setOpen(false)} aria-label="Fechar" data-testid="saleirinho-close" className="p-1.5 rounded-full hover:bg-white/20"><X size={18} /></button>
           </div>
-          <div className="flex-1 min-h-0"><ChatBody ask={!on && preview ? adminAsk : undefined} greeting={!on && preview ? 'Modo prévia: só você (admin) está vendo o Saleirinho. Ele ainda não está ligado para o público.' : undefined} /></div>
+          <div className="flex-1 min-h-0"><ChatBody onLink={() => setOpen(false)} ask={!on && preview ? adminAsk : undefined} greeting={!on && preview ? 'Modo prévia: só você (admin) está vendo o Saleirinho. Ele ainda não está ligado para o público.' : undefined} /></div>
         </div>
       )}
       {!open && hidden && (

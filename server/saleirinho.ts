@@ -10,7 +10,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import {
   buildSystemPrompt, cleanHistory, cleanLoc, cleanReply, DEFAULT_MODEL, MAX_INSTRUCTIONS, MAX_QUESTION, mergeCards, runTool, TOOLS,
-  type Card, type ChatMsg, type Dataset, type Loc,
+  type Card, type ChatMsg, type More, type Dataset, type Loc,
 } from '../services/saleirinhoRules.js';
 
 export interface SaleirinhoConfig { enabled: boolean; model: string; instructions: string; dailyLimit: number; ipHourly: number; updatedAt?: string; updatedBy?: string }
@@ -115,7 +115,7 @@ const addUsage = async (db: Firestore, now: number, u: { messages: number; promp
 };
 
 // ───────── Conversa ─────────
-export interface AnswerOut { ok: boolean; status: number; reply?: string; cards?: Card[]; error?: string; debug?: { tools: { name: string; args: unknown; found: number }[]; model: string; ms: number; tokens: number; cost: number } }
+export interface AnswerOut { ok: boolean; status: number; reply?: string; cards?: Card[]; more?: More; error?: string; debug?: { tools: { name: string; args: unknown; found: number }[]; model: string; ms: number; tokens: number; cost: number } }
 export interface AnswerIn { question: string; history?: unknown; loc?: unknown; ip: string; source: 'app' | 'admin'; site: string }
 export interface Deps { fetch: Fetch; now?: number; env?: NodeJS.ProcessEnv }
 
@@ -143,6 +143,7 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
   const messages: any[] = [{ role: 'system', content: buildSystemPrompt(cfg.instructions, loc, today) }, ...hist.map((m: ChatMsg) => ({ role: m.role, content: m.content })), { role: 'user', content: question }];
   const trace: { name: string; args: unknown; found: number }[] = [];
   const cards: Card[] = [];
+  let more: More | undefined;
   let pt = 0, ct = 0, cost = 0;
 
   try {
@@ -158,6 +159,7 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
         let args: any = {}; try { args = JSON.parse(c.function?.arguments || '{}'); } catch { /* argumento inválido: ferramenta responde vazio */ }
         const out = runTool(String(c.function?.name || ''), args, ds, today, loc);
         cards.push(...out.cards);
+        if (out.cards.length && out.more) more = out.more;
         trace.push({ name: String(c.function?.name || ''), args, found: out.cards.length });
         messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out.result).slice(0, 12000) });
       }
@@ -170,7 +172,7 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
       logRun(db, { at: new Date(now).toISOString(), source: inp.source, ok: true, q: question.slice(0, 160), model: cfg.model, ms, promptTokens: pt, completionTokens: ct, cost, tools: trace.map(t => t.name), found: cards.length }),
     ]);
     const merged = mergeCards(cards);
-    return { ok: true, status: 200, reply, cards: merged, ...(inp.source === 'admin' ? { debug: { tools: trace, model: cfg.model, ms, tokens: pt + ct, cost } } : {}) };
+    return { ok: true, status: 200, reply, cards: merged, ...(more && merged.length > 1 ? { more } : {}), ...(inp.source === 'admin' ? { debug: { tools: trace, model: cfg.model, ms, tokens: pt + ct, cost } } : {}) };
   } catch (e: any) {
     const msg = String(e?.message || e).slice(0, 240);
     await Promise.all([

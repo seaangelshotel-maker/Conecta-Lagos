@@ -8,7 +8,7 @@ def ok(name, cond, detail=''):
     results.append((name, bool(cond)))
     print(('PASS ' if cond else 'FAIL ') + name + (f' — {detail}' if detail and not cond else ''))
 
-REPLY = {'reply': 'Tem o Restaurante do Mar em Arraial do Cabo.', 'cards': [{'type': 'lugar', 'id': 'b1', 'title': 'Restaurante do Mar', 'subtitle': 'Restaurantes · Arraial do Cabo', 'link': '/business/b1'}]}
+REPLY = {'reply': 'Tem o Restaurante do Mar em Arraial do Cabo.', 'cards': [{'type': 'lugar', 'id': 'b1', 'title': 'Restaurante do Mar', 'subtitle': 'Restaurantes · Arraial do Cabo', 'link': '/business/b1'}, {'type': 'lugar', 'id': 'b2', 'title': 'Outro Lugar', 'link': '/business/b2'}], 'more': {'label': 'Ver mais no guia', 'link': '/descubra?q=comer'}}
 
 async def seen(ctx):
     await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1'); sessionStorage.setItem('saleirinho_seen','1')")
@@ -45,11 +45,15 @@ async def main():
         await page.locator('[data-testid=saleirinho-starter]').first.click(); await page.wait_for_timeout(900)
         txt = await page.locator('[data-testid=saleirinho-messages]').inner_text()
         ok('Resposta aparece', 'Restaurante do Mar em Arraial' in txt)
-        ok('Cartão do lugar aparece com link interno', await page.locator('[data-testid=saleirinho-card]').count() == 1 and await page.locator('[data-testid=saleirinho-card]').get_attribute('href') == '/business/b1')
+        ok('Cartão do lugar aparece com link interno', await page.locator('[data-testid=saleirinho-card]').count() == 2 and await page.locator('[data-testid=saleirinho-card]').first.get_attribute('href') == '/business/b1')
+        ok('Botão "Ver mais" leva à lista completa', await page.locator('[data-testid=saleirinho-more]').get_attribute('href') == '/descubra?q=comer')
         ok('Pergunta foi enviada ao servidor sem localização por padrão', len(sent) == 1 and sent[0].get('loc') in (None,) and 'comer' in sent[0]['question'])
         inp = page.locator('[data-testid=saleirinho-input]'); await inp.fill('tem cupom?'); await page.locator('[data-testid=saleirinho-send]').click(); await page.wait_for_timeout(700)
         ok('Histórico vai junto na segunda pergunta', len(sent) == 2 and len(sent[1]['history']) == 2, str(sent[-1]))
         await page.screenshot(path='shots/saleirinho_mobile.png')
+        await page.locator('[data-testid=saleirinho-more]').first.click(); await page.wait_for_timeout(900)
+        ok('Tocar em "Ver mais" leva ao guia e fecha o chat', '/descubra' in page.url and await page.locator('[data-testid=saleirinho-panel]').count() == 0, page.url)
+        await page.locator('[data-testid=saleirinho-fab]').click(); await page.wait_for_timeout(300)
         await page.locator('[data-testid=saleirinho-close]').click(); await page.wait_for_timeout(300)
         ok('Chat fecha e o personagem volta', await fab.is_visible())
         await ctx.close()
@@ -74,10 +78,10 @@ async def main():
         await ctx.add_init_script("localStorage.setItem('lagos_go_tour_v1','1')")
         page = await ctx.new_page(); await mock(page)
         await page.goto(BASE + '/'); await page.wait_for_timeout(3000)
-        ok('Antes dos 10 s: nem personagem nem entrada', await page.locator('[data-testid=saleirinho-fab]').count() == 0 and await page.locator('[data-testid=saleirinho-entrada]').count() == 0)
-        await page.wait_for_timeout(8500)
-        ok('Aos ~10 s: ele entra espiando pela lateral', await page.locator('[data-testid=saleirinho-entrada]').count() == 1)
-        await page.wait_for_timeout(4500)
+        ok('Antes dos 5 s: nem personagem nem entrada', await page.locator('[data-testid=saleirinho-fab]').count() == 0 and await page.locator('[data-testid=saleirinho-entrada]').count() == 0)
+        await page.wait_for_timeout(3300)
+        ok('Aos ~5 s: ele entra espiando pela lateral', await page.locator('[data-testid=saleirinho-entrada]').count() == 1)
+        await page.wait_for_timeout(3000)
         ok('Depois: fica no canto e a entrada some', await page.locator('[data-testid=saleirinho-fab]').count() == 1 and await page.locator('[data-testid=saleirinho-entrada]').count() == 0)
         await ctx.close()
 

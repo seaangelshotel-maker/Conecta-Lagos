@@ -6,19 +6,20 @@ export const AVATAR = '/saleirinho-avatar.png';
 export const STARTERS = ['Onde comer perto de mim?', 'Que passeios de barco tem?', 'Quais praias visitar?', 'Tem cupom de desconto?', 'O que fazer hoje?', 'Tem evento essa semana?'];
 const KIND: Record<string, string> = { lugar: '📍', passeio: '⛵', cupom: '🎟️', evento: '🎉' };
 
-export const CardList: React.FC<{ cards: Msg['cards'] }> = ({ cards }) => !cards?.length ? null : (
+export const CardList: React.FC<{ cards: Msg['cards']; more?: Msg['more']; onLink?: () => void }> = ({ cards, more, onLink }) => !cards?.length ? null : (
   <div className="mt-2 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
     {cards.map(c => (
-      <a key={c.type + c.id} href={c.link} data-testid="saleirinho-card" className="snap-start shrink-0 w-44 bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-sky-400">
+      <a key={c.type + c.id} href={c.link} onClick={onLink} data-testid="saleirinho-card" className="snap-start shrink-0 w-44 bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-sky-400">
         {c.image ? <img src={c.image} alt="" loading="lazy" className="h-20 w-full object-cover" /> : <div className="h-20 bg-sky-50 flex items-center justify-center text-2xl">{KIND[c.type] || '📍'}</div>}
         <div className="p-2"><div className="text-xs font-bold text-slate-800 line-clamp-2">{c.title}</div>{c.subtitle && <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">{c.subtitle}</div>}</div>
       </a>
     ))}
+    {more && <a href={more.link} onClick={onLink} data-testid="saleirinho-more" className="snap-start shrink-0 w-28 bg-sky-600 text-white rounded-xl flex flex-col items-center justify-center text-center p-2 text-xs font-bold hover:bg-sky-700"><span className="text-xl mb-1">➜</span>{more.label}</a>}
   </div>
 );
 
 /** Janela de conversa. `ask` é injetável para o painel de teste do admin. */
-export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) => Promise<{ reply: string; cards: any[]; debug?: any }>; onDebug?: (d: any) => void; greeting?: string }> = ({ ask = askSaleirinho, onDebug, greeting }) => {
+export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) => Promise<{ reply: string; cards: any[]; more?: any; debug?: any }>; onDebug?: (d: any) => void; greeting?: string; onLink?: () => void }> = ({ ask = askSaleirinho, onDebug, greeting, onLink }) => {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) =
   const send = async (q: string) => {
     q = q.trim(); if (!q || busy) return;
     const hist = msgs; setText(''); setBusy(true); setMsgs(m => [...m, { role: 'user', content: q }]);
-    try { const r: any = await ask(q, hist, loc); setMsgs(m => [...m, { role: 'assistant', content: r.reply, cards: r.cards }]); if (r.debug) onDebug?.(r.debug); }
+    try { const r: any = await ask(q, hist, loc); setMsgs(m => [...m, { role: 'assistant', content: r.reply, cards: r.cards, more: r.more }]); if (r.debug) onDebug?.(r.debug); }
     catch (e: any) { setMsgs(m => [...m, { role: 'assistant', content: String(e?.message || 'Algo deu errado. Tente de novo.'), error: true }]); }
     finally { setBusy(false); }
   };
@@ -50,7 +51,7 @@ export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) =
         {msgs.map((m, i) => m.role === 'user'
           ? <div key={i} className="flex justify-end"><div className="bg-sky-600 text-white rounded-2xl rounded-tr-sm px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap">{m.content}</div></div>
           : <div key={i} className="flex gap-2"><img src={AVATAR} alt="" className="w-8 h-8 rounded-full shrink-0" />
-              <div className="min-w-0 max-w-[85%]"><div className={`rounded-2xl rounded-tl-sm px-3 py-2 text-sm whitespace-pre-wrap border ${m.error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-white border-slate-200 text-slate-700'}`}>{m.content}</div><CardList cards={m.cards} /></div></div>)}
+              <div className="min-w-0 max-w-[85%]"><div className={`rounded-2xl rounded-tl-sm px-3 py-2 text-sm whitespace-pre-wrap border ${m.error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-white border-slate-200 text-slate-700'}`}>{m.content}</div><CardList cards={m.cards} more={m.more} onLink={onLink} /></div></div>)}
         {busy && <div className="flex gap-2" data-testid="saleirinho-loading"><img src={AVATAR} alt="" className="w-8 h-8 rounded-full shrink-0" /><div className="bg-white border border-slate-200 rounded-2xl px-3 py-2 text-sm text-slate-500 flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Procurando…</div></div>}
         <div ref={end} />
       </div>

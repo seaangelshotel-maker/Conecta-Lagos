@@ -165,3 +165,17 @@ test('resposta sem links nem markdown', async () => {
   assert.ok(!/\*\*|https?:|\]\(|##/.test(t), t);
   assert.match(t, /Escuna em Arraial/); assert.match(t, /- Saiba mais: aqui/);
 });
+
+test('lista curta: no máximo 5 cartões, com miniatura e "Ver mais" para a lista completa', async () => {
+  const { runTool, mergeCards, MAX_CARDS } = await import('../services/saleirinhoRules');
+  const ev: any[] = Array.from({ length: 8 }, (_, i) => ({ id: `e${i}`, title: `Show ${i}`, status: 'published', startDate: '2026-12-10', endDate: '2026-12-10', coverImage: 'https://img.test/x.jpg' }));
+  const ds: any = { businesses: [], tours: [], coupons: [{ id: 'c1', title: 'Cupom', companyId: 'b1', companyName: 'X', active: true, status: 'approved', expiryDate: '2027-01-01', imageUrl: 'https://img.test/c.jpg' }, { id: 'c2', title: 'Cupom 2', companyId: 'b1', active: true, status: 'approved', expiryDate: '2027-01-01' }], events: ev, cities: new Map() };
+  const r = runTool('buscar_eventos', {}, ds, '2026-12-05', null);
+  assert.ok(r.cards.length >= 5); assert.equal(mergeCards(r.cards).length, MAX_CARDS);
+  assert.deepEqual(r.more, { label: 'Ver todos os eventos', link: '/eventos' });
+  assert.equal(r.cards[0].image, 'https://img.test/x.jpg');
+  const c = runTool('buscar_cupons', {}, ds, '2026-12-05', null);
+  assert.equal(c.cards[0].image, 'https://img.test/c.jpg'); assert.equal(c.more?.link, '/search');
+  const l = runTool('buscar_lugares', { texto: 'pizza' }, { ...ds, businesses: [] }, '2026-12-05', null);
+  assert.equal(l.more, undefined);
+});

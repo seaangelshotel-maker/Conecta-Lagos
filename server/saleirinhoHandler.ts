@@ -23,7 +23,7 @@ export async function handleSaleirinhoChat(req: Req, res: Res) {
   const body = await readJsonBody<any>(req).catch(() => ({}));
   const out = await answer(adminDb(), { question: body.question, history: body.history, loc: body.loc, ip: clientInfo(req).ip, source: 'app', site: siteUrl() }, { fetch: realFetch });
   res.setHeader('Cache-Control', 'no-store');
-  return sendJson(res, out.status, out.ok ? { reply: out.reply, cards: out.cards } : { error: out.error });
+  return sendJson(res, out.status, out.ok ? { reply: out.reply, cards: out.cards, more: out.more } : { error: out.error });
 }
 
 /** Só admin (o roteador já conferiu o login e o papel). */
