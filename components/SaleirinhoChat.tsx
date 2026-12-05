@@ -55,7 +55,7 @@ export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) =
         {busy && <div className="flex gap-2" data-testid="saleirinho-loading"><img src={AVATAR} alt="" className="w-8 h-8 rounded-full shrink-0" /><div className="bg-white border border-slate-200 rounded-2xl px-3 py-2 text-sm text-slate-500 flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Procurando…</div></div>}
         <div ref={end} />
       </div>
-      <div className="border-t border-slate-200 bg-white p-2">
+      <div className="border-t border-slate-200 bg-white p-2 sheet-pb">
         <button onClick={useLoc} className={`flex items-center gap-1 text-[11px] mb-1.5 ${loc ? 'text-emerald-600' : 'text-slate-500'}`} data-testid="saleirinho-loc">{loc ? <MapPin size={12} /> : <MapPinOff size={12} />}{locMsg || 'Usar minha localização'}</button>
         <form onSubmit={e => { e.preventDefault(); send(text); }} className="flex gap-2">
           <input value={text} onChange={e => setText(e.target.value)} maxLength={400} placeholder="Pergunte ao Saleirinho…" data-testid="saleirinho-input" className="flex-1 min-w-0 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-sky-300" />

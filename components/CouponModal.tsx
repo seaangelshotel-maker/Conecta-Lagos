@@ -219,7 +219,7 @@ export const CouponModal: React.FC<CouponModalProps> = ({ coupon, onClose, onRed
                      </>
                 </div>
 
-                <div className="p-4 border-t border-slate-100 bg-white space-y-3">
+                <div className="p-4 border-t border-slate-100 bg-white space-y-3 sheet-pb">
                     {error && (
                         <div className="w-full bg-red-50 border border-red-100 text-red-600 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm animate-in fade-in duration-200">
                             <AlertTriangle size={18} className="shrink-0 text-red-500" />

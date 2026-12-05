@@ -49,7 +49,7 @@ export const PushOptIn: React.FC<{ uid?: string | null }> = ({ uid }) => {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] p-4" role="dialog" aria-label="Ativar avisos" data-testid="push-optin">
+    <div className="fixed inset-x-0 bottom-0 z-[90] p-4 sheet-pb" role="dialog" aria-label="Ativar avisos" data-testid="push-optin">
       <div className="max-w-md mx-auto bg-white rounded-3xl shadow-2xl border border-slate-100 p-5 space-y-4">
         <div className="flex items-start gap-3">
           <span className="w-11 h-11 rounded-2xl bg-ocean-50 text-ocean-600 flex items-center justify-center shrink-0"><Bell size={20} /></span>

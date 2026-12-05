@@ -77,7 +77,7 @@ export const FilterSheet: React.FC<{
           </section>
         </div>
 
-        <div className="flex items-center gap-3 px-5 py-4 border-t border-slate-100">
+        <div className="flex items-center gap-3 px-5 py-4 border-t border-slate-100 sheet-pb">
           <button onClick={() => onChange(EMPTY_FILTERS)} disabled={!n} className="h-12 px-4 rounded-2xl text-sm font-black text-slate-500 disabled:opacity-40">Limpar</button>
           <button onClick={onApply} data-testid="fs-apply" className="flex-1 h-12 rounded-2xl bg-ocean-600 text-white text-sm font-black active:scale-[0.98] transition-transform">
             {n ? `Ver resultados (${n} ${n === 1 ? 'filtro' : 'filtros'})` : 'Ver todos os lugares'}

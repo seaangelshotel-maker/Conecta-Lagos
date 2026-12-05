@@ -64,7 +64,7 @@ export const InstallAppPrompt: React.FC = () => {
         </div>
         {guide && (
             <div className="fixed inset-0 z-[120] bg-black/60 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Como instalar no iPhone" onClick={() => setGuide(false)}>
-                <div className="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-6 pb-8" onClick={e => e.stopPropagation()}>
+                <div className="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl p-6 pb-8 sheet-pb" onClick={e => e.stopPropagation()}>
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <h3 className="text-lg font-black text-ocean-950">Instalar a Lagos GO no iPhone</h3>

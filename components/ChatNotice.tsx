@@ -7,7 +7,7 @@ export const ChatNotice: React.FC<{ onAccept: () => void; onCancel: () => void; 
   const [ok, setOk] = useState(false);
   return (
     <div className="fixed inset-0 z-[300] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={CHAT_NOTICE_TITLE} data-testid="chat-notice">
-      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto sheet-pb">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-black text-ocean-950 flex items-center gap-2"><ShieldAlert className="text-amber-500" size={22} /> {CHAT_NOTICE_TITLE}</h2>
           <button onClick={onCancel} aria-label="Fechar" className="text-slate-400"><X size={22} /></button>

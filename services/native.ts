@@ -156,6 +156,7 @@ export const bindNativeEvents = (handlers: { goTo: (path: string) => void; canGo
 
 /** Teclado virtual: marca <html class="kb-open"> quando ele ocupa a tela (esconde abas fixas). */
 export const watchKeyboard = (): (() => void) => {
+  if (cap()?.getPlatform?.() === 'android' && isNative()) document.documentElement.classList.add('native-android');
   const vv = typeof window !== 'undefined' ? window.visualViewport : undefined;
   if (!vv) return () => {};
   const update = () => {

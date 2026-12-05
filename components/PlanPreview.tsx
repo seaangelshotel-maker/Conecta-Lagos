@@ -25,7 +25,7 @@ export const PlanPreview: React.FC<{ onClose: () => void; onChoose: () => void }
         <button onClick={onClose} className="p-1.5 text-slate-400" aria-label="Fechar"><X size={20} /></button>
       </div>
 
-      <div className="px-5 pb-5">
+      <div className="px-5 pb-5 sheet-pb">
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="h-32 bg-gradient-to-br from-ocean-600 to-ocean-950 relative flex items-center justify-center">
             <img src="/brand/simbolo.svg" alt="" className="w-14 h-14 opacity-90 invert brightness-0" />

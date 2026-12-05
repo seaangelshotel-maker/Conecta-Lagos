@@ -16,11 +16,16 @@
       #root { padding-top: env(safe-area-inset-top); }
       body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #0A2242; z-index: 9999; pointer-events: none; }
       .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+      /* Margem de baixo das folhas/janelas: área segura do aparelho; no Android nativo, no mínimo uma subidinha
+         para os botões do sistema (voltar/início) não ficarem por cima dos botões do app. */
+      :root { --sab: env(safe-area-inset-bottom, 0px); }
+      html.native-android { --sab: max(env(safe-area-inset-bottom, 0px), 1.5rem); }
+      .sheet-pb.sheet-pb { padding-bottom: calc(1rem + var(--sab)); }
       /* Barras de ação fixas ficam acima das abas inferiores no celular */
       .above-bottom-nav { bottom: calc(4rem + env(safe-area-inset-bottom)); }
       @media (min-width: 768px) { .above-bottom-nav { bottom: 0; } }
       /* Folhas (modais de baixo para cima) respeitam a área segura do iPhone */
-      .sheet-safe-bottom.sheet-safe-bottom { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+      .sheet-safe-bottom.sheet-safe-bottom { padding-bottom: calc(1.5rem + var(--sab)); }
       /* Teclado aberto: some a barra de abas fixa para não cobrir o campo */
       .kb-open nav[aria-label="Navegação principal"] { display: none; }
       .leaflet-pane { z-index: 10 !important; }
