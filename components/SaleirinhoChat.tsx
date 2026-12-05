@@ -19,8 +19,18 @@ export const CardList: React.FC<{ cards: Msg['cards']; more?: Msg['more']; onLin
 );
 
 /** Janela de conversa. `ask` é injetável para o painel de teste do admin. */
+const CHAT_KEY = 'saleirinho_chat_v1';
 export const ChatBody: React.FC<{ ask?: (q: string, h: Msg[], loc: Loc | null) => Promise<{ reply: string; cards: any[]; more?: any; debug?: any }>; onDebug?: (d: any) => void; greeting?: string; onLink?: () => void }> = ({ ask = askSaleirinho, onDebug, greeting, onLink }) => {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  // Histórico fica só no aparelho de quem conversa (cache do navegador/app), para ver de novo ao reabrir. Não vai ao servidor.
+  const store = ask === askSaleirinho;
+  const [msgs, setMsgs] = useState<Msg[]>(() => {
+    if (!store) return [];
+    try { const v = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); return Array.isArray(v) ? v.filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string') : []; } catch { return []; }
+  });
+  useEffect(() => {
+    if (!store) return;
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(msgs.filter(m => !m.error).slice(-40))); } catch { /* sem espaço: segue sem guardar */ }
+  }, [msgs, store]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [loc, setLoc] = useState<Loc | null>(null);
