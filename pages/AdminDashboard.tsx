@@ -61,6 +61,7 @@ import { PushAdmin } from '../components/admin/PushAdmin';
 import { NotificationsPage } from '../components/admin/NotificationsPage';
 import { LagosGoAds } from '../components/admin/LagosGoAds';
 import { SaleirinhoAdmin } from '../components/admin/SaleirinhoAdmin';
+import { ServerLogsAdmin } from '../components/admin/ServerLogsAdmin';
 import { NewUsersAdmin } from '../components/admin/NewUsersAdmin';
 import { EmailAdmin } from '../components/admin/EmailAdmin';
 import { ClientLimitsAdmin } from '../components/admin/ClientLimitsAdmin';
@@ -98,7 +99,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const [showPlanPreview, setShowPlanPreview] = useState(false);
   const NUDGE_KEY = 'lagos_menu_nudge_v1';
   const [menuNudge, setMenuNudge] = useState(false);
-  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'ADS' | 'FUNNEL' | 'SALEIRINHO'>(() => {
+  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'ADS' | 'FUNNEL' | 'SALEIRINHO' | 'SERVER_LOGS'>(() => {
     try { const v = new URLSearchParams(window.location.search).get('view'); return v === 'events' ? 'EVENTS' : v === 'tours' ? 'TOURS' : 'HOME'; } catch { return 'HOME'; }
   });
   const [blogAds, setBlogAds] = useState<BlogAd[]>([]);
@@ -783,6 +784,10 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                               <button onClick={() => setView('SALEIRINHO')} data-testid="admin-saleirinho-tile" className="bg-slate-50 hover:bg-sky-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
                                   <h4 className="font-bold text-sky-600 mb-1">Saleirinho <span className="ml-1 text-[9px] font-black bg-sky-50 text-sky-600 px-1.5 py-0.5 rounded-full align-middle">ASSISTENTE</span></h4>
                                   <p className="text-[10px] md:text-xs text-slate-500">Assistente virtual do app: chave do OpenRouter, modelo, instruções, teste de chat, uso, custos e logs.</p>
+                              </button>
+                              <button onClick={() => setView('SERVER_LOGS')} data-testid="admin-server-logs-tile" className="bg-slate-50 hover:bg-red-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
+                                  <h4 className="font-bold text-red-600 mb-1">Logs do servidor</h4>
+                                  <p className="text-[10px] md:text-xs text-slate-500">Erros das funções do site (chat do Saleirinho, e-mails, rotinas) para achar o problema rápido.</p>
                               </button>
                               <button onClick={() => setView('ADS')} data-testid="admin-ads-tile" className="bg-slate-50 hover:bg-orange-50 p-4 md:p-6 rounded-2xl border border-slate-100 transition-all text-left">
                                   <h4 className="font-bold text-orange-600 mb-1">Lagos GO Ads <span className="ml-1 text-[9px] font-black bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded-full align-middle">COMERCIAL</span></h4>
@@ -3039,6 +3044,9 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
           <NotificationsPage onBack={() => setView('HOME')} />
       )}
 
+      {view === 'SERVER_LOGS' && currentUser.role === UserRole.SUPER_ADMIN && (
+          <ServerLogsAdmin onBack={() => setView('HOME')} />
+      )}
       {view === 'SALEIRINHO' && currentUser.role === UserRole.SUPER_ADMIN && (
           <SaleirinhoAdmin onBack={() => setView('HOME')} />
       )}

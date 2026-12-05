@@ -19,6 +19,7 @@ import { chatBlock, chatRead, chatReport, chatSend, chatStart, notifyOwnerInbox,
 import { clientInfo } from './access.js';
 import { listNewUsers, trackAccess } from './access.js';
 import { readRawBody } from './http.js';
+import { logServerError, listServerLogs, clearServerLogs } from './serverLog.js';
 import { handleSaleirinhoAdmin, handleSaleirinhoChat, handleSaleirinhoStatus } from './saleirinhoHandler.js';
 import { handleStudioImport, handleStudioStatus, handleStudioEvents, handleStudioEventUpdate, handleCronPublish, handlePublishDue } from './studioImport.js';
 
@@ -279,6 +280,11 @@ export default async function emailHandler(req: Req, res: Res) {
         if (!(await isAdminToken(user))) return sendJson(res, 403, { error: 'Apenas administradores.' });
 
         if (action === 'saleirinho-admin') return await handleSaleirinhoAdmin(req, res, String(user.uid));
+        if (action === 'server-logs') {
+            const body = req.method === 'POST' ? await readJsonBody<any>(req).catch(() => ({})) : {};
+            if (body?.op === 'clear') return sendJson(res, 200, { ok: true, cleared: await clearServerLogs(adminDb()) });
+            return sendJson(res, 200, await listServerLogs(adminDb(), 100));
+        }
 
         if (action === 'admin-access') {
             const q = Number(query(req, 'limit')) || 20;
@@ -331,6 +337,8 @@ export default async function emailHandler(req: Req, res: Res) {
         return sendJson(res, 400, { error: 'Ação desconhecida.' });
     } catch (error) {
         console.error('[email] erro:', error);
+        let ldb: any = null; try { ldb = adminDb(); } catch { /* sem banco */ }
+        await logServerError(ldb, `email:${action || '?'}`, error);
         return sendJson(res, 500, { error: 'Erro ao processar e-mail.' });
     }
 }

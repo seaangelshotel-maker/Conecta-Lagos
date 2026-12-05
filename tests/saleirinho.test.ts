@@ -179,3 +179,15 @@ test('lista curta: no máximo 5 cartões, com miniatura e "Ver mais" para a list
   const l = runTool('buscar_lugares', { texto: 'pizza' }, { ...ds, businesses: [] }, '2026-12-05', null);
   assert.equal(l.more, undefined);
 });
+
+test('answer: falha do Firestore antes do loop vira resposta amigável e entra no log do servidor', async () => {
+  const { listServerLogs } = await import('../server/serverLog');
+  const logDb = makeFakeDb();
+  const broken: any = { collection: (n: string) => (n === 'server_logs' ? logDb.collection(n) : { doc: () => ({ get: async () => { throw new Error('RESOURCE_EXHAUSTED: quota'); } }) }) };
+  const out: any = await answer(broken, { question: 'oi', history: [], loc: null, ip: '1.1.1.1', source: 'app', site: 'https://x' } as any, { fetch: (async () => { throw new Error('no'); }) as any });
+  assert.equal(out.ok, false);
+  assert.equal(out.status, 502);
+  assert.match(out.error, /problema/);
+  const logs: any = await listServerLogs(logDb as any, 10);
+  assert.ok(logs.memory.some((r: any) => /RESOURCE_EXHAUSTED/.test(r.message)));
+});

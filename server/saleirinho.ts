@@ -6,6 +6,7 @@
  * - Coleções (todas só do servidor): saleirinho_config/main, saleirinho_secret/openrouter, saleirinho_usage/{dia}, saleirinho_logs, saleirinho_limits.
  * - Nenhum dado de usuário é gravado: o log guarda a pergunta (160 caracteres), o modelo, tokens, custo e erros, sem identificar a pessoa.
  */
+import { logServerError } from './serverLog.js';
 import type { Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import {
@@ -121,7 +122,7 @@ export interface Deps { fetch: Fetch; now?: number; env?: NodeJS.ProcessEnv }
 
 const logRun = async (db: Firestore, row: Record<string, unknown>) => { try { await db.collection('saleirinho_logs').add(row); } catch { /* log nunca derruba a conversa */ } };
 
-export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<AnswerOut> => {
+const answerInner = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<AnswerOut> => {
   const now = deps.now ?? Date.now();
   const t0 = Date.now();
   const question = String(inp.question || '').trim().slice(0, MAX_QUESTION);
@@ -175,11 +176,22 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
     return { ok: true, status: 200, reply, cards: merged, ...(more && merged.length > 1 ? { more } : {}), ...(inp.source === 'admin' ? { debug: { tools: trace, model: cfg.model, ms, tokens: pt + ct, cost } } : {}) };
   } catch (e: any) {
     const msg = String(e?.message || e).slice(0, 240);
+    await logServerError(db, 'saleirinho', e, { detail: `q=${question.slice(0, 80)}`, ms: Date.now() - t0 });
     await Promise.all([
       addUsage(db, now, { messages: 1, promptTokens: pt, completionTokens: ct, cost, errors: 1 }).catch(() => undefined),
       logRun(db, { at: new Date(now).toISOString(), source: inp.source, ok: false, q: question.slice(0, 160), model: cfg.model, ms: Date.now() - t0, error: msg }),
     ]);
     return { ok: false, status: 502, error: inp.source === 'admin' ? msg : 'O Saleirinho teve um problema agora. Tente de novo em instantes.' };
+  }
+};
+
+/** Qualquer falha (Firestore, chave, rede) vira resposta amigável e fica registrada no log do servidor. */
+export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<AnswerOut> => {
+  const t0 = Date.now();
+  try { return await answerInner(db, inp, deps); }
+  catch (e: any) {
+    await logServerError(db, 'saleirinho', e, { detail: `q=${String(inp?.question || '').slice(0, 80)}`, ms: Date.now() - t0 });
+    return { ok: false, status: 502, error: inp?.source === 'admin' ? String(e?.message || e).slice(0, 240) : 'O Saleirinho teve um problema agora. Tente de novo em instantes.' };
   }
 };
 

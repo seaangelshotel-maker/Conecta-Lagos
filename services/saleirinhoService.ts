@@ -29,3 +29,12 @@ export const saleirinhoAdmin = async (op: string, body: Record<string, unknown> 
   if (!r.ok && op !== 'chat') throw new Error(j?.error || 'Falha na operação.');
   return j;
 };
+
+export async function serverLogs(op: 'list' | 'clear' = 'list'): Promise<any> {
+  const t = await auth.currentUser?.getIdToken();
+  if (!t) throw new Error('Entre na sua conta de administrador.');
+  const r = await fetch('/api/email?action=server-logs', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Falhou.');
+  return j;
+}
