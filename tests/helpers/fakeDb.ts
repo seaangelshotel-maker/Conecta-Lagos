@@ -12,7 +12,7 @@ export const makeFakeDb = (seed: Record<string, Record<string, any>> = {}) => {
   const data: Record<string, Record<string, any>> = JSON.parse(JSON.stringify(seed));
   const store = (n: string) => (data[n] = data[n] || {});
   let auto = 0;
-  const snap = (n: string, id: string) => ({ exists: id in store(n), id, data: () => JSON.parse(JSON.stringify(store(n)[id])) });
+  const snap = (n: string, id: string) => ({ exists: id in store(n), id, data: () => (id in store(n) ? JSON.parse(JSON.stringify(store(n)[id])) : undefined) });
   const ref = (n: string, id: string): any => ({
     id, col: n,
     get: async () => snap(n, id),
@@ -32,7 +32,7 @@ export const makeFakeDb = (seed: Record<string, Record<string, any>> = {}) => {
   });
   let chain: Promise<any> = Promise.resolve();
   const db: any = {
-    collection: (n: string) => ({ ...query(n, []), doc: (id?: string) => ref(n, id || `auto${++auto}`) }),
+    collection: (n: string) => ({ ...query(n, []), doc: (id?: string) => ref(n, id || `auto${++auto}`), add: async (v: any) => { const id = `auto${++auto}`; await ref(n, id).set(v); return ref(n, id); } }),
     runTransaction: (fn: (tx: any) => Promise<any>) => {
       const run = async () => {
         const writes: Array<() => Promise<void>> = [];

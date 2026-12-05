@@ -4,7 +4,8 @@
  *  público ........ subscribe (POST), confirm (GET), unsubscribe (GET/POST), password-reset (POST),
  *                    redemption-decide (GET mostra a página, POST aplica; vem do botão do e-mail)
  *  usuário logado . chat-start/chat-send/chat-read/chat-block/chat-report (POST), track-access, welcome, verify-email, notify-admin, redemption-used, review-submit (POST)
- *  admin .......... admin-access, status, test, newsletter-preview, newsletter-send (POST)
+ *  público ........ saleirinho-status (GET), saleirinho-chat (POST)
+ *  admin .......... saleirinho-admin (POST), admin-access, status, test, newsletter-preview, newsletter-send (POST)
  *  cron ........... cron-newsletter (GET, Bearer CRON_SECRET)
  */
 import { adminAuth, adminDb, isAdminToken, verifyRequestUser } from './firebaseAdmin.js';
@@ -18,6 +19,7 @@ import { chatBlock, chatRead, chatReport, chatSend, chatStart, notifyOwnerInbox,
 import { clientInfo } from './access.js';
 import { listNewUsers, trackAccess } from './access.js';
 import { readRawBody } from './http.js';
+import { handleSaleirinhoAdmin, handleSaleirinhoChat, handleSaleirinhoStatus } from './saleirinhoHandler.js';
 import { handleStudioImport, handleStudioStatus, handleStudioEvents, handleStudioEventUpdate, handleCronPublish, handlePublishDue } from './studioImport.js';
 
 const query = (req: Req, key: string): string => {
@@ -79,6 +81,8 @@ export default async function emailHandler(req: Req, res: Res) {
     const site = siteUrl(env);
     try {
         // ───── Execute Studio (token próprio, só rascunho)
+        if (action === 'saleirinho-status') return await handleSaleirinhoStatus(req, res);
+        if (action === 'saleirinho-chat') return await handleSaleirinhoChat(req, res);
         if (action === 'studio-import') return await handleStudioImport(req, res);
         if (action === 'studio-status') return await handleStudioStatus(req, res);
         if (action === 'studio-events') return await handleStudioEvents(req, res);
@@ -273,6 +277,8 @@ export default async function emailHandler(req: Req, res: Res) {
 
         // ───── Só admin
         if (!(await isAdminToken(user))) return sendJson(res, 403, { error: 'Apenas administradores.' });
+
+        if (action === 'saleirinho-admin') return await handleSaleirinhoAdmin(req, res, String(user.uid));
 
         if (action === 'admin-access') {
             const q = Number(query(req, 'limit')) || 20;

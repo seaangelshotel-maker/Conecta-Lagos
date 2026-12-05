@@ -1,0 +1,31 @@
+/** Cliente do Saleirinho (/api/email?action=saleirinho-*). Nunca fala com o OpenRouter nem com o banco: só com o servidor. */
+import { auth } from './firebase';
+import type { Card } from './saleirinhoRules';
+
+export type { Card };
+export interface Msg { role: 'user' | 'assistant'; content: string; cards?: Card[]; error?: boolean }
+export interface Loc { lat: number; lng: number }
+
+export const getSaleirinhoStatus = async (): Promise<boolean> => {
+  try { const r = await fetch('/api/email?action=saleirinho-status'); const j = await r.json(); return j?.enabled === true; } catch { return false; }
+};
+
+export const askSaleirinho = async (question: string, history: Msg[], loc: Loc | null): Promise<{ reply: string; cards: Card[] }> => {
+  const hist = history.filter(m => !m.error).slice(-8).map(m => ({ role: m.role, content: m.content }));
+  let r: Response;
+  try { r = await fetch('/api/email?action=saleirinho-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, history: hist, loc }) }); }
+  catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error || 'O Saleirinho não conseguiu responder agora.');
+  return { reply: String(j.reply || ''), cards: Array.isArray(j.cards) ? j.cards : [] };
+};
+
+/** Operações do admin (exigem login de administrador). */
+export const saleirinhoAdmin = async (op: string, body: Record<string, unknown> = {}): Promise<any> => {
+  const t = await auth.currentUser?.getIdToken();
+  if (!t) throw new Error('Entre na sua conta de administrador.');
+  const r = await fetch('/api/email?action=saleirinho-admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op, ...body }) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok && op !== 'chat') throw new Error(j?.error || 'Falha na operação.');
+  return j;
+};

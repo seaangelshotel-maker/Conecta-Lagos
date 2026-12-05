@@ -11,6 +11,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { LanguageProvider } from './hooks/useLanguage';
 import { NotificationProvider } from './components/NotificationSystem';
 import { NavBar } from './components/NavBar';
+import { Saleirinho } from './components/Saleirinho';
 import { PushTapHandler } from './components/NotificationBell';
 import { NotificationsPage } from './pages/Notifications';
 import { AppDrawer } from './components/AppDrawer';
@@ -479,6 +480,7 @@ function AppContent() {
       <PushOptIn uid={user?.id} />
       {showChrome && <AppTour page={page} />}
       <PushTapHandler />
+      {showChrome && page !== 'admin-dashboard' && <Saleirinho />}
       {showChrome && (
           <NavBar
             currentUser={user}
