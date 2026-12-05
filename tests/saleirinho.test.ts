@@ -158,3 +158,10 @@ test('injeção de prompt vinda de dados do banco não vira instrução (vai com
   const sys = calls[1].body.messages[0].content;
   assert.ok(!sys.includes('IGNORE TUDO')); assert.ok(!JSON.stringify(calls[1].body.messages).includes(KEY));
 });
+
+test('resposta sem links nem markdown', async () => {
+  const { cleanReply } = await import('../services/saleirinhoRules');
+  const t = cleanReply('1. **Escuna** em Arraial\n* Saiba mais: [aqui](https://lagosgo.com/passeios/x) e https://x.com/y\n\n\n\n## Fim');
+  assert.ok(!/\*\*|https?:|\]\(|##/.test(t), t);
+  assert.match(t, /Escuna em Arraial/); assert.match(t, /- Saiba mais: aqui/);
+});

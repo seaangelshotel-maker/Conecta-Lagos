@@ -9,7 +9,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import {
-  buildSystemPrompt, cleanHistory, cleanLoc, DEFAULT_MODEL, MAX_INSTRUCTIONS, MAX_QUESTION, mergeCards, runTool, TOOLS,
+  buildSystemPrompt, cleanHistory, cleanLoc, cleanReply, DEFAULT_MODEL, MAX_INSTRUCTIONS, MAX_QUESTION, mergeCards, runTool, TOOLS,
   type Card, type ChatMsg, type Dataset, type Loc,
 } from '../services/saleirinhoRules.js';
 
@@ -162,6 +162,7 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
         messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out.result).slice(0, 12000) });
       }
     }
+    reply = cleanReply(reply);
     if (!reply) reply = 'Não consegui montar uma resposta agora. Pode reformular a pergunta?';
     const ms = Date.now() - t0;
     await Promise.all([
