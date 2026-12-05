@@ -11,9 +11,9 @@ const realFetch: Fetch = (url, init) => fetch(url, init) as any;
 export async function handleSaleirinhoStatus(_req: Req, res: Res) {
   try {
     const db = adminDb();
-    const [cfg, key] = await Promise.all([loadConfig(db), keyStatus(db)]);
-    res.setHeader('Cache-Control', 'public, max-age=60');
-    return sendJson(res, 200, { enabled: cfg.enabled && key.hasKey });
+    const cfg = await loadConfig(db);
+    res.setHeader('Cache-Control', 'public, max-age=15');
+    return sendJson(res, 200, { enabled: cfg.enabled });
   } catch { return sendJson(res, 200, { enabled: false }); }
 }
 

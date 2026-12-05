@@ -42,7 +42,7 @@ export const SaleirinhoAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =>
       {tab === 'config' && <div className="space-y-5">
         <section className="bg-white border border-slate-200 rounded-2xl p-4">
           <label className="flex items-center justify-between gap-3">
-            <div><div className="font-bold text-slate-800">Saleirinho ligado para o público</div><div className="text-xs text-slate-500">Desligado: o personagem não aparece no app. {!ov.key.hasKey && <b className="text-red-600">Precisa da chave do OpenRouter.</b>}</div></div>
+            <div><div className="font-bold text-slate-800">Saleirinho ligado para o público</div><div className="text-xs text-slate-500">Desligado: o personagem não aparece no app. {!ov.key.hasKey && <b className="text-red-600">Sem a chave do OpenRouter ele aparece, mas não consegue responder.</b>}</div></div>
             <input type="checkbox" checked={!!cfg.enabled} onChange={e => setCfg({ ...cfg, enabled: e.target.checked })} data-testid="saleirinho-enabled" className="w-6 h-6" />
           </label>
         </section>
