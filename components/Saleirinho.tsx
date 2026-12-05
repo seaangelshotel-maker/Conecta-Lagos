@@ -87,6 +87,9 @@ export const Saleirinho: React.FC<{ preview?: boolean }> = ({ preview }) => {
           <img src="/saleirinho.gif" alt="Saleirinho" className="w-full h-full object-contain" />
         </button>
       )}
+      {!open && !hidden && phase === 'idle' && (
+        <button onClick={hide} aria-label="Esconder o Saleirinho" data-testid="saleirinho-fab-close" className="fixed z-[61] right-3 bottom-[10.25rem] md:bottom-[7.25rem] md:right-5 h-5 w-5 flex items-center justify-center rounded-full bg-white/90 text-slate-400 shadow border border-slate-200 hover:text-slate-600"><X size={11} /></button>
+      )}
     </>
   );
 };
