@@ -14,7 +14,11 @@ export async function handleSaleirinhoStatus(_req: Req, res: Res) {
     const cfg = await loadConfig(db);
     res.setHeader('Cache-Control', 'public, max-age=15');
     return sendJson(res, 200, { enabled: cfg.enabled });
-  } catch { return sendJson(res, 200, { enabled: false }); }
+  } catch {
+    // Firestore fora do ar (ex.: cota): não esconder o Saleirinho; a conversa responde com aviso amigável.
+    res.setHeader('Cache-Control', 'no-store');
+    return sendJson(res, 200, { enabled: true, degraded: true });
+  }
 }
 
 /** Público: conversa do usuário final. */

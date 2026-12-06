@@ -7,7 +7,7 @@ export interface Msg { role: 'user' | 'assistant'; content: string; cards?: Card
 export interface Loc { lat: number; lng: number }
 
 export const getSaleirinhoStatus = async (): Promise<boolean> => {
-  try { const r = await fetch('/api/email?action=saleirinho-status'); const j = await r.json(); return j?.enabled === true; } catch { return false; }
+  try { const r = await fetch('/api/email?action=saleirinho-status'); const j = await r.json(); const v = j?.enabled === true; try { localStorage.setItem('saleirinho_on_v1', v ? '1' : '0'); } catch { /* ok */ } return v; } catch { try { return localStorage.getItem('saleirinho_on_v1') === '1'; } catch { return false; } }
 };
 
 export const askSaleirinho = async (question: string, history: Msg[], loc: Loc | null): Promise<{ reply: string; cards: Card[]; more?: More }> => {
