@@ -241,6 +241,12 @@ const cleanObject = (obj: any): any => {
     return obj;
 };
 
+/** Só visitantes e clientes usam cache de leitura; empresa/admin/criadores sempre veem o dado fresco. */
+const canUseReadCache = () => {
+    const u = getCurrentUser();
+    return !u || u.role === UserRole.CUSTOMER;
+};
+
 export const initFirebaseData = () => {
     if (_isInitialized) return;
     _isInitialized = true;
@@ -252,7 +258,13 @@ export const initFirebaseData = () => {
     // Estrutura que muda pouco (categorias, planos, cidades, bairros, coleções, destaques): a tela abre na hora
     // com a cópia do aparelho (até 7 dias) e as escutas ao vivo abaixo atualizam em seguida. Admin/empresa não usam cópia.
     const STRUCT_TTL = TTL.structure;
-    const useStruct = canUseReadCache();
+    // Roda na carga do módulo, antes de getCurrentUser existir: lê o papel direto da sessão guardada.
+    let useStruct = false;
+    try {
+        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SESSION_KEY) : null;
+        const role = raw ? JSON.parse(raw)?.role : null;
+        useStruct = !role || role === UserRole.CUSTOMER;
+    } catch { useStruct = false; }
     const fromCache = <T,>(key: string): T[] | null => {
         if (!useStruct) return null;
         const c = cacheGet<T[]>('struct_' + key, STRUCT_TTL);
@@ -568,12 +580,6 @@ export const downgradeExpiredPlans = async (): Promise<number> => {
     }
     if (list.length) notifyListeners();
     return list.length;
-};
-
-/** Só visitantes e clientes usam cache de leitura; empresa/admin/criadores sempre veem o dado fresco. */
-const canUseReadCache = () => {
-    const u = getCurrentUser();
-    return !u || u.role === UserRole.CUSTOMER;
 };
 
 /** Lê todas as empresas. Visitante/cliente: cópia no aparelho, válida enquanto o carimbo de versão não mudar (até 3 h);
