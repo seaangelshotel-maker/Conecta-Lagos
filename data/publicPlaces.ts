@@ -35,6 +35,13 @@ const S = {
   caboFrio: 'https://www.viagenscinematograficas.com.br/2019/05/cabo-frio-rj-o-que-fazer-praias.html',
   arraialMD: 'https://guia.melhoresdestinos.com.br/pontos-turisticos-de-arraial-do-cabo-190-2346-p.html',
   arraialQVM: 'https://www.queroviajarmais.com/principais-pontos-turisticos-arraial-do-cabo/',
+  cfMatrizBuser: 'https://www.buser.com.br/destinos/pontos-turisticos/igrejas/rj/cabo-frio',
+  cfMatrizWiki: 'https://en.wikipedia.org/wiki/Igreja_Matriz_de_Nossa_Senhora_da_Assun%C3%A7%C3%A3o,_Cabo_Frio',
+  cfQuintoAndar: 'https://www.quintoandar.com.br/guias/?p=2474582',
+  cfSurfLP: 'https://www.lonelyplanet.com/points-of-interest/museu-do-surf/1605322',
+  cfSurfGuiaSemana: 'https://www.guiadasemana.com.br/rio-de-janeiro/arte/estabelecimento/museu-do-surfe',
+  cfSurfTribuna: 'https://tribunademinas.com.br/?p=552566',
+  cfCorreio: 'https://www.correiobraziliense.com.br/cbradar/fundada-em-1615-e-batizada-pela-agua-que-fica-fria-a-princesa-do-atlantico-tem-forte-de-400-anos-e-a-4a-praia-mais-fotografada-do-brasil/',
 };
 
 export const PUBLIC_PLACES: PublicPlace[] = [
@@ -215,4 +222,18 @@ export const PUBLIC_PLACES: PublicPlace[] = [
   { name: 'Ilha do Cabo Frio', cityId: 'city_arraial_do_cabo', subcategory: 'Natureza', address: 'Em frente a Arraial do Cabo (acesso só por passeio de barco)',
     description: 'Ilha em frente a Arraial do Cabo que fica no roteiro dos passeios de barco, no caminho da Gruta Azul e da Praia do Farol (área controlada pela Marinha, com visitação limitada).',
     sources: [S.arraialMD, S.arraialQVM] },
+
+  // ===================== CABO FRIO — lote 2026-12 (pesquisa do Muzi, conferida por Claude) =====================
+  { name: 'Igreja Matriz de Nossa Senhora da Assunção', cityId: 'city_cabo_frio', subcategory: 'Pontos Históricos', address: 'Praça Porto Rocha, s/n, Centro, Cabo Frio',
+    description: 'Igreja colonial do centro de Cabo Frio, tombada como patrimônio. Começou a ser erguida por volta de 1663, quando o núcleo da cidade saiu do bairro da Passagem, às margens do Canal do Itajuru, para o local atual. O interior foi restaurado em 1960 e o retábulo da capela-mor foi esculpido nessa época pelo português Manoel Bessa. Guarda também uma rara pia batismal do século XVII, de pedra lioz.',
+    sources: [S.cfMatrizBuser, S.cfMatrizWiki, S.cfQuintoAndar] },
+  { name: 'Museu do Surf (Espaço Cultural do Surfe)', cityId: 'city_cabo_frio', subcategory: 'Cultura', address: 'Cabo Frio - RJ, perto da orla da Praia do Forte (as fontes divergem no endereço exato)',
+    description: 'Museu dedicado ao surfe, montado a partir da coleção particular de Telmo Moraes, que começou a juntar pranchas no quintal de casa. Reúne centenas de pranchas antigas, nacionais e importadas, além de roupas, troféus, skates, fotos e documentos. Conta a história do esporte em Cabo Frio, berço de surfistas conhecidos, e as visitas costumam ser guiadas pelos próprios donos.',
+    sources: [S.cfSurfLP, S.cfSurfGuiaSemana, S.cfSurfTribuna] },
+  { name: 'Praça Porto Rocha', cityId: 'city_cabo_frio', subcategory: 'Pontos Históricos', address: 'Centro, Cabo Frio',
+    description: 'Praça do centro de Cabo Frio onde fica a Igreja Matriz de Nossa Senhora da Assunção, no meio de ruas e construções antigas que compõem o cenário histórico da cidade.',
+    sources: [S.cfMatrizBuser, S.cfQuintoAndar] },
+  { name: 'Casa 500 Anos de História de Cabo Frio', cityId: 'city_cabo_frio', subcategory: 'Cultura', address: 'Centro histórico, Cabo Frio',
+    description: 'Espaço do centro histórico de Cabo Frio com acervo sobre os cinco séculos da cidade, indicado para entender a história local antes ou depois de caminhar pelos casarões e igrejas antigas.',
+    sources: [S.cfCorreio] },
 ];
