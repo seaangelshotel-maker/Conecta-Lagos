@@ -14,6 +14,13 @@ export interface BizFilter { q: string; category: string; cityId: string; plan: 
 export const EMPTY_BIZ_FILTER: BizFilter = { q: '', category: '', cityId: '', plan: '', status: '', kind: '' };
 
 export const isPaidPlan = (plan?: string) => plan === 'pro' || plan === 'premium';
+/** Situação do pino: none = sem coordenadas · approx = calculado só pela rua (ou sem origem registrada) · ok = marcado/confirmado. */
+export type PinState = 'none' | 'approx' | 'ok';
+export const pinState = (b: Partial<Pick<BusinessProfile, 'lat' | 'lng' | 'locationSource' | 'locationApprox'>>): PinState => {
+  const has = typeof b.lat === 'number' && typeof b.lng === 'number' && Number.isFinite(b.lat) && Number.isFinite(b.lng) && !(b.lat === 0 && b.lng === 0);
+  if (!has) return 'none';
+  return b.locationApprox ? 'approx' : 'ok';
+};
 export const isPublicService = (b: Pick<BusinessProfile, 'id'>) => String(b.id).startsWith('srv_');
 
 export function filterBusinesses(list: BusinessProfile[], f: BizFilter): BusinessProfile[] {
@@ -33,6 +40,8 @@ export function filterBusinesses(list: BusinessProfile[], f: BizFilter): Busines
     if (f.kind === 'public' && !isPublicService(b)) return false;
     if (f.kind === 'unclaimed' && (b.isClaimed || isPublicService(b))) return false;
     if (f.kind === 'claimed' && !b.isClaimed) return false;
+    if (f.kind === 'nopin' && pinState(b) !== 'none') return false;
+    if (f.kind === 'pinapprox' && pinState(b) !== 'approx') return false;
     if (f.kind === 'partner' && !(b as any).importBatch?.startsWith('empresas-destaque')) return false;
     return true;
   });

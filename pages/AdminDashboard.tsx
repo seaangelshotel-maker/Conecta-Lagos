@@ -35,12 +35,13 @@ import {
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar, Legend } from 'recharts';
 import { ImageUpload } from '../components/ImageUpload';
 import { LocationPicker } from '../components/LocationPicker';
+import { PinStatus } from '../components/PinStatus';
 import { BusinessHoursEditor } from '../components/BusinessHoursEditor';
 import { AdminSidebar } from '../components/admin/AdminSidebar';
 import { GoogleDriveManager } from '../components/GoogleDriveManager';
 import { BlogAdsManager } from '../components/admin/BlogAdsManager';
 import { AdminFilterBar } from '../components/admin/AdminFilterBar';
-import { BizFilter, CouponFilter, UserFilter, EMPTY_BIZ_FILTER, EMPTY_COUPON_FILTER, EMPTY_USER_FILTER, filterBusinesses, filterCoupons, filterUsers, distinct } from '../services/adminFilters';
+import { BizFilter, CouponFilter, UserFilter, EMPTY_BIZ_FILTER, EMPTY_COUPON_FILTER, EMPTY_USER_FILTER, filterBusinesses, pinState, filterCoupons, filterUsers, distinct } from '../services/adminFilters';
 import { BlogPostsManager } from '../components/admin/BlogPostsManager';
 import { ModerationPanel } from '../components/admin/ModerationPanel';
 import { EcosystemSettings } from '../components/admin/EcosystemSettings';
@@ -351,7 +352,8 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
         const ouvir = (ev: Event) => reduzidas.push(...(((ev as CustomEvent).detail as string[]) || []));
         window.addEventListener('imagens-reduzidas', ouvir);
         try { await saveBusiness(updatedData); } finally { window.removeEventListener('imagens-reduzidas', ouvir); }
-        notify('success', reduzidas.length ? `Salvo. Para caber no limite, reduzi sozinho o peso destas fotos: ${reduzidas.join(', ')}.` : "Alterações salvas com sucesso!");
+        if (pinState(updatedData) === 'none') notify('warning', 'Salvo, mas este lugar está SEM PINO. Marque o local no mapa para ele aparecer no "perto de mim" e na Rota.');
+        else notify('success', reduzidas.length ? `Salvo. Para caber no limite, reduzi sozinho o peso destas fotos: ${reduzidas.join(', ')}.` : "Alterações salvas com sucesso!");
         
         // If it's a super admin editing another business, go back to BUSINESSES
         if (currentUser.role === UserRole.SUPER_ADMIN && targetId !== currentUser.id) {
@@ -1645,8 +1647,9 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                         initialLat={editBusiness.lat} 
                                         initialLng={editBusiness.lng} 
                                         addressHint={editBusiness.address}
-                                        onLocationSelect={(lat, lng, source) => setEditBusiness({...editBusiness, lat, lng, ...(source ? { locationSource: source, locationSetAt: new Date().toISOString() } : {})})} 
+                                        onLocationSelect={(lat, lng, source) => setEditBusiness({...editBusiness, lat, lng, locationApprox: false, ...(source ? { locationSource: source, locationSetAt: new Date().toISOString() } : {})})} 
                                     />
+                                    <PinStatus lat={editBusiness.lat} lng={editBusiness.lng} approx={editBusiness.locationApprox} />
                                   </div>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                       <select 
@@ -2262,6 +2265,17 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
             </button>
           </div>
 
+          {(() => { const np = allBusinesses.filter(b => pinState(b) === 'none').length; const ap = allBusinesses.filter(b => pinState(b) === 'approx').length; return (np + ap) > 0 ? (
+            <div data-testid="pins-alert" className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900 space-y-2">
+              <p className="font-black">📍 {np} lugares sem pino · {ap} com pino aproximado</p>
+              <p className="text-xs">Sem pino o lugar não entra no "perto de mim" nem na Rota. Como resolver: filtre por "Sem pino", abra o lugar (Editar), em "Localização & GPS" busque o endereço ou toque no mapa em cima do local exato e salve. O selo verde "Pino registrado" confirma. No card "Pinos de localização" (Guias e importações) tem o link do Google Maps de cada um.</p>
+              <div className="flex gap-2">
+                <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'nopin' })} className="px-3 py-1.5 rounded-full bg-amber-600 text-white text-xs font-bold">Ver sem pino</button>
+                <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'pinapprox' })} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-800 text-xs font-bold">Ver aproximados</button>
+              </div>
+            </div>
+          ) : null; })()}
+
           <AdminFilterBar
             testId="filters-businesses"
             search={bizFilter.q}
@@ -2272,7 +2286,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
             onClear={() => setBizFilter(EMPTY_BIZ_FILTER)}
             selects={[
               { key: 'kind', label: 'Tipo', value: bizFilter.kind, onChange: kind => setBizFilter({ ...bizFilter, kind }),
-                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }] },
+                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }, { value: 'nopin', label: '📍 Sem pino' }, { value: 'pinapprox', label: '📍 Pino aproximado' }] },
               { key: 'category', label: 'Categoria', value: bizFilter.category, onChange: category => setBizFilter({ ...bizFilter, category }),
                 options: distinct(allBusinesses.map(b => b.category)).map(c => ({ value: c, label: c })) },
               { key: 'city', label: 'Cidade', value: bizFilter.cityId, onChange: cityId => setBizFilter({ ...bizFilter, cityId }),
@@ -2309,6 +2323,8 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                     )}
                                 </h3>
                                 {biz.isBlocked && <span className="bg-red-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full uppercase">Inativa</span>}
+                                {pinState(biz) === 'none' && <span className="bg-red-100 text-red-600 text-[10px] font-black px-2 py-0.5 rounded-full">📍 Sem pino</span>}
+                                {pinState(biz) === 'approx' && <span className="bg-amber-100 text-amber-700 text-[10px] font-black px-2 py-0.5 rounded-full">📍 Aproximado</span>}
                                 {biz.status === 'PENDING' && (
                                     <span className="bg-amber-100 text-amber-600 text-[10px] font-black px-3 py-1 rounded-full uppercase flex items-center gap-1 animate-pulse">
                                         <ShieldAlert size={12} /> Pendente

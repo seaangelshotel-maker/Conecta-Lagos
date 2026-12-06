@@ -57,3 +57,14 @@ test('usuários e matérias', () => {
   assert.deepEqual(filterPosts(ps, { ...EMPTY_POST_FILTER, status: 'draft' }).map(p => p.id), ['p1']);
   assert.deepEqual(filterPosts(ps, { ...EMPTY_POST_FILTER, status: 'published' }).map(p => p.id), ['p2', 'p3']);
 });
+
+test('pino: sem pino, aproximado e ok', async () => {
+  const { pinState } = await import('../services/adminFilters');
+  assert.equal(pinState({}), 'none');
+  assert.equal(pinState({ lat: 0, lng: 0 }), 'none');
+  assert.equal(pinState({ lat: -22.9, lng: -42.0, locationApprox: true }), 'approx');
+  assert.equal(pinState({ lat: -22.9, lng: -42.0 }), 'ok');
+  const l: any[] = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', lat: -22.9, lng: -42, locationApprox: true }, { id: 'c', name: 'C', lat: -22.9, lng: -42 }];
+  assert.deepEqual(filterBusinesses(l, { ...EMPTY_BIZ_FILTER, kind: 'nopin' }).map(b => b.id), ['a']);
+  assert.deepEqual(filterBusinesses(l, { ...EMPTY_BIZ_FILTER, kind: 'pinapprox' }).map(b => b.id), ['b']);
+});

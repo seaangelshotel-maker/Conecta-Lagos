@@ -7,6 +7,7 @@ import { AmenityPicker } from '../components/AmenityPicker';
 import { amenityAppliesTo, businessKind } from '../data/amenityCatalog';
 import { getCategories, saveBusiness, promoteSelfToCompany, getCities, getNeighborhoods, getPricingPlans, getAmenities } from '../services/dataService';
 import { LocationPicker, type LocationSource } from '../components/LocationPicker';
+import { PinStatus } from '../components/PinStatus';
 import { buildAddressQuery, isValidLatLng } from '../services/geoRules';
 import { Store, ArrowLeft, Loader2, CheckCircle2, MapPin, Phone, Info, Zap, Check, X, ShieldCheck } from 'lucide-react';
 import { useNotification } from '../components/NotificationSystem';
@@ -142,7 +143,7 @@ export const CreateBusiness: React.FC<CreateBusinessProps> = ({ currentUser, onN
                 // Ponto marcado no mapa (GPS, endereço ou pino). Sem ele, o centro do bairro.
                 lat: pin?.lat ?? selectedNeighborhood?.lat,
                 lng: pin?.lng ?? selectedNeighborhood?.lng,
-                ...(pin ? { locationSource: pin.source, locationSetAt: new Date().toISOString() } : {}),
+                ...(pin ? { locationSource: pin.source, locationApprox: false, locationSetAt: new Date().toISOString() } : {}),
                 phone: formData.phone,
                 // O campo do cadastro é o WhatsApp: grava nos dois, senão o botão "WhatsApp" do perfil nasce sem número.
                 whatsapp: formData.phone,
@@ -359,7 +360,7 @@ export const CreateBusiness: React.FC<CreateBusinessProps> = ({ currentUser, onN
                                             })}
                                             onLocationSelect={(lat, lng, source) => setPin({ lat, lng, source: source || 'map' })}
                                         />
-                                        {pin && isValidLatLng(pin) && <p className="mt-2 text-xs font-bold text-emerald-600">Local marcado ✓</p>}
+                                        <PinStatus lat={pin && isValidLatLng(pin) ? pin.lat : undefined} lng={pin?.lng} />
                                     </div>
                                 </div>
                             </div>
