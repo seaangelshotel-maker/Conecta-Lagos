@@ -279,8 +279,25 @@ export const initFirebaseData = () => {
     _neighborhoods = fromCache<Neighborhood>('neighborhoods') ?? _neighborhoods;
     _collections = fromCache<Collection>('collections') ?? _collections;
 
-    // 1. Small & Structural Collections (Keep onSnapshot for real-time UI structure)
-    onSnapshot(collection(db, 'app_categories_guia'), async (snapshot) => {
+    // 1. Estrutura (categorias, planos, destaques, cidades, bairros, coleções).
+    // Visitantes: se a cópia do aparelho tem menos de 6 h, NÃO escuta o banco (zero leituras). Se não tem, lê uma vez e desliga a escuta
+    // (antes ficava ligada em toda visita e relia tudo: foi a maior fonte de leituras do Firestore). Admin/empresa continuam ao vivo.
+    const STRUCT_KEYS = ['cat_guia', 'cat_dicas', 'plans', 'highlights', 'cities', 'neighborhoods', 'collections'];
+    const STRUCT_FRESH_MS = 6 * 60 * 60_000;
+    const structFresh = useStruct && !!cacheGet<number>('struct_fresh', STRUCT_FRESH_MS) && STRUCT_KEYS.every(k => !!fromCache<unknown>(k));
+    const structPending = new Set(['app_categories_guia', 'app_categories_dicas', 'pricingPlans', 'home_highlights', 'cities', 'neighborhoods', 'collections']);
+    const live = (name: string, ref: any, next: (snap: import('firebase/firestore').QuerySnapshot) => void | Promise<void>, err: (e: any) => void) => {
+        if (structFresh) return;
+        let unsub: (() => void) | null = null;
+        unsub = onSnapshot(ref, (snap: import('firebase/firestore').QuerySnapshot) => {
+            void next(snap);
+            if (!useStruct) return; // admin/empresa: escuta ao vivo, como antes
+            try { unsub && unsub(); } catch { /* ok */ }
+            structPending.delete(name);
+            if (!structPending.size) cacheSet('struct_fresh', Date.now());
+        }, err);
+    };
+    live('app_categories_guia', collection(db, 'app_categories_guia'), async (snapshot) => {
         if (snapshot.empty) {
             try {
                 for (const catName of DEFAULT_CATEGORIES) {
@@ -298,13 +315,13 @@ export const initFirebaseData = () => {
         }
     }, (err) => handleError(err, 'app_categories_guia'));
 
-    onSnapshot(collection(db, 'app_categories_dicas'), (snapshot) => {
+    live('app_categories_dicas', collection(db, 'app_categories_dicas'), (snapshot) => {
         _dicasCategories = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as AppCategory));
         toCache('cat_dicas', _dicasCategories);
         notifyListeners();
     }, (err) => handleError(err, 'app_categories_dicas'));
 
-    onSnapshot(collection(db, 'pricingPlans'), async (snapshot) => {
+    live('pricingPlans', collection(db, 'pricingPlans'), async (snapshot) => {
         if (snapshot.empty) {
             try {
                 const defaultPlans: Partial<PricingPlan>[] = [
@@ -360,25 +377,25 @@ export const initFirebaseData = () => {
         }
     }, (err) => handleError(err, 'pricingPlans'));
 
-    onSnapshot(collection(db, 'home_highlights'), (snapshot) => {
+    live('home_highlights', collection(db, 'home_highlights'), (snapshot) => {
         _highlights = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as HomeHighlight)).sort((a, b) => a.order - b.order);
         toCache('highlights', _highlights);
         notifyListeners();
     }, (err) => handleError(err, 'home_highlights'));
 
-    onSnapshot(collection(db, 'cities'), (snapshot) => {
+    live('cities', collection(db, 'cities'), (snapshot) => {
         _cities = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as City));
         toCache('cities', _cities);
         notifyListeners();
     }, (err) => handleError(err, 'cities'));
 
-    onSnapshot(collection(db, 'neighborhoods'), (snapshot) => {
+    live('neighborhoods', collection(db, 'neighborhoods'), (snapshot) => {
         _neighborhoods = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Neighborhood));
         toCache('neighborhoods', _neighborhoods);
         notifyListeners();
     }, (err) => handleError(err, 'neighborhoods'));
 
-    onSnapshot(collection(db, 'collections'), (snapshot) => {
+    live('collections', collection(db, 'collections'), (snapshot) => {
         _collections = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Collection)).sort((a, b) => a.order - b.order);
         toCache('collections', _collections);
         notifyListeners();
