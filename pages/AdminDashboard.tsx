@@ -48,6 +48,8 @@ import { EcosystemSettings } from '../components/admin/EcosystemSettings';
 import { SeoDashboard } from '../components/admin/SeoDashboard';
 import { PublicPlacesImport } from '../components/admin/PublicPlacesImport';
 import { PinsManager } from '../components/admin/PinsManager';
+import { AmenitiesBackfill } from '../components/admin/AmenitiesBackfill';
+import { hasFewAmenities } from '../services/amenityScore';
 import { FeaturedBusinessesImport } from '../components/admin/FeaturedBusinessesImport';
 import { PublicServicesImport } from '../components/admin/PublicServicesImport';
 import { PlanPreview } from '../components/PlanPreview';
@@ -1705,6 +1707,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                   <AmenityPicker
                                     category={editBusiness.category}
                                     subcategory={editBusiness.subcategory}
+                                    name={editBusiness.name}
                                     defs={amenitiesList}
                                     selected={editBusiness.amenities || []}
                                     onChange={next => setEditBusiness({ ...editBusiness, amenities: next })}
@@ -2272,6 +2275,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
               <div className="flex gap-2">
                 <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'nopin' })} className="px-3 py-1.5 rounded-full bg-amber-600 text-white text-xs font-bold">Ver sem pino</button>
                 <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'pinapprox' })} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-800 text-xs font-bold">Ver aproximados</button>
+                <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'fewamen' })} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-800 text-xs font-bold">Ver poucas comodidades ({allBusinesses.filter(hasFewAmenities).length})</button>
               </div>
             </div>
           ) : null; })()}
@@ -2286,7 +2290,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
             onClear={() => setBizFilter(EMPTY_BIZ_FILTER)}
             selects={[
               { key: 'kind', label: 'Tipo', value: bizFilter.kind, onChange: kind => setBizFilter({ ...bizFilter, kind }),
-                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }, { value: 'nopin', label: '📍 Sem pino' }, { value: 'pinapprox', label: '📍 Pino aproximado' }] },
+                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }, { value: 'nopin', label: '📍 Sem pino' }, { value: 'pinapprox', label: '📍 Pino aproximado' }, { value: 'fewamen', label: '🧩 Poucas comodidades' }] },
               { key: 'category', label: 'Categoria', value: bizFilter.category, onChange: category => setBizFilter({ ...bizFilter, category }),
                 options: distinct(allBusinesses.map(b => b.category)).map(c => ({ value: c, label: c })) },
               { key: 'city', label: 'Cidade', value: bizFilter.cityId, onChange: cityId => setBizFilter({ ...bizFilter, cityId }),
@@ -2325,6 +2329,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
                                 {biz.isBlocked && <span className="bg-red-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full uppercase">Inativa</span>}
                                 {pinState(biz) === 'none' && <span className="bg-red-100 text-red-600 text-[10px] font-black px-2 py-0.5 rounded-full">📍 Sem pino</span>}
                                 {pinState(biz) === 'approx' && <span className="bg-amber-100 text-amber-700 text-[10px] font-black px-2 py-0.5 rounded-full">📍 Aproximado</span>}
+                                {hasFewAmenities(biz) && <span className="bg-orange-100 text-orange-700 text-[10px] font-black px-2 py-0.5 rounded-full">🧩 Poucas comodidades</span>}
                                 {biz.status === 'PENDING' && (
                                     <span className="bg-amber-100 text-amber-600 text-[10px] font-black px-3 py-1 rounded-full uppercase flex items-center gap-1 animate-pulse">
                                         <ShieldAlert size={12} /> Pendente
@@ -3414,6 +3419,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
               <EcosystemSettings />
               <PartnerBannersAdmin />
               <PinsManager />
+              <AmenitiesBackfill />
               <PublicPlacesImport />
               <FeaturedBusinessesImport />
               <PublicServicesImport />

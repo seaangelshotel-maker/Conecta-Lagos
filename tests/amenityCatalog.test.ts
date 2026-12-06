@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AMENITY_CATALOG, AMENITY_BY_ID, businessKind, amenitiesForKind, amenityAppliesTo, groupAmenities } from '../data/amenityCatalog';
+import { AMENITY_CATALOG, AMENITY_BY_ID, businessKind, placeTypes, amenitiesForKind, amenityAppliesTo, groupAmenities } from '../data/amenityCatalog';
 import { visibleAmenities, hasAmenity } from '../services/discoverLogic';
 import { DEFAULT_AMENITIES, AMENITIES_LABELS } from '../types';
 
@@ -66,4 +66,29 @@ test('comodidade marcada continua visível para poder desmarcar', () => {
 });
 test('empresa que salvou o rótulo em vez do id continua achada', () => {
   assert.ok(hasAmenity(biz({ amenities: ['Piscina'] }) as any, 'pool'));
+});
+
+test('lugares abertos ao público viram "atracao" com o subtipo certo (praça não é passeio; saúde é serviço)', () => {
+  const k = (category: string, subcategory: string, name?: string) => ({ kind: businessKind({ category, subcategory, name }), types: placeTypes({ category, subcategory, name }) });
+  assert.deepEqual(k('Passeios', 'Praias'), { kind: 'atracao', types: ['praia'] });
+  assert.equal(k('Passeios', 'Trilhas').kind, 'atracao');
+  assert.deepEqual(k('Passeios', 'Trilha / Mirante').types, ['trilha', 'mirante']);
+  assert.equal(k('Passeios', 'Ar Livre').kind, 'atracao');
+  assert.deepEqual(k('Passeios', 'Turismo Religioso').types, ['religioso']);
+  assert.deepEqual(k('Passeios', 'Praias Históricas').types.sort(), ['historico', 'praia']);
+  assert.deepEqual(k('Entretenimento', 'Praça / Centro Histórico').types.includes('praca'), true);
+  assert.equal(k('Entretenimento', 'Praça / Lazer Urbano').kind, 'atracao');
+  assert.equal(k('Passeios', 'Agência de Viagens').kind, 'passeio');
+  assert.equal(k('Passeios', 'Lazer / Vida Noturna / Esportes').kind, 'passeio');
+  assert.equal(k('Saúde', 'Hospitais').kind, 'servico');
+  assert.equal(k('Segurança e Emergência', 'Delegacias').kind, 'servico');
+  assert.equal(k('Passeios', 'Passeios', 'Praia do Forte').kind, 'atracao');
+});
+test('praça não recebe "Guia incluso" nem salva-vidas; praia recebe salva-vidas; trilha recebe dificuldade', () => {
+  const ids = (t: any) => amenitiesForKind('atracao', t).map(a => a.id);
+  assert.ok(!ids(['praca']).includes('lifeguard') && ids(['praca']).includes('playground') && ids(['praca']).includes('open_air'));
+  assert.ok(ids(['praia']).includes('lifeguard') && !ids(['praia']).includes('hike_easy'));
+  assert.ok(ids(['trilha']).includes('hike_moderate') && ids(['trilha']).includes('guide_required'));
+  assert.ok(!amenitiesForKind('passeio').map(a => a.id).includes('lifeguard'));
+  assert.ok(ids(['historico']).includes('indoor') && ids(['historico']).includes('ac'));
 });

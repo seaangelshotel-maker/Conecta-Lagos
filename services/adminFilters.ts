@@ -1,4 +1,5 @@
 import type { BusinessProfile, Coupon, User, BlogPost } from '../types';
+import { hasFewAmenities } from './amenityScore';
 
 /** Texto sem acento e em minúsculas, para busca. */
 export const norm = (s: unknown): string =>
@@ -41,6 +42,7 @@ export function filterBusinesses(list: BusinessProfile[], f: BizFilter): Busines
     if (f.kind === 'unclaimed' && (b.isClaimed || isPublicService(b))) return false;
     if (f.kind === 'claimed' && !b.isClaimed) return false;
     if (f.kind === 'nopin' && pinState(b) !== 'none') return false;
+    if (f.kind === 'fewamen' && !hasFewAmenities(b)) return false;
     if (f.kind === 'pinapprox' && pinState(b) !== 'approx') return false;
     if (f.kind === 'partner' && !(b as any).importBatch?.startsWith('empresas-destaque')) return false;
     return true;

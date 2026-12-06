@@ -1,4 +1,4 @@
-import { AMENITY_CATALOG, AmenityGroup, BusinessKind } from './data/amenityCatalog';
+import { AMENITY_CATALOG, AmenityGroup, BusinessKind, PlaceType } from './data/amenityCatalog';
 
 export enum UserRole {
   CUSTOMER = 'CUSTOMER',
@@ -273,6 +273,8 @@ export interface AppAmenity {
   group?: AmenityGroup;
   /** Tipos de negócio a que se aplica; ausente = vale para todos (ex.: comodidade criada pelo admin). */
   kinds?: BusinessKind[];
+  /** Subtipos de lugar aberto ao público a que se aplica (praia, trilha, praça...). */
+  types?: PlaceType[];
 }
 
 export interface AppConfig {
@@ -724,7 +726,7 @@ export const DEFAULT_CATEGORIES = [...PROTECTED_CATEGORIES, 'Passeios', 'Entrete
 
 export const AMENITIES_LABELS: { [key: string]: string } = Object.fromEntries(AMENITY_CATALOG.map(a => [a.id, a.label]));
 
-export const DEFAULT_AMENITIES: AppAmenity[] = AMENITY_CATALOG.map(a => ({ id: a.id, label: a.label, group: a.group, kinds: a.kinds }));
+export const DEFAULT_AMENITIES: AppAmenity[] = AMENITY_CATALOG.map(a => ({ id: a.id, label: a.label, group: a.group, kinds: a.kinds, types: a.types }));
 
 export interface BlogAd {
   id: string;

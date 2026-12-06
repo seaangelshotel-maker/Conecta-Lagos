@@ -4,7 +4,7 @@ import { addPlanPeriod, brl, periodLabel, planTotal, CANCEL_WINDOW_TITLE, CANCEL
 import React, { useState, useEffect } from 'react';
 import { User, UserRole, BusinessProfile, PricingPlan, AppAmenity, DEFAULT_AMENITIES } from '../types';
 import { AmenityPicker } from '../components/AmenityPicker';
-import { amenityAppliesTo, businessKind } from '../data/amenityCatalog';
+import { amenityAppliesTo, businessKind, placeTypes } from '../data/amenityCatalog';
 import { getCategories, saveBusiness, promoteSelfToCompany, getCities, getNeighborhoods, getPricingPlans, getAmenities } from '../services/dataService';
 import { LocationPicker, type LocationSource } from '../components/LocationPicker';
 import { PinStatus } from '../components/PinStatus';
@@ -149,7 +149,7 @@ export const CreateBusiness: React.FC<CreateBusinessProps> = ({ currentUser, onN
                 whatsapp: formData.phone,
                 ...(formData.instagram.trim() ? { instagram: formData.instagram.trim().replace(/^@/, '') } : {}),
                 // Só grava o que se aplica ao tipo escolhido (quem trocou de categoria no meio do cadastro).
-                amenities: amenities.filter(id => { const d = amenityDefs.find(x => x.id === id); return !d || amenityAppliesTo(d, businessKind({ category: formData.category, subcategory: formData.subcategory })); }),
+                amenities: amenities.filter(id => { const d = amenityDefs.find(x => x.id === id); return !d || amenityAppliesTo(d, businessKind({ category: formData.category, subcategory: formData.subcategory, name: formData.name }), placeTypes({ category: formData.category, subcategory: formData.subcategory, name: formData.name })); }),
                 openingHours: {},
                 rating: 0,
                 views: 0,
@@ -425,7 +425,7 @@ export const CreateBusiness: React.FC<CreateBusinessProps> = ({ currentUser, onN
                                     <div>
                                         <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">O que sua empresa oferece</label>
                                         <p className="text-xs text-slate-500 font-medium mb-3 ml-1">Marque só o que é verdade. Isso aparece no seu perfil e nos filtros dos clientes.</p>
-                                        <AmenityPicker category={formData.category} subcategory={formData.subcategory} defs={amenityDefs} selected={amenities} onChange={setAmenities} />
+                                        <AmenityPicker category={formData.category} subcategory={formData.subcategory} name={formData.name} defs={amenityDefs} selected={amenities} onChange={setAmenities} />
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">WhatsApp de Contato</label>
