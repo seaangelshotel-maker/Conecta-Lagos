@@ -46,6 +46,7 @@ import { ModerationPanel } from '../components/admin/ModerationPanel';
 import { EcosystemSettings } from '../components/admin/EcosystemSettings';
 import { SeoDashboard } from '../components/admin/SeoDashboard';
 import { PublicPlacesImport } from '../components/admin/PublicPlacesImport';
+import { PinsManager } from '../components/admin/PinsManager';
 import { FeaturedBusinessesImport } from '../components/admin/FeaturedBusinessesImport';
 import { PublicServicesImport } from '../components/admin/PublicServicesImport';
 import { PlanPreview } from '../components/PlanPreview';
@@ -3396,6 +3397,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
               </div>
               <EcosystemSettings />
               <PartnerBannersAdmin />
+              <PinsManager />
               <PublicPlacesImport />
               <FeaturedBusinessesImport />
               <PublicServicesImport />

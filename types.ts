@@ -130,6 +130,8 @@ export interface BusinessProfile {
   /** Como o local foi marcado: GPS do dono no estabelecimento, busca por endereço ou pino no mapa. */
   locationSource?: 'gps' | 'address' | 'map' | 'link';
   locationSetAt?: string;
+  /** true = pino calculado só pela rua/endereço: aproximado, falta conferir no mapa. */
+  locationApprox?: boolean;
   views?: number;
   shares?: number;
   actionCounts?: { [key: string]: number };
