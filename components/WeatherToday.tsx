@@ -33,7 +33,9 @@ export const WeatherToday: React.FC<{ onNavigate: (page: string, params?: any) =
 
   const avail = React.useMemo(() => availabilityFrom(businesses || [], events, filmsForToday(CINEMA_SNAPSHOT.days), todayISO()), [businesses, events]);
   // Sem lista de lugares carregada ainda, não afirma contagem de praia/trilha/restaurante.
-  const availSafe = businesses && businesses.length ? avail : { events: avail.events, cinema: avail.cinema };
+  // Cinema só entra se a programação de HOJE foi conferida (sem dia conferido, cinema = 0 e some).
+  const cinemaChecked = avail.cinema ?? 0;
+  const availSafe = businesses && businesses.length ? { ...avail, cinema: cinemaChecked } : { events: avail.events, cinema: cinemaChecked };
   const s = w ? suggestionsFor(w.kind, !!w.night, w.humidity ?? null, availSafe) : null;
   React.useLayoutEffect(() => {
     const el = rowRef.current;
