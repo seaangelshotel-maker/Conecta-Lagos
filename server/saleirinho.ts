@@ -56,16 +56,66 @@ export const saveKey = async (db: Firestore, key: string, by: string) => {
   await SECRET(db).set({ key: k, updatedAt: new Date().toISOString(), updatedBy: by });
 };
 
-// ───────── Dados (cache de 5 minutos por instância) ─────────
+// ───────── Dados (pouquíssimas leituras do Firestore) ─────────
+// Ler as 5 coleções inteiras custa ~700 leituras. Para a cota do Firestore não acabar com o uso do guia:
+//  1) cache na memória da instância por 30 min;
+//  2) "retrato" compacto em saleirinho_snapshot/main (1 leitura) válido por 6 h: só ele é reconstruído, não o chat;
+//  3) se a leitura falhar (cota, rede), usa o último retrato conhecido, mesmo velho, em vez de derrubar a conversa.
+const MEM_TTL = 30 * 60000;
+const SNAP_TTL = 6 * 3600000;
+const SNAP_MAX_CHARS = 900000;
 let cache: { at: number; ds: Dataset } | null = null;
-export const resetCache = () => { cache = null; };
+let forceRebuild = false;
+export const resetCache = () => { cache = null; forceRebuild = true; };
+
+/** Tira o que o assistente nunca usa e pesa muito: imagens embutidas (data:) e textos enormes. */
+export const trimRow = (v: any, depth = 0): any => {
+  if (typeof v === 'string') return v.startsWith('data:') ? undefined : v.slice(0, 1200);
+  if (Array.isArray(v)) return depth > 3 ? undefined : v.slice(0, 12).map(x => trimRow(x, depth + 1)).filter(x => x !== undefined);
+  if (v && typeof v === 'object') {
+    if (typeof (v as any).toDate === 'function') return (v as any).toDate().toISOString();
+    if (depth > 3) return undefined;
+    const o: any = {};
+    for (const [k, x] of Object.entries(v)) { const t = trimRow(x, depth + 1); if (t !== undefined) o[k] = t; }
+    return o;
+  }
+  return v;
+};
+
+const toDataset = (p: { businesses: any[]; tours: any[]; coupons: any[]; events: any[]; cities: [string, string][] }): Dataset =>
+  ({ businesses: p.businesses, tours: p.tours, coupons: p.coupons, events: p.events, cities: new Map(p.cities) });
+
+export const isQuotaError = (e: any) => e?.code === 8 || /RESOURCE_EXHAUSTED|Quota exceeded|quota/i.test(String(e?.message || e));
+
 export const loadDataset = async (db: Firestore, now = Date.now()): Promise<Dataset> => {
-  if (cache && now - cache.at < 5 * 60000) return cache.ds;
-  const rows = async (c: string) => (await db.collection(c).get()).docs.map(d => ({ id: d.id, ...(d.data() as object) }) as any);
-  const [businesses, tours, coupons, events, cities] = await Promise.all([rows('businesses'), rows('tours'), rows('coupons'), rows('events'), rows('cities')]);
-  const ds: Dataset = { businesses, tours, coupons, events, cities: new Map(cities.map((c: any) => [c.id, String(c.name || '')])) };
-  cache = { at: now, ds };
-  return ds;
+  if (cache && now - cache.at < MEM_TTL && !forceRebuild) return cache.ds;
+  const snapRef = db.collection('saleirinho_snapshot').doc('main');
+  let stale: { at: number; ds: Dataset } | null = cache;
+  if (!forceRebuild) {
+    try {
+      const s = await snapRef.get();
+      const d: any = s.exists ? s.data() : null;
+      if (d?.payload) {
+        const ds = toDataset(JSON.parse(d.payload));
+        const at = Number(d.at) || 0;
+        if (now - at < SNAP_TTL) { cache = { at: now, ds }; return ds; }
+        stale = stale || { at, ds };
+      }
+    } catch { /* sem retrato: reconstrói abaixo */ }
+  }
+  try {
+    const rows = async (c: string) => (await db.collection(c).get()).docs.map(d => trimRow({ id: d.id, ...(d.data() as object) }));
+    const [businesses, tours, coupons, events, cities] = await Promise.all([rows('businesses'), rows('tours'), rows('coupons'), rows('events'), rows('cities')]);
+    const payload = { businesses, tours, coupons, events, cities: cities.map((c: any) => [c.id, String(c.name || '')] as [string, string]) };
+    const ds = toDataset(payload);
+    cache = { at: now, ds }; forceRebuild = false;
+    const text = JSON.stringify(payload);
+    if (text.length < SNAP_MAX_CHARS) await snapRef.set({ at: now, payload: text, size: text.length }).catch(() => undefined);
+    return ds;
+  } catch (e) {
+    if (stale) { cache = { at: now - MEM_TTL + 5 * 60000, ds: stale.ds }; return stale.ds; } // tenta de novo em 5 min
+    throw e;
+  }
 };
 
 // ───────── OpenRouter ─────────
@@ -176,6 +226,10 @@ const answerInner = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<An
     return { ok: true, status: 200, reply, cards: merged, ...(more && merged.length > 1 ? { more } : {}), ...(inp.source === 'admin' ? { debug: { tools: trace, model: cfg.model, ms, tokens: pt + ct, cost } } : {}) };
   } catch (e: any) {
     const msg = String(e?.message || e).slice(0, 240);
+    if (isQuotaError(e)) {
+      await logServerError(db, 'saleirinho', e, { detail: 'cota de leituras do Firestore esgotada', ms: Date.now() - t0 }).catch(() => undefined);
+      return { ok: false, status: 503, error: inp.source === 'admin' ? 'Cota diária de leituras do Firestore esgotada (plano Spark). Zera por volta das 5h da manhã ou ao ativar o Blaze.' : 'O guia está com muitas visitas hoje e o Saleirinho volta já já. Tente de novo mais tarde.' };
+    }
     await logServerError(db, 'saleirinho', e, { detail: `q=${question.slice(0, 80)}`, ms: Date.now() - t0 });
     await Promise.all([
       addUsage(db, now, { messages: 1, promptTokens: pt, completionTokens: ct, cost, errors: 1 }).catch(() => undefined),
@@ -190,7 +244,8 @@ export const answer = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<
   const t0 = Date.now();
   try { return await answerInner(db, inp, deps); }
   catch (e: any) {
-    await logServerError(db, 'saleirinho', e, { detail: `q=${String(inp?.question || '').slice(0, 80)}`, ms: Date.now() - t0 });
+    await logServerError(db, 'saleirinho', e, { detail: `q=${String(inp?.question || '').slice(0, 80)}`, ms: Date.now() - t0 }).catch(() => undefined);
+    if (isQuotaError(e)) return { ok: false, status: 503, error: inp?.source === 'admin' ? 'Cota diária de leituras do Firestore esgotada.' : 'O guia está com muitas visitas hoje e o Saleirinho volta já já. Tente de novo mais tarde.' };
     return { ok: false, status: 502, error: inp?.source === 'admin' ? String(e?.message || e).slice(0, 240) : 'O Saleirinho teve um problema agora. Tente de novo em instantes.' };
   }
 };

@@ -186,8 +186,8 @@ test('answer: falha do Firestore antes do loop vira resposta amigável e entra n
   const broken: any = { collection: (n: string) => (n === 'server_logs' ? logDb.collection(n) : { doc: () => ({ get: async () => { throw new Error('RESOURCE_EXHAUSTED: quota'); } }) }) };
   const out: any = await answer(broken, { question: 'oi', history: [], loc: null, ip: '1.1.1.1', source: 'app', site: 'https://x' } as any, { fetch: (async () => { throw new Error('no'); }) as any });
   assert.equal(out.ok, false);
-  assert.equal(out.status, 502);
-  assert.match(out.error, /problema/);
+  assert.equal(out.status, 503);
+  assert.match(out.error, /muitas visitas/);
   const logs: any = await listServerLogs(logDb as any, 10);
   assert.ok(logs.memory.some((r: any) => /RESOURCE_EXHAUSTED/.test(r.message)));
 });
@@ -210,4 +210,14 @@ test('Saleirinho entende o perfil da pessoa e filtra por tipo e comodidade', () 
   assert.ok(none.result.aviso_comodidades);
   const pobre: any = runTool('buscar_lugares', { tipo_de_lugar: 'trilha' }, { ...ds, businesses: [ds.businesses[1]] }, '2026-12-06', null);
   assert.ok(pobre.result.resultados[0].aviso_comodidades);
+});
+
+import { trimRow, isQuotaError } from '../server/saleirinho';
+test('retrato do Saleirinho: tira imagem embutida e reconhece erro de cota', () => {
+  const t = trimRow({ id: 'x', name: 'N', coverImage: 'data:image/png;base64,AAAA', gallery: ['https://a/b.jpg', 'data:image/png;base64,BBBB'], description: 'd'.repeat(5000) });
+  assert.equal(t.coverImage, undefined);
+  assert.deepEqual(t.gallery, ['https://a/b.jpg']);
+  assert.equal(t.description.length, 1200);
+  assert.ok(isQuotaError({ code: 8, message: '8 RESOURCE_EXHAUSTED: Quota exceeded.' }));
+  assert.ok(!isQuotaError(new Error('outra coisa')));
 });
