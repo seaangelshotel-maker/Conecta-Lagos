@@ -42,3 +42,9 @@ Roteiro de 1 dia, recomendação por perfil (família, casal, chuva), reserva de
 
 ## Custos e serviços
 OpenRouter por token (o painel mostra o custo real por dia), leituras extras no Firestore, e possível upgrade de plano da Vercel se o tempo da função não bastar.
+
+## Personalização por comodidades (06/12/2026)
+- `buscar_lugares` e `lugares_proximos` aceitam `tipo_de_lugar` (praia, trilha, mirante, praca, historico, religioso, natureza) e `comodidades` (criança, pet, acessível, ar livre, salva-vidas, banheiro, sombra, entrada gratuita, mar calmo, trilha fácil, guia...). As palavras viram ids do catálogo (`amenityIdsFrom`).
+- O resultado traz as comodidades com o NOME (não o id), `atende_ao_pedido` e `aviso_comodidades` quando o cadastro tem poucas informações: o Saleirinho diz "o cadastro não informa", nunca "não tem".
+- Regras novas no prompt: descobrir o perfil, guardar durante a conversa, no máximo UMA pergunta curta, explicar em uma frase por que cada sugestão combina.
+- Quanto mais comodidades confirmadas no cadastro (pontuação do admin), melhor a personalização.

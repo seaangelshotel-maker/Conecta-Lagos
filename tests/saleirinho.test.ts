@@ -191,3 +191,23 @@ test('answer: falha do Firestore antes do loop vira resposta amigável e entra n
   const logs: any = await listServerLogs(logDb as any, 10);
   assert.ok(logs.memory.some((r: any) => /RESOURCE_EXHAUSTED/.test(r.message)));
 });
+
+import { amenityIdsFrom, placeTypeFrom } from '../services/saleirinhoRules';
+test('Saleirinho entende o perfil da pessoa e filtra por tipo e comodidade', () => {
+  assert.deepEqual(amenityIdsFrom(['criança', 'pet', 'trilha fácil', 'coisa-que-nao-existe']).sort(), ['hike_easy', 'kids', 'pet']);
+  assert.equal(placeTypeFrom('Trilhas'), 'trilha');
+  const ds: any = { businesses: [
+    { id: 'a', name: 'Trilha A', category: 'Passeios', subcategory: 'Trilhas', cityId: 'c', amenities: ['open_air', 'hike_easy', 'free_entry'] },
+    { id: 'b', name: 'Trilha B', category: 'Passeios', subcategory: 'Trilhas', cityId: 'c', amenities: ['open_air'] },
+    { id: 'c', name: 'Praia C', category: 'Passeios', subcategory: 'Praias', cityId: 'c', amenities: ['open_air', 'free_entry'] },
+  ], tours: [], coupons: [], events: [], cities: new Map([['c', 'Cidade']]) };
+  const out: any = runTool('buscar_lugares', { tipo_de_lugar: 'trilha', comodidades: ['trilha fácil'] }, ds, '2026-12-06', null);
+  assert.equal(out.result.resultados.length, 1);
+  assert.equal(out.result.resultados[0].id, 'a');
+  assert.deepEqual(out.result.resultados[0].atende_ao_pedido, ['Dificuldade fácil']);
+  assert.ok(out.result.resultados[0].comodidades.includes('Entrada gratuita'));
+  const none: any = runTool('buscar_lugares', { tipo_de_lugar: 'praia', comodidades: ['salva-vidas'] }, ds, '2026-12-06', null);
+  assert.ok(none.result.aviso_comodidades);
+  const pobre: any = runTool('buscar_lugares', { tipo_de_lugar: 'trilha' }, { ...ds, businesses: [ds.businesses[1]] }, '2026-12-06', null);
+  assert.ok(pobre.result.resultados[0].aviso_comodidades);
+});
