@@ -8,6 +8,7 @@
 import { collection, doc, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { intrinsicAmenities } from './amenityRules';
+import { PLACE_AMENITIES } from '../data/placeAmenities';
 import { bumpContentVersion } from './contentVersion';
 
 export interface BackfillPlan { items: { id: string; name: string; add: string[]; next: string[] }[]; total: number }
@@ -17,8 +18,11 @@ export const planAmenityBackfill = async (): Promise<BackfillPlan> => {
   const items: BackfillPlan['items'] = [];
   for (const d of snap.docs) {
     const b = d.data() as any;
-    const add = intrinsicAmenities({ category: b.category, subcategory: b.subcategory, name: b.name, amenities: b.amenities });
-    if (add.length) items.push({ id: d.id, name: String(b.name || d.id), add, next: [...(b.amenities || []), ...add] });
+    const have: string[] = b.amenities || [];
+    const researched = PLACE_AMENITIES[d.id]?.add || [];
+    const intr = intrinsicAmenities({ category: b.category, subcategory: b.subcategory, name: b.name, amenities: have });
+    const add = Array.from(new Set([...intr, ...researched])).filter(a => !have.includes(a));
+    if (add.length) items.push({ id: d.id, name: String(b.name || d.id), add, next: [...have, ...add] });
   }
   return { items, total: snap.size };
 };
