@@ -2273,6 +2273,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
               <p className="font-black">📍 {np} lugares sem pino · {ap} com pino aproximado</p>
               <p className="text-xs">Sem pino o lugar não entra no "perto de mim" nem na Rota. Como resolver: filtre por "Sem pino", abra o lugar (Editar), em "Localização & GPS" busque o endereço ou toque no mapa em cima do local exato e salve. O selo verde "Pino registrado" confirma. No card "Pinos de localização" (Guias e importações) tem o link do Google Maps de cada um.</p>
               <div className="flex gap-2">
+                <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'needinfo' })} className="px-3 py-1.5 rounded-full bg-amber-800 text-white text-xs font-bold">Ver tudo que falta ({allBusinesses.filter(b => pinState(b) !== 'ok' || hasFewAmenities(b)).length})</button>
                 <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'nopin' })} className="px-3 py-1.5 rounded-full bg-amber-600 text-white text-xs font-bold">Ver sem pino</button>
                 <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'pinapprox' })} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-800 text-xs font-bold">Ver aproximados</button>
                 <button onClick={() => setBizFilter({ ...EMPTY_BIZ_FILTER, kind: 'fewamen' })} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-800 text-xs font-bold">Ver poucas comodidades ({allBusinesses.filter(hasFewAmenities).length})</button>
@@ -2290,7 +2291,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
             onClear={() => setBizFilter(EMPTY_BIZ_FILTER)}
             selects={[
               { key: 'kind', label: 'Tipo', value: bizFilter.kind, onChange: kind => setBizFilter({ ...bizFilter, kind }),
-                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }, { value: 'nopin', label: '📍 Sem pino' }, { value: 'pinapprox', label: '📍 Pino aproximado' }, { value: 'fewamen', label: '🧩 Poucas comodidades' }] },
+                options: [{ value: 'partner', label: 'Empresas parceiras (lote inicial)' }, { value: 'paid', label: 'Pagantes (Pro/Premium)' }, { value: 'free', label: 'Gratuitas' }, { value: 'public', label: 'Serviços públicos' }, { value: 'unclaimed', label: 'Lugares sem dono' }, { value: 'claimed', label: 'Reivindicadas' }, { value: 'nopin', label: '📍 Sem pino' }, { value: 'pinapprox', label: '📍 Pino aproximado' }, { value: 'fewamen', label: '🧩 Poucas comodidades' }, { value: 'needinfo', label: '📋 Falta informação (pino ou comodidades)' }] },
               { key: 'category', label: 'Categoria', value: bizFilter.category, onChange: category => setBizFilter({ ...bizFilter, category }),
                 options: distinct(allBusinesses.map(b => b.category)).map(c => ({ value: c, label: c })) },
               { key: 'city', label: 'Cidade', value: bizFilter.cityId, onChange: cityId => setBizFilter({ ...bizFilter, cityId }),

@@ -44,6 +44,7 @@ export function filterBusinesses(list: BusinessProfile[], f: BizFilter): Busines
     if (f.kind === 'nopin' && pinState(b) !== 'none') return false;
     if (f.kind === 'fewamen' && !hasFewAmenities(b)) return false;
     if (f.kind === 'pinapprox' && pinState(b) !== 'approx') return false;
+    if (f.kind === 'needinfo' && pinState(b) === 'ok' && !hasFewAmenities(b)) return false;
     if (f.kind === 'partner' && !(b as any).importBatch?.startsWith('empresas-destaque')) return false;
     return true;
   });

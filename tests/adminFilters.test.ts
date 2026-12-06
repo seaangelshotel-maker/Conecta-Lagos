@@ -68,3 +68,10 @@ test('pino: sem pino, aproximado e ok', async () => {
   assert.deepEqual(filterBusinesses(l, { ...EMPTY_BIZ_FILTER, kind: 'nopin' }).map(b => b.id), ['a']);
   assert.deepEqual(filterBusinesses(l, { ...EMPTY_BIZ_FILTER, kind: 'pinapprox' }).map(b => b.id), ['b']);
 });
+
+test('filtro needinfo junta sem pino, aproximado e poucas comodidades', () => {
+  const ok = { id: 'a', name: 'A', lat: -22.9, lng: -42.0, amenities: ['wifi','ac','parking','pet','kids','pool'], category: 'Restaurantes', subcategory: 'Frutos do Mar' } as any;
+  const semPino = { ...ok, id: 'b', lat: undefined, lng: undefined } as any;
+  const r = filterBusinesses([semPino], { ...EMPTY_BIZ_FILTER, kind: 'needinfo' });
+  assert.equal(r.length, 1);
+});
