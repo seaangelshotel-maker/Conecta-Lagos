@@ -12,7 +12,7 @@
 
 export interface PublicPlace {
   name: string;
-  cityId: 'city_arraial_do_cabo' | 'city_cabo_frio' | 'city_buzios';
+  cityId: 'city_arraial_do_cabo' | 'city_cabo_frio' | 'city_buzios' | 'city_saquarema' | 'city_araruama' | 'city_iguaba_grande' | 'city_sao_pedro_da_aldeia';
   subcategory: 'Praias' | 'Mirantes' | 'Trilhas' | 'Pontos Históricos' | 'Natureza' | 'Cultura';
   /** Localização em texto, como a fonte descreve (não é endereço postal). */
   address: string;
@@ -23,7 +23,13 @@ export interface PublicPlace {
 export const PUBLIC_PLACES_BATCH = 'lugares-publicos-2026-11';
 
 /** Cidade que ainda não existe no banco e é criada na importação. */
-export const NEW_CITIES = [{ id: 'city_buzios', name: 'Búzios' }];
+export const NEW_CITIES = [
+  { id: 'city_buzios', name: 'Búzios' },
+  { id: 'city_saquarema', name: 'Saquarema' },
+  { id: 'city_araruama', name: 'Araruama' },
+  { id: 'city_iguaba_grande', name: 'Iguaba Grande' },
+  { id: 'city_sao_pedro_da_aldeia', name: 'São Pedro da Aldeia' },
+];
 
 const S = {
   buziosPraias: 'https://www.viagensecaminhos.com/conheca-todas-as-praias-de-buzios/',
@@ -42,6 +48,28 @@ const S = {
   cfSurfGuiaSemana: 'https://www.guiadasemana.com.br/rio-de-janeiro/arte/estabelecimento/museu-do-surfe',
   cfSurfTribuna: 'https://tribunademinas.com.br/?p=552566',
   cfCorreio: 'https://www.correiobraziliense.com.br/cbradar/fundada-em-1615-e-batizada-pela-agua-que-fica-fria-a-princesa-do-atlantico-tem-forte-de-400-anos-e-a-4a-praia-mais-fotografada-do-brasil/',
+  bzLagoinhaBuser: 'https://www.buser.com.br/destinos/pontos-turisticos/rj/armacao-dos-buzios/todos?page=2',
+  bzLagoinhaWander: 'https://wanderlog.com/place/details/4571506',
+  bzZanine: 'https://wanderlog.com/place/details/10421077/espa%C3%A7o-cultural-zanine',
+  sqCorreio: 'https://www.correiodamanha.com.br/estado-do-rio/norte-noroeste/2026/11/338436-saquarema-lanca-novo-portal-e-passaporte-turistico-para-visitantes.html',
+  sqBuser: 'https://www.buser.com.br/destinos/pontos-turisticos/rj/saquarema/todos',
+  sqSegurosPromo: 'https://www.segurospromo.com.br/blog/saquarema/',
+  sqRoutard: 'https://www.routard.com/fr/guide/ameriques/bresil/etat-de-rio-de-janeiro/saquarema',
+  sqUai: 'https://www.uai.com.br/?p=156490',
+  sqTemploGuia: 'https://www.guiadasemana.com.br/rio-de-janeiro/turismo/estabelecimento/templo-do-rock',
+  sqTemploMonitor: 'https://monitordomercado.com.br/noticias/369603-o-que-fazer-em-saquarema-surf-e-lazer/',
+  sqLagoaMercado: 'https://www.mercadoeeventos.com.br/?p=621319',
+  arUai: 'https://www.uai.com.br/?p=160361',
+  arBrasil247: 'https://www.brasil247.com/tendencias/?p=20624',
+  arBuserSeca: 'https://www.buser.com.br/destinos/pontos-turisticos/rj/araruama/praia-seca',
+  arBuserTodos: 'https://www.buser.com.br/destinos/pontos-turisticos/rj/araruama/todos?page=2',
+  arWanderPontinha: 'https://wanderlog.com/list/geoCategory/1594972/',
+  arMinube: 'https://www.minube.net/what-to-see/brazil/rio_de_janeiro/araruama',
+  arWiki: 'https://EN.wikipedia.com/wiki/Araruama',
+  cfManual: 'https://turismo.cabofrio.rj.gov.br/wp-content/uploads/2024/10/Manual-turista.pdf',
+  igDaytrip: 'https://daytrip.com/discover/location/praia-do-popeye',
+  igTrip: 'https://au.trip.com/travel-guide/destination/iguaba-grande-139569',
+  spEbook: 'https://rc24h.com.br/wp-content/uploads/2021/05/Ebook-Conhecer-Sao-Pedro-da-Aldeia.pdf',
 };
 
 export const PUBLIC_PLACES: PublicPlace[] = [
@@ -236,4 +264,56 @@ export const PUBLIC_PLACES: PublicPlace[] = [
   { name: 'Casa 500 Anos de História de Cabo Frio', cityId: 'city_cabo_frio', subcategory: 'Cultura', address: 'Centro histórico, Cabo Frio',
     description: 'Espaço do centro histórico de Cabo Frio com acervo sobre os cinco séculos da cidade, indicado para entender a história local antes ou depois de caminhar pelos casarões e igrejas antigas.',
     sources: [S.cfCorreio] },
+
+  // ===================== BÚZIOS =====================
+  { name: 'Ponta da Lagoinha', cityId: 'city_buzios', subcategory: 'Mirantes', address: 'Entre a Praia do Forno e a Praia da Ferradura, Búzios - RJ',
+    description: 'Ponta de pedras apelidada de "Himalaia brasileiro" pelas formações rochosas. Tem piscinas naturais e vista para as ilhas da região, e fica na trilha que liga o Mirante do Forno à Ferradura.',
+    sources: [S.bzLagoinhaBuser, S.bzLagoinhaWander, S.buziosPontos] },
+  { name: 'Espaço Cultural Zanine', cityId: 'city_buzios', subcategory: 'Cultura', address: 'Búzios - RJ',
+    description: 'Espaço cultural de arquitetura marcante, com grandes pilares de madeira cercados por vidro, que reúne exposições de arte local, aulas de arte e eventos culturais, e onde se conhece a história da cidade.',
+    sources: [S.bzZanine] },
+
+  // ===================== SAQUAREMA =====================
+  { name: 'Mirante do Morro da Cruz', cityId: 'city_saquarema', subcategory: 'Mirantes', address: 'Morro da Cruz, Saquarema - RJ',
+    description: 'Mirante com vista panorâmica de Saquarema: a cidade, o mar e as montanhas aparecem juntos. É um dos pontos do passaporte turístico oficial do município.',
+    sources: [S.sqSegurosPromo, S.sqRoutard, S.sqCorreio, S.sqBuser] },
+  { name: 'Templo do Rock', cityId: 'city_saquarema', subcategory: 'Cultura', address: 'Avenida Oceânica, Saquarema - RJ',
+    description: 'Casa-museu do roqueiro Serguei, que guarda fotos, pôsteres, objetos e reportagens reunidos desde os anos 1960. O próprio Serguei, que viveu décadas na cidade, conta histórias sobre o festival de Woodstock e sua amizade com a cantora Janis Joplin. É parada tradicional em Saquarema e faz parte do passaporte turístico oficial.',
+    sources: [S.sqTemploGuia, S.sqTemploMonitor, S.sqUai, S.sqCorreio] },
+  { name: 'Lagoa de Saquarema', cityId: 'city_saquarema', subcategory: 'Natureza', address: 'Saquarema - RJ',
+    description: 'Uma das maiores lagoas de água salgada do Brasil. As águas calmas servem para stand-up paddle, caiaque, vela e passeios de barco, e a lagoa é o cenário da procissão marítima do Círio, em que barcos enfeitados levam a imagem da padroeira.',
+    sources: [S.sqUai, S.sqRoutard, S.sqLagoaMercado, S.sqCorreio] },
+  { name: 'Praia de Vilatur', cityId: 'city_saquarema', subcategory: 'Praias', address: 'Vilatur, Saquarema - RJ',
+    description: 'Praia mais tranquila que as do surfe, com águas calmas e clima de vila de pescadores, indicada para famílias.',
+    sources: [S.sqUai, S.sqBuser] },
+
+  // ===================== ARARUAMA =====================
+  { name: 'Museu Arqueológico de Araruama', cityId: 'city_araruama', subcategory: 'Cultura', address: 'Fazenda Aurora, Araruama - RJ',
+    description: 'Museu criado em abril de 2006 na sede da Fazenda Aurora, prédio neoclássico de 1862 tombado pelo INEPAC. O acervo reúne peças pré-coloniais e material de sambaquis da região.',
+    sources: [S.arUai, S.arBrasil247, S.arBuserTodos] },
+  { name: 'Praia Seca', cityId: 'city_araruama', subcategory: 'Praias', address: 'Praia Seca, Araruama - RJ',
+    description: 'Distrito voltado para o oceano, com águas cristalinas, vila de pescadores artesanais, casarões antigos, moinhos e armazéns de sal. Abriga as salinas de Praia Seca, na Restinga de Massambaba, tradição centenária da região.',
+    sources: [S.arUai, S.arBrasil247, S.arBuserSeca] },
+  { name: 'Praia da Pontinha', cityId: 'city_araruama', subcategory: 'Praias', address: 'Pontinha do Outeiro, Araruama - RJ',
+    description: 'Banco de areia que avança pela Lagoa de Araruama, com águas rasas e vento previsível, por isso é ponto de kitesurf. Sediou o Desafio Brasileiro de Kitesurf em setembro de 2025, com 120 atletas. A orla tem bares e restaurantes à beira da lagoa.',
+    sources: [S.arUai, S.arWanderPontinha, S.arMinube] },
+  { name: 'Orla Oscar Niemeyer', cityId: 'city_araruama', subcategory: 'Natureza', address: 'Orla da Lagoa de Araruama, Araruama - RJ',
+    description: 'Calçadão de cerca de 10,8 km com réplicas de obras do arquiteto, ciclovia, quadras, quiosques e decks. Liga as praias dos Amores, do Hospício, do Náutico e da Pontinha, e o trecho dos Amores é um dos preferidos para o pôr do sol.',
+    sources: [S.arUai, S.arWanderPontinha, S.arMinube] },
+  { name: 'Parque Estadual da Costa do Sol', cityId: 'city_araruama', subcategory: 'Natureza', address: 'Entre o mar e a Lagoa de Araruama, Araruama - RJ',
+    description: 'Unidade de conservação estadual que protege a área de Mata Atlântica entre o litoral e a Lagoa de Araruama. O parque abrange fragmentos de seis municípios da Costa do Sol.',
+    sources: [S.arWiki, S.cfManual] },
+
+  // ===================== IGUABA GRANDE =====================
+  { name: 'Praia do Popeye', cityId: 'city_iguaba_grande', subcategory: 'Praias', address: 'Iguaba Grande - RJ, a poucos minutos a pé do centro',
+    description: 'Praia urbana numa enseada em forma de tigela dentro da Lagoa de Araruama, a poucos minutos a pé do centro de Iguaba Grande.',
+    sources: [S.igDaytrip, S.igTrip] },
+
+  // ===================== SÃO PEDRO DA ALDEIA =====================
+  { name: 'Museu da Aviação Naval', cityId: 'city_sao_pedro_da_aldeia', subcategory: 'Cultura', address: 'Base Aérea Naval de São Pedro da Aldeia',
+    description: 'Fica dentro da Base Aérea Naval, criada em 1966, e é o único museu do país dedicado exclusivamente à aviação naval. O acervo tem aeronaves originais e réplicas, motores, maquetes, fotos e documentos.',
+    sources: [S.spEbook] },
+  { name: 'Praia Linda', cityId: 'city_sao_pedro_da_aldeia', subcategory: 'Praias', address: 'São Pedro da Aldeia - RJ, na Lagoa de Araruama',
+    description: 'Praia de água cristalina e areia branca e fina, calma e tranquila, com bares e restaurantes. É indicada para passeios em família.',
+    sources: [S.spEbook] },
 ];
