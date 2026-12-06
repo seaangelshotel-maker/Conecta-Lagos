@@ -18,6 +18,10 @@ export const mergeInbox = (...lists: (InboxItem[] | undefined)[]): InboxItem[] =
     .slice(0, INBOX_MAX);
 };
 
+/** Avisos gerais (envio para todos) só valem para quem já tinha o app/site quando foram enviados: quem chega depois não vê o histórico. */
+export const sinceInstall = (items: InboxItem[] | undefined, installedAtIso: string | null | undefined): InboxItem[] =>
+  (items || []).filter(i => !installedAtIso || i.at >= installedAtIso);
+
 /** Quantos avisos chegaram depois da última vez que a pessoa abriu o sino. */
 export const unreadCount = (items: InboxItem[], lastSeenIso: string | null | undefined): number =>
   items.filter(i => !lastSeenIso || i.at > lastSeenIso).length;

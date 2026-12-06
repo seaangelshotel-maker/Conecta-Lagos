@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { cacheGet, cacheSet } from './readCache';
-import { InboxItem, mergeInbox, unreadCount } from './inboxRules';
+import { InboxItem, mergeInbox, sinceInstall, unreadCount } from './inboxRules';
 
 const SEEN_KEY = 'lagosgo_inbox_seen_v1';
+const INSTALL_KEY = 'lagosgo_installed_at_v1';
+let memInstall: string | null = null;
 const TTL = 10 * 60_000;
 const SEEN_EVENT = 'lagosgo-inbox-seen';
 
@@ -13,6 +15,17 @@ export const getSeen = (): string | null => { try { return localStorage.getItem(
 export const markSeen = () => {
   try { localStorage.setItem(SEEN_KEY, new Date().toISOString()); } catch { /* ok */ }
   window.dispatchEvent(new Event(SEEN_EVENT));
+};
+
+/** Quando este aparelho começou a usar o Lagos GO. Quem já abriu o sino antes mantém a data do último "visto"; os demais começam agora. */
+export const getInstalledAt = (): string => {
+  try {
+    const saved = localStorage.getItem(INSTALL_KEY);
+    if (saved) return saved;
+    const first = localStorage.getItem(SEEN_KEY) || new Date().toISOString();
+    localStorage.setItem(INSTALL_KEY, first);
+    return first;
+  } catch { return memInstall || (memInstall = new Date().toISOString()); }
 };
 
 /** Abre um caminho interno do app sem recarregar. */
@@ -36,7 +49,7 @@ export const loadInbox = async (uid?: string | null, force = false): Promise<Inb
     readDoc('inbox', 'meta', 'inbox', force),
     uid ? readDoc('inbox_user:' + uid, 'inbox_user', uid, force) : Promise.resolve([] as InboxItem[]),
   ]);
-  return mergeInbox(g, p);
+  return mergeInbox(sinceInstall(g, getInstalledAt()), p);
 };
 
 /** Contador de não lidos para a bolinha do sino. */
