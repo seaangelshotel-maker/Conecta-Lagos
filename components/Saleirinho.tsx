@@ -30,7 +30,12 @@ export const Saleirinho: React.FC<{ preview?: boolean }> = ({ preview }) => {
   // Fechado pelo X: some e deixa só uma abinha no canto da tela que chama ele de volta.
   const [hidden, setHidden] = useState(wasHidden);
   const hide = () => { try { localStorage.setItem(HIDE_KEY, '1'); } catch { /* ok */ } setBubble(false); setOpen(false); setHidden(true); };
-  const show = () => { try { localStorage.removeItem(HIDE_KEY); } catch { /* ok */ } setHidden(false); };
+  // Tocar na abinha chama ele de volta e já abre a conversa (antes ele voltava "esperando a entrada" e a abinha sumia sem aparecer nada).
+  const show = () => {
+    try { localStorage.removeItem(HIDE_KEY); } catch { /* ok */ }
+    try { sessionStorage.setItem('saleirinho_seen', '1'); } catch { /* ok */ }
+    setHidden(false); setPhase('idle'); setBubble(false); setOpen(true);
+  };
   useEffect(() => { getSaleirinhoStatus().then(setOn); }, []);
   useEffect(() => {
     if (phase !== 'wait' || hidden) return;
