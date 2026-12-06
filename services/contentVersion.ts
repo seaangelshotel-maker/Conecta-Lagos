@@ -30,3 +30,9 @@ export const bumpContentVersion = async (): Promise<void> => {
     cacheClear('businesses2');
   } catch { /* sem permissão ou offline: a validade da cópia cobre */ }
 };
+
+/** Admin: "Limpar cache". Carimba nova versão (as cópias de empresas dos visitantes deixam de valer) e apaga as cópias deste aparelho. */
+export const clearAllCaches = async (): Promise<void> => {
+  cacheClear();
+  await bumpContentVersion();
+};

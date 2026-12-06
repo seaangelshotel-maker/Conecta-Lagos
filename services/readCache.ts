@@ -43,7 +43,7 @@ export const cacheClear = (key?: string, s: StorageLike | null = store()) => {
 };
 
 /** Janelas de validade. Curtas o bastante para o Guia parecer "ao vivo". */
-export const TTL = { businesses: 10 * 60_000, profiles: 30 * 60_000 } as const;
+export const TTL = { businesses: 10 * 60_000, profiles: 30 * 60_000, structure: 7 * 24 * 60 * 60_000 } as const;
 /** Com o carimbo de versão conferido, a cópia dos negócios vale até 3 h (o carimbo muda na hora em que algo é publicado). */
 export const TTL_VERSIONED = 3 * 60 * 60_000;
 

@@ -66,6 +66,7 @@ import { NewUsersAdmin } from '../components/admin/NewUsersAdmin';
 import { EmailAdmin } from '../components/admin/EmailAdmin';
 import { ClientLimitsAdmin } from '../components/admin/ClientLimitsAdmin';
 import { ExpiredPlansCard } from '../components/admin/ExpiredPlansCard';
+import { ClearCacheCard } from '../components/admin/ClearCacheCard';
 import { ClaimReleaseCard } from '../components/admin/ClaimReleaseCard';
 import { hasOwner, waLink } from '../services/claimRules';
 import { brl, periodLabel, planTotal } from '../services/planRules';
@@ -3018,6 +3019,8 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
             </div>
 
             <ExpiredPlansCard onDone={refreshData} />
+
+            <ClearCacheCard />
 
             <div className="pt-8 border-t border-slate-100">
                 <ClientLimitsAdmin users={users} plans={plans} coupons={coupons} onChanged={refreshData} />

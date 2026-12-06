@@ -249,6 +249,24 @@ export const initFirebaseData = () => {
         console.warn(`[Firestore] Permission denied or error reading ${collectionName}:`, err.message);
     };
 
+    // Estrutura que muda pouco (categorias, planos, cidades, bairros, coleções, destaques): a tela abre na hora
+    // com a cópia do aparelho (até 7 dias) e as escutas ao vivo abaixo atualizam em seguida. Admin/empresa não usam cópia.
+    const STRUCT_TTL = TTL.structure;
+    const useStruct = canUseReadCache();
+    const fromCache = <T,>(key: string): T[] | null => {
+        if (!useStruct) return null;
+        const c = cacheGet<T[]>('struct_' + key, STRUCT_TTL);
+        return Array.isArray(c) && c.length ? c : null;
+    };
+    const toCache = (key: string, v: unknown[]) => { if (useStruct && v.length) cacheSet('struct_' + key, v); };
+    _categories = fromCache<AppCategory>('cat_guia') ?? _categories;
+    _dicasCategories = fromCache<AppCategory>('cat_dicas') ?? _dicasCategories;
+    _plans = fromCache<PricingPlan>('plans') ?? _plans;
+    _highlights = fromCache<HomeHighlight>('highlights') ?? _highlights;
+    _cities = fromCache<City>('cities') ?? _cities;
+    _neighborhoods = fromCache<Neighborhood>('neighborhoods') ?? _neighborhoods;
+    _collections = fromCache<Collection>('collections') ?? _collections;
+
     // 1. Small & Structural Collections (Keep onSnapshot for real-time UI structure)
     onSnapshot(collection(db, 'app_categories_guia'), async (snapshot) => {
         if (snapshot.empty) {
@@ -263,12 +281,14 @@ export const initFirebaseData = () => {
             }
         } else {
             _categories = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as AppCategory));
+            toCache('cat_guia', _categories);
             notifyListeners();
         }
     }, (err) => handleError(err, 'app_categories_guia'));
 
     onSnapshot(collection(db, 'app_categories_dicas'), (snapshot) => {
         _dicasCategories = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as AppCategory));
+        toCache('cat_dicas', _dicasCategories);
         notifyListeners();
     }, (err) => handleError(err, 'app_categories_dicas'));
 
@@ -323,27 +343,32 @@ export const initFirebaseData = () => {
             }
         } else {
             _plans = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as PricingPlan));
+            toCache('plans', _plans);
             notifyListeners();
         }
     }, (err) => handleError(err, 'pricingPlans'));
 
     onSnapshot(collection(db, 'home_highlights'), (snapshot) => {
         _highlights = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as HomeHighlight)).sort((a, b) => a.order - b.order);
+        toCache('highlights', _highlights);
         notifyListeners();
     }, (err) => handleError(err, 'home_highlights'));
 
     onSnapshot(collection(db, 'cities'), (snapshot) => {
         _cities = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as City));
+        toCache('cities', _cities);
         notifyListeners();
     }, (err) => handleError(err, 'cities'));
 
     onSnapshot(collection(db, 'neighborhoods'), (snapshot) => {
         _neighborhoods = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Neighborhood));
+        toCache('neighborhoods', _neighborhoods);
         notifyListeners();
     }, (err) => handleError(err, 'neighborhoods'));
 
     onSnapshot(collection(db, 'collections'), (snapshot) => {
         _collections = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Collection)).sort((a, b) => a.order - b.order);
+        toCache('collections', _collections);
         notifyListeners();
     }, (err) => handleError(err, 'collections'));
 
