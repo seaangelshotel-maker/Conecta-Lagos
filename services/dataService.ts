@@ -794,42 +794,23 @@ export const getBusinessByIdAdmin = async (id: string) => {
 
 // New optimized search function
 export const searchBusinesses = async (searchQuery: string, category?: string, locationId?: string, subcategory?: string) => {
-    let q = query(collection(db, 'businesses'), where('isBlocked', '==', false), limit(100));
-    
-    if (category && category !== 'Todos') {
-        q = query(q, where('category', '==', category));
-    }
+    // Busca na lista COMPLETA (a mesma cópia do Guia, guardada no aparelho). Antes lia só 100 lugares escolhidos sem
+    // critério, e o que ficava de fora (ex.: "Bambu", "Bamba") nunca aparecia. Agora a leitura é a mesma que o Guia já
+    // faz uma vez por abertura, e digitar não lê mais o banco a cada busca.
+    let results = (await getAllBusinesses()).filter(b => !b.isBlocked);
 
-    if (subcategory && subcategory !== 'Todos') {
-        q = query(q, where('subcategory', '==', subcategory));
-    }
-
+    if (category && category !== 'Todos') results = results.filter(b => b.category === category);
+    if (subcategory && subcategory !== 'Todos') results = results.filter(b => b.subcategory === subcategory);
     if (locationId && locationId !== 'Todos') {
         const isNeighborhood = _neighborhoods.some(n => n.id === locationId);
-        if (isNeighborhood) {
-            q = query(q, where('neighborhoodId', '==', locationId));
-        } else {
-            q = query(q, where('cityId', '==', locationId));
-        }
+        results = results.filter(b => (isNeighborhood ? b.neighborhoodId : b.cityId) === locationId);
     }
-
-    const snap = await getDocs(q);
-    trackRead('businesses', snap.size, 'searchBusinesses');
-    const results = snap.docs.map(d => ({ id: d.id, ...d.data() } as BusinessProfile))
-        .filter(b => !b.status || b.status === 'approved');
-    
-    // Update cache with new results
-    results.forEach(res => {
-        if (!_businesses.find(b => b.id === res.id)) {
-            _businesses.push(res);
-        }
-    });
 
     if (searchQuery) {
         const { smartSearch } = await import('./smartSearch');
         return smartSearch(results, searchQuery);
     }
-    
+
     return results;
 };
 

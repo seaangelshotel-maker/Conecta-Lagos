@@ -41,3 +41,11 @@ test('empate: quem tem foto primeiro', () => {
 });
 test('busca vazia ou só palavras de ligação não filtra', () => { assert.equal(smartSearch(L, '').length, L.length); assert.equal(smartSearch(L, 'de em').length, L.length); });
 test('utilitários', () => { assert.equal(editDistance('pousda', 'pousada'), 1); assert.equal(editDistance('abc', 'xyz', 1), 2); assert.equal(normText('Búzios!'), 'buzios'); assert.deepEqual(parseQuery('pizza em cabo frio').cityIds, ['cabo-frio']); });
+
+test('"bam" acha Bambu e Bamba no meio de centenas de lugares (a busca olha a lista toda)', () => {
+  const muitos = Array.from({ length: 400 }, (_, i) => mk({ name: `Lugar ${i}`, id: `l${i}`, description: 'texto qualquer' }));
+  const lista = [...muitos.slice(0, 350), mk({ name: 'Bambu Restaurante', id: 'bambu' }), mk({ name: 'Bamba Bar', id: 'bamba' }), ...muitos.slice(350)];
+  const r = smartSearch(lista, 'Bam').map(b => b.id);
+  assert.ok(r.includes('bambu'));
+  assert.ok(r.includes('bamba'));
+});
