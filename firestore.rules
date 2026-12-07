@@ -466,9 +466,11 @@ service cloud.firestore {
     match /event_going/{id} {
       allow read: if true;
       allow create: if isAuthenticated() && isNotBlocked()
-        && request.resource.data.keys().hasOnly(['uid', 'eventId', 'name', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'eventId', 'name', 'createdAt', 'photo', 'hidden'])
         && request.resource.data.uid == uid()
         && id == uid() + '_' + request.resource.data.eventId
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 500 && request.resource.data.photo.matches('^https://.*')))
+        && (!('hidden' in request.resource.data) || request.resource.data.hidden is bool)
         && request.resource.data.eventId is string && request.resource.data.eventId.size() <= 128
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;

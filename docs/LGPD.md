@@ -9,6 +9,7 @@
 | Cadastro (nome, e-mail, telefone, foto, cidade, perfil) | Firestore `users` | Contrato | Titular e admin | Até excluir a conta |
 | Perfil público (nome, foto) | `public_profiles` | Contrato | Público | Até excluir a conta |
 | Cupons resgatados | `redemptions` | Contrato | Titular, empresa, admin | Resgates não são apagados pelo titular: viram pedido `account_deleted` para o admin tratar |
+| Presença em evento ("Eu vou": nome curto e, se a pessoa deixar, foto https) | `event_going` | Consentimento (caixa "Mostrar meu nome e minha foto"; quem oculta guarda só a contagem, sem nome nem foto) | Público | Até a pessoa desmarcar a presença |
 | Comentários do Feed | `blog_comments` | Contrato | Público | Apagados na exclusão da conta |
 | Avaliações | dentro do documento da empresa | Legítimo interesse | Público | Admin remove por pedido (`review_removal`) |
 | Pedidos de empresa | `companyRequests` | Contrato | Titular e admin | Pendentes/recusados apagados na exclusão |

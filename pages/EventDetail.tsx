@@ -1,4 +1,5 @@
 import { listGoing, setGoing as setGoingDoc, goingLabel, type Going } from '../services/eventGoing';
+import { GoingPeople } from '../components/GoingPeople';
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, CalendarPlus, Clock, ExternalLink, Info, MapPin, Share2, Store, Ticket, Link2, AlertTriangle, BellRing } from 'lucide-react';
 import { AppEvent, User } from '../types';
@@ -35,11 +36,14 @@ export const EventDetail: React.FC<Props> = ({ eventId, currentUser, onNavigate 
   const [goBusy, setGoBusy] = useState(false);
   useEffect(() => { listGoing(eventId).then(setGoingList); }, [eventId, currentUser?.id]);
   const iGo = !!currentUser && going.some(g => g.uid === currentUser.id);
+  // Mostrar nome e foto: padrão ligado; a escolha fica guardada no aparelho para a próxima vez.
+  const [showMe, setShowMe] = useState(() => { try { return localStorage.getItem('lagosgo:going:show') !== '0'; } catch { return true; } });
+  const changeShowMe = (v: boolean) => { setShowMe(v); try { localStorage.setItem('lagosgo:going:show', v ? '1' : '0'); } catch { /* sem armazenamento: só vale agora */ } };
   const toggleGoing = async () => {
     if (!currentUser) { notify('info', 'Entre na sua conta para confirmar presença.'); onNavigate('login'); return; }
     setGoBusy(true);
     try {
-      await setGoingDoc(eventId, currentUser, !iGo);
+      await setGoingDoc(eventId, currentUser, !iGo, showMe);
       setGoingList(await listGoing(eventId));
       notify('success', iGo ? 'Presença removida.' : 'Presença confirmada!');
     } catch { notify('error', 'Não foi possível salvar agora. Tente de novo.'); }
@@ -175,12 +179,20 @@ export const EventDetail: React.FC<Props> = ({ eventId, currentUser, onNavigate 
               <button onClick={addToCalendar} data-testid="add-to-calendar" className="h-12 rounded-2xl bg-ocean-600 text-white font-black flex items-center justify-center gap-2 active:scale-[0.98]"><CalendarPlus size={18} /> Adicionar à minha agenda</button>
             )}
             {phase !== 'past' && ev.status === 'published' && (
-              <div data-testid="event-going" className="rounded-2xl border border-ocean-100 bg-ocean-50/50 p-3 flex items-center gap-3">
-                <div className="min-w-0 flex-1 leading-tight">
-                  <div className="text-sm font-black text-ocean-950">{goingLabel(going.length, iGo)}</div>
-                  {going.length > 0 && <div className="text-[12px] text-slate-500 truncate">{going.slice(0, 3).map(g => g.name).join(', ')}{going.length > 3 ? ` e mais ${going.length - 3}` : ''}</div>}
+              <div data-testid="event-going" className="rounded-2xl border border-ocean-100 bg-ocean-50/50 p-3 grid gap-2.5">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className="text-sm font-black text-ocean-950">{goingLabel(going.length, iGo)}</div>
+                  </div>
+                  <button onClick={toggleGoing} disabled={goBusy} data-testid="event-going-btn" className={`h-10 px-4 rounded-xl font-black text-sm active:scale-95 disabled:opacity-60 ${iGo ? 'bg-emerald-600 text-white' : 'bg-orange-500 text-white'}`}>{iGo ? 'Conectado!' : 'Eu vou'}</button>
                 </div>
-                <button onClick={toggleGoing} disabled={goBusy} data-testid="event-going-btn" className={`h-10 px-4 rounded-xl font-black text-sm active:scale-95 disabled:opacity-60 ${iGo ? 'bg-emerald-600 text-white' : 'bg-orange-500 text-white'}`}>{iGo ? 'Conectado!' : 'Eu vou'}</button>
+                <GoingPeople going={going} />
+                {!iGo && currentUser && (
+                  <label className="flex items-center gap-2 text-[12px] text-slate-600 cursor-pointer">
+                    <input type="checkbox" checked={showMe} onChange={e => changeShowMe(e.target.checked)} data-testid="event-going-show" className="accent-orange-500" />
+                    Mostrar meu nome e minha foto para quem vê o evento
+                  </label>
+                )}
               </div>
             )}
             {phase === 'upcoming' && ev.status === 'published' && (
