@@ -9,7 +9,6 @@ import { NewsletterSignup } from '../components/NewsletterSignup';
 import { CouponCard } from '../components/CouponCard';
 import { CouponModal } from '../components/CouponModal';
 import { WhatYouCanDo } from '../components/WhatYouCanDo';
-import { InstallAppPrompt } from '../components/InstallAppPrompt';
 import { SpecialistReferral } from '../components/SpecialistReferral';
 import { SearchBar, HScroller } from '../components/DiscoverUI';
 import { FilterSheet, EMPTY_FILTERS, countFilters, type HomeFilters } from '../components/FilterSheet';
@@ -253,7 +252,6 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
 
         <div className="px-4 space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
           <WhatYouCanDo onNavigate={onNavigate} isLoggedIn={!!currentUser} />
-          <InstallAppPrompt />
         </div>
 
         {/* C. Cupons e ofertas */}
