@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Share, X, PlusSquare, Smartphone, Compass } from 'lucide-react';
 
 const KEY = 'lagos_go_install_dismissed_v1';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=org.lagosgo.app';
 
 /**
  * Convite para instalar a Lagos GO na tela inicial.
@@ -12,6 +13,7 @@ const KEY = 'lagos_go_install_dismissed_v1';
 export const InstallAppPrompt: React.FC = () => {
     const [deferred, setDeferred] = useState<any>(null);
     const [showIos, setShowIos] = useState(false);
+    const [showAndroid, setShowAndroid] = useState(false);
     const [iosOtherBrowser, setIosOtherBrowser] = useState(false);
     const [guide, setGuide] = useState(false);
     const [dismissed, setDismissed] = useState(() => {
@@ -25,11 +27,12 @@ export const InstallAppPrompt: React.FC = () => {
         window.addEventListener('beforeinstallprompt', handler);
         const ua = navigator.userAgent;
         const isIos = /iPhone|iPad|iPod/.test(ua);
+        if (/Android/i.test(ua)) setShowAndroid(true);
         if (isIos) { setShowIos(true); setIosOtherBrowser(/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)); }
         return () => window.removeEventListener('beforeinstallprompt', handler);
     }, [dismissed]);
 
-    if (dismissed || (!deferred && !showIos)) return null;
+    if (dismissed || (!deferred && !showIos && !showAndroid)) return null;
 
     const close = () => {
         try { localStorage.setItem(KEY, '1'); } catch { /* sem armazenamento */ }
@@ -48,7 +51,9 @@ export const InstallAppPrompt: React.FC = () => {
             <img src="/icons/icon-192.png" alt="" className="w-11 h-11 rounded-xl shrink-0" />
             <div className="flex-1 min-w-0">
                 <p className="font-black text-sm">Instale a Lagos GO</p>
-                {deferred ? (
+                {showAndroid ? (
+                    <p className="text-[11px] text-ocean-200">Baixe o app na Google Play.</p>
+                ) : deferred ? (
                     <p className="text-[11px] text-ocean-200">Acesso rápido pela tela inicial, como um app.</p>
                 ) : (
                     <p className="text-[11px] text-ocean-200">Fica na tela do iPhone como um app, com ícone.</p>
@@ -57,7 +62,10 @@ export const InstallAppPrompt: React.FC = () => {
             {!deferred && showIos && (
                 <button onClick={() => setGuide(true)} className="bg-gold-500 text-ocean-950 font-black text-xs px-4 py-2.5 rounded-xl active:scale-95">Como instalar</button>
             )}
-            {deferred && (
+            {showAndroid && (
+                <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" onClick={close} className="bg-gold-500 text-ocean-950 font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1 active:scale-95"><Download size={14} /> Baixar na Play Store</a>
+            )}
+            {!showAndroid && deferred && (
                 <button onClick={install} className="bg-gold-500 text-ocean-950 font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1 active:scale-95"><Download size={14} /> Instalar</button>
             )}
             <button onClick={close} className="p-1.5 text-ocean-300" aria-label="Fechar"><X size={18} /></button>
