@@ -55,8 +55,8 @@ export const PLACE_AMENITIES: Record<string, PlaceAmenityEntry> = {
     notFound: 'Guia opcional (viu grupos sem guia). Banheiro e estacionamento não informados.',
   },
   'pub_cabo_frio_duna-mae': {
-    add: ['hike_moderate', 'trail_marked'],
+    add: ['hike_moderate'],
     sources: ['https://www.viciadaemviajar.com/trilhas-em-cabo-frio/'],
-    notFound: 'Início sinalizado por placa do Parque Estadual da Costa do Sol; ingresso e banheiro não informados.',
+    notFound: 'Só há placa do Parque Estadual da Costa do Sol no início (não prova trilha sinalizada, por isso não marcado). Ingresso e banheiro não informados.',
   },
 };
