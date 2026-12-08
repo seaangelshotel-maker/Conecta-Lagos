@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { trackIosPage } from '../services/linkStats';
 import { Share, PlusSquare, Compass, Check, ArrowLeft, Sparkles } from 'lucide-react';
 import { SEO } from '../components/SEO';
 
@@ -10,7 +11,9 @@ const STEPS = [
 ];
 
 /** Como instalar no iPhone sem passar pela App Store. */
-export const InstallIosPage: React.FC<{ onNavigate: (page: string, params?: any) => void }> = ({ onNavigate }) => (
+export const InstallIosPage: React.FC<{ onNavigate: (page: string, params?: any) => void }> = ({ onNavigate }) => {
+  useEffect(() => { trackIosPage(); }, []);
+  return (
   <main className="relative min-h-screen overflow-hidden bg-white px-5 pt-8 pb-12 font-sans">
     <SEO title="Instalar o Lagos GO no iPhone" description="Passo a passo para colocar o Lagos GO na tela do iPhone, sem App Store." noindex />
     <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-orange-200/60 blur-3xl" />
@@ -46,4 +49,5 @@ export const InstallIosPage: React.FC<{ onNavigate: (page: string, params?: any)
       <button type="button" onClick={() => onNavigate('home')} className="mt-7 w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black text-sm py-4 rounded-2xl shadow-lg shadow-orange-500/30 active:scale-95">Abrir o Lagos GO</button>
     </div>
   </main>
-);
+  );
+};

@@ -20,6 +20,7 @@ import { clientInfo } from './access.js';
 import { listNewUsers, trackAccess } from './access.js';
 import { readRawBody } from './http.js';
 import { logServerError, listServerLogs, clearServerLogs } from './serverLog.js';
+import { linkOverview, recordHit } from './linkStats.js';
 import { handleSaleirinhoAdmin, handleSaleirinhoChat, handleSaleirinhoStatus } from './saleirinhoHandler.js';
 import { handleStudioImport, handleStudioStatus, handleStudioEvents, handleStudioEventUpdate, handleCronPublish, handlePublishDue } from './studioImport.js';
 
@@ -84,6 +85,13 @@ export default async function emailHandler(req: Req, res: Res) {
         // ───── Execute Studio (token próprio, só rascunho)
         if (action === 'saleirinho-status') return await handleSaleirinhoStatus(req, res);
         if (action === 'saleirinho-chat') return await handleSaleirinhoChat(req, res);
+        if (action === 'links-hit') {
+            if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+            const b = await readJsonBody<any>(req).catch(() => ({}));
+            try { await recordHit(adminDb(), b); } catch { /* contagem nunca atrapalha quem navega */ }
+            res.setHeader('Cache-Control', 'no-store');
+            return sendJson(res, 200, { ok: true });
+        }
         if (action === 'studio-import') return await handleStudioImport(req, res);
         if (action === 'studio-status') return await handleStudioStatus(req, res);
         if (action === 'studio-events') return await handleStudioEvents(req, res);
@@ -280,6 +288,10 @@ export default async function emailHandler(req: Req, res: Res) {
         if (!(await isAdminToken(user))) return sendJson(res, 403, { error: 'Apenas administradores.' });
 
         if (action === 'saleirinho-admin') return await handleSaleirinhoAdmin(req, res, String(user.uid));
+        if (action === 'links-stats') {
+            res.setHeader('Cache-Control', 'no-store');
+            return sendJson(res, 200, await linkOverview(adminDb()));
+        }
         if (action === 'server-logs') {
             const body = req.method === 'POST' ? await readJsonBody<any>(req).catch(() => ({})) : {};
             if (body?.op === 'clear') return sendJson(res, 200, { ok: true, cleared: await clearServerLogs(adminDb()) });

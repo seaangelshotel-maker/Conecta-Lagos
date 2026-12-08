@@ -3,6 +3,7 @@ import { Globe, MessageCircle, Apple, ChevronRight, MapPin } from 'lucide-react'
 import { SEO } from '../components/SEO';
 import { getGlobalSettings } from '../services/dataService';
 import { APP_URL } from '../services/appConfig';
+import { trackLinkView, trackLinkClick } from '../services/linkStats';
 
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=org.lagosgo.app';
 const ENV_WA = ((import.meta as any).env?.VITE_LAGOSGO_WHATSAPP as string | undefined)?.replace(/\D/g, '') || '';
@@ -20,6 +21,10 @@ export const LinksPage: React.FC<{ onNavigate: (page: string, params?: any) => v
   const [wa, setWa] = useState(ENV_WA);
 
   useEffect(() => {
+    trackLinkView();
+  }, []);
+
+  useEffect(() => {
     if (ENV_WA) return;
     let alive = true;
     getGlobalSettings().then(s => { const d = (s.salesWhatsapp || '').replace(/\D/g, ''); if (alive && d) setWa(d); }).catch(() => {});
@@ -34,6 +39,7 @@ export const LinksPage: React.FC<{ onNavigate: (page: string, params?: any) => v
   if (wa) items.push({ id: 'wa', label: 'Falar no WhatsApp', sub: 'Tire dúvidas com a gente', href: `https://wa.me/${wa}?text=${encodeURIComponent('Olá! Vim pelo Instagram do Lagos GO.')}`, icon: <MessageCircle size={22} className="text-white" />, tile: 'bg-green-500' });
 
   const open = (it: Item) => {
+    trackLinkClick(it.id as 'site' | 'play' | 'ios' | 'wa');
     if (it.page) { onNavigate(it.page); return; }
     if (it.href) window.open(it.href, '_blank', 'noopener,noreferrer');
   };
