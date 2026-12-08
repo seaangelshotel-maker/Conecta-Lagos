@@ -72,13 +72,13 @@ export const FAQ_PATH_SLUGS = ['lagos-go', 'arraial-do-cabo', 'cabo-frio', 'buzi
 /** Páginas fixas que existem no app e podem ser indexadas. */
 export const PUBLIC_STATIC_PATHS = [
   '/', '/descubra', '/blog', '/guide', '/collections', '/ajuda', '/eventos', '/cinema', '/passeios', '/map', '/pricing-plans',
-  '/privacidade', '/termos', '/excluir-conta', '/perguntas',
+  '/privacidade', '/termos', '/excluir-conta', '/perguntas', '/links',
   ...FAQ_PATH_SLUGS.map(s => `/perguntas/${s}`),
   ...CITY_LANDINGS.map(c => `/${c.slug}`),
 ];
 
 /** Áreas privadas ou de ação: existem, mas não entram no Google. */
-export const PRIVATE_PATH_RE = /^\/(admin-dashboard|super-admin-dashboard|user-dashboard|journalist-dashboard|login|create-business|subscribe|search|instalar|ajuda\/(editar|gerenciar|minhas|interesses|publicar))(\/|$)/;
+export const PRIVATE_PATH_RE = /^\/(admin-dashboard|super-admin-dashboard|user-dashboard|journalist-dashboard|login|create-business|subscribe|search|instalar-iphone|instalar|ajuda\/(editar|gerenciar|minhas|interesses|publicar))(\/|$)/;
 
 /** Padrões de página de conteúdo (um por tipo). */
 export const CONTENT_PATH_RE = /^\/(business|blog|guia|journalist|collection|eventos|ajuda)\/[^/]+$/;

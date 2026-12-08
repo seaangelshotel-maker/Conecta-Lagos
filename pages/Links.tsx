@@ -40,7 +40,7 @@ export const LinksPage: React.FC<{ onNavigate: (page: string, params?: any) => v
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-white px-5 pt-14 pb-12 font-sans">
-      <SEO title="Lagos GO — todos os links" description="Site, app para Android e iPhone e WhatsApp do Lagos GO, o guia da Região dos Lagos." />
+      <SEO title="Baixe o app Lagos GO: o guia da Região dos Lagos" description="Praias, passeios, eventos e cupons em Arraial do Cabo, Cabo Frio e Búzios. Toque para baixar o app ou acessar o site." image="https://lagosgo.com.br/og-image-links.jpg" />
       <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-orange-200/60 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute top-48 -left-28 w-64 h-64 rounded-full bg-sky-200/60 blur-3xl" />
 

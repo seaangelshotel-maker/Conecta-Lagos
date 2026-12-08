@@ -362,6 +362,12 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
       body: `<h1>${esc(topic.title)}</h1><p>${esc(topic.intro)}</p>${topic.items.map(i => `<h2>${esc(i.q)}</h2><p>${esc(i.a)}</p>`).join('')}` };
   }
 
+  if (clean === '/links') {
+    const t = 'Baixe o app Lagos GO: o guia da Região dos Lagos';
+    const d = 'Praias, passeios, eventos e cupons em Arraial do Cabo, Cabo Frio e Búzios. Toque para baixar o app ou acessar o site.';
+    return { ...def, title: t, description: d, canonical, image: `${base}/og-image-links.jpg`, body: `<h1>${esc(t)}</h1><p>${esc(d)}</p>` };
+  }
+
   const STATIC: Record<string, [string, string]> = {
     '/': [HOME_TITLE, DEFAULT_DESC],
     '/descubra': [`Lugares na Região dos Lagos | ${BRAND}`, 'Praias, restaurantes, passeios, hospedagens e serviços em Arraial do Cabo, Cabo Frio e Búzios, com filtros e comodidades.'],
