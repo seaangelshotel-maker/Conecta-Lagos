@@ -365,7 +365,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
   if (clean === '/links') {
     const t = 'Baixe o app Lagos GO: o guia da Região dos Lagos';
     const d = 'Praias, passeios, eventos e cupons em Arraial do Cabo, Cabo Frio e Búzios. Toque para baixar o app ou acessar o site.';
-    return { ...def, title: t, description: d, canonical, image: `${base}/og-image-links.jpg`, body: `<h1>${esc(t)}</h1><p>${esc(d)}</p>` };
+    return { ...def, title: t, description: d, canonical, image: `${base}/og-image-links-quadrada.jpg`, body: `<h1>${esc(t)}</h1><p>${esc(d)}</p>` };
   }
 
   const STATIC: Record<string, [string, string]> = {
