@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link2, Loader2, RefreshCw, Eye, Users, Globe, Apple, MessageCircle } from 'lucide-react';
+import { Home as HomeIcon, Link2, Loader2, RefreshCw, Eye, Users, Globe, Apple, MessageCircle } from 'lucide-react';
 import { getLinkStats, LinkOverview } from '../../services/linkStats';
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—');
@@ -26,7 +26,7 @@ export const LinksInsights: React.FC = () => {
     <div className="space-y-4" data-testid="links-insights">
       <div className="bg-white p-5 md:p-6 rounded-[2rem] border border-slate-100 shadow-sm">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2"><Link2 size={20} className="text-orange-500" /><h3 className="text-lg font-black text-ocean-950">Página de links (/links)</h3></div>
+          <div className="flex items-center gap-2"><Link2 size={20} className="text-orange-500" /><h3 className="text-lg font-black text-ocean-950">Visitas: tela inicial e página de links</h3></div>
           <button onClick={load} disabled={busy} className="h-9 px-3 rounded-full border border-slate-200 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50">{busy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar</button>
         </div>
         <p className="text-xs text-slate-500 mt-1">Últimos 30 dias. Contagem anônima: só números, sem IP e sem identificar ninguém. "Visitantes" conta cada aparelho uma vez.</p>
@@ -35,11 +35,24 @@ export const LinksInsights: React.FC = () => {
 
       {d && (
         <>
+          <div className="bg-white p-5 md:p-6 rounded-[2rem] border border-slate-100 shadow-sm" data-testid="home-visits">
+            <div className="flex items-center gap-2 text-sm font-black text-ocean-950"><HomeIcon size={16} className="text-orange-500" /> Tela inicial do Lagos GO (home)</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+              {[
+                { l: 'Visitas hoje', v: d.today.home_views },
+                { l: 'Visitantes hoje', v: d.today.home_uniques },
+                { l: 'Visitas (30 dias)', v: t.home_views },
+                { l: 'Visitantes (30 dias)', v: t.home_uniques },
+              ].map(c => <div key={c.l} className="rounded-2xl bg-slate-50 p-3"><div className="text-[11px] font-bold text-slate-500">{c.l}</div><div className="text-3xl font-black text-ocean-950 mt-1">{c.v ?? 0}</div></div>)}
+            </div>
+            <p className="text-[11px] text-slate-400 mt-2">Dentro do app Android: {t.home_app || 0} visitas. Visitante = cada aparelho conta uma vez por dia. Começou a contar hoje.</p>
+          </div>
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { l: 'Visitas (30 dias)', v: t.views, i: <Eye size={16} /> },
-              { l: 'Visitantes (30 dias)', v: t.uniques, i: <Users size={16} /> },
-              { l: 'Visitas hoje', v: d.today.views, i: <Eye size={16} /> },
+              { l: '/links: visitas (30 dias)', v: t.views, i: <Eye size={16} /> },
+              { l: '/links: visitantes (30 dias)', v: t.uniques, i: <Users size={16} /> },
+              { l: '/links: visitas hoje', v: d.today.views, i: <Eye size={16} /> },
               { l: 'Passo a passo iPhone', v: t.ios_page, i: <Apple size={16} /> },
             ].map(c => (
               <div key={c.l} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
@@ -68,8 +81,8 @@ export const LinksInsights: React.FC = () => {
             <h4 className="text-sm font-black text-ocean-950">Dia a dia</h4>
             {d.daily.length === 0 ? <p className="text-sm text-slate-400 mt-2">Ainda sem visitas registradas.</p> : (
               <table className="mt-2 w-full text-sm">
-                <thead><tr className="text-left text-[11px] text-slate-400"><th className="py-1">Dia</th><th>Visitas</th><th>Visitantes</th><th>Site</th><th>Play</th><th>iPhone</th><th>Zap</th></tr></thead>
-                <tbody>{d.daily.map(r => <tr key={r.day} className="border-t border-slate-50 font-bold text-slate-700"><td className="py-1.5">{dayBr(r.day)}</td><td>{r.views}</td><td>{r.uniques}</td><td>{r.site}</td><td>{r.play}</td><td>{r.ios}</td><td>{r.wa}</td></tr>)}</tbody>
+                <thead><tr className="text-left text-[11px] text-slate-400"><th className="py-1">Dia</th><th>Home</th><th>Visitas /links</th><th>Visitantes</th><th>Site</th><th>Play</th><th>iPhone</th><th>Zap</th></tr></thead>
+                <tbody>{d.daily.map(r => <tr key={r.day} className="border-t border-slate-50 font-bold text-slate-700"><td className="py-1.5">{dayBr(r.day)}</td><td>{r.home_views}</td><td>{r.views}</td><td>{r.uniques}</td><td>{r.site}</td><td>{r.play}</td><td>{r.ios}</td><td>{r.wa}</td></tr>)}</tbody>
               </table>
             )}
           </div>

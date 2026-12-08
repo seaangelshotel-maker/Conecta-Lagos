@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Gem, ArrowRight, Menu, HandHeart, Clapperboard } from 'lucide-react';
 import { CategoryIcon } from '../components/categoryIcons';
 import { useHomeConfig } from '../services/homeConfigService';
-import { BlogPost, BusinessProfile, Collection, Coupon, HomeHighlight, User } from '../types';
+import { BlogPost, BusinessProfile, Collection, Coupon, HomeHighlight, User, UserRole } from '../types';
 import { SEO } from '../components/SEO';
+import { trackHomeView } from '../services/linkStats';
+import { isNative } from '../services/native';
 import { LegalFooter } from '../components/LegalFooter';
 import { NewsletterSignup } from '../components/NewsletterSignup';
 import { CouponCard } from '../components/CouponCard';
@@ -78,6 +80,8 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onNavigate }) => {
   const currentMuni = loc.municipality?.id ?? null;
   // Banner com cidades marcadas só aparece nelas; sem marcação, aparece para todos.
   const highlights = useMemo(() => allHighlights.filter(h => !h.cities?.length || (!!currentMuni && h.cities.includes(currentMuni))), [allHighlights, currentMuni]);
+  // Conta a visita da tela inicial (anônima). Admin não entra na conta, para não inflar o número.
+  useEffect(() => { if (currentUser?.role !== UserRole.SUPER_ADMIN) trackHomeView(isNative()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSlide(0); }, [currentMuni]);
   const [guides, setGuides] = useState<BlogPost[]>([]);
   const [posts, setPosts] = useState<BlogPost[]>([]);
