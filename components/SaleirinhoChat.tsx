@@ -4,11 +4,16 @@ import { askSaleirinho, Msg, Loc } from '../services/saleirinhoService';
 
 export const AVATAR = '/saleirinho-avatar.png';
 export const STARTERS = ['Onde comer perto de mim?', 'Que passeios de barco tem?', 'Quais praias visitar?', 'Tem cupom de desconto?', 'O que fazer hoje?', 'Tem evento essa semana?'];
-const KIND: Record<string, string> = { lugar: '📍', passeio: '⛵', cupom: '🎟️', evento: '🎉' };
+const KIND: Record<string, string> = { lugar: '📍', passeio: '⛵', cupom: '🎟️', evento: '🎉', externo: '💬' };
 
 export const CardList: React.FC<{ cards: Msg['cards']; more?: Msg['more']; onLink?: () => void }> = ({ cards, more, onLink }) => !cards?.length ? null : (
   <div className="mt-2 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
-    {cards.map(c => (
+    {cards.map(c => c.type === 'externo' && c.action ? (
+      <div key={c.type + c.id} data-testid="saleirinho-card-externo" className="snap-start shrink-0 w-52 bg-white border border-emerald-200 rounded-xl overflow-hidden flex flex-col">
+        <div className="p-3 flex-1"><div className="text-xs font-bold text-slate-800 line-clamp-2">{c.title}</div>{c.subtitle && <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">{c.subtitle}</div>}</div>
+        <a href={c.action.href} target="_blank" rel="noopener noreferrer" data-testid="saleirinho-whats" className="m-2 mt-0 bg-green-500 hover:bg-green-600 text-white text-xs font-black text-center rounded-lg py-2.5 active:scale-95">{c.action.label}</a>
+      </div>
+    ) : (
       <a key={c.type + c.id} href={c.link} onClick={onLink} data-testid="saleirinho-card" className="snap-start shrink-0 w-44 bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-sky-400">
         {c.image ? <img src={c.image} alt="" loading="lazy" className="h-20 w-full object-cover" /> : <div className="h-20 bg-sky-50 flex items-center justify-center text-2xl">{KIND[c.type] || '📍'}</div>}
         <div className="p-2"><div className="text-xs font-bold text-slate-800 line-clamp-2">{c.title}</div>{c.subtitle && <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">{c.subtitle}</div>}</div>

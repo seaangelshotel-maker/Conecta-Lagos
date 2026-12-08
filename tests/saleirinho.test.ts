@@ -221,3 +221,43 @@ test('retrato do Saleirinho: tira imagem embutida e reconhece erro de cota', () 
   assert.ok(isQuotaError({ code: 8, message: '8 RESOURCE_EXHAUSTED: Quota exceeded.' }));
   assert.ok(!isQuotaError(new Error('outra coisa')));
 });
+
+// ───────── Lugar fora do guia (busca na web) ─────────
+import { normalizeBrPhone, parseWebContact, externalCard, WA_INTRO } from '../services/saleirinhoRules';
+
+test('telefone BR: celular vira WhatsApp, fixo não, lixo é rejeitado', () => {
+  assert.deepEqual(normalizeBrPhone('(22) 99822-7730'), { digits: '5522998227730', mobile: true });
+  assert.deepEqual(normalizeBrPhone('+55 22 2622-1234'), { digits: '552226221234', mobile: false });
+  assert.equal(normalizeBrPhone('22 99999-9999'), null);
+  assert.equal(normalizeBrPhone('123'), null);
+  assert.equal(normalizeBrPhone('(00) 99822-7730'), null);
+});
+
+test('contato da web: valida JSON, exige número válido e monta cartão com botão do WhatsApp', () => {
+  assert.equal(parseWebContact('não achei'), null);
+  assert.equal(parseWebContact('{"encontrado":false}'), null);
+  assert.equal(parseWebContact('{"encontrado":true,"nome":"Airsoft Cabo Frio","whatsapp":"abc"}'), null);
+  const c = parseWebContact('```json\n{"encontrado":true,"nome":"Airsoft Cabo Frio","cidade":"Cabo Frio","whatsapp":"(22) 99822-7730","fonte":"https://exemplo.com/x"}\n```')!;
+  const card = externalCard(c);
+  assert.equal(card.type, 'externo');
+  assert.equal(card.action!.href, `https://wa.me/5522998227730?text=${encodeURIComponent(WA_INTRO)}`);
+});
+
+test('conversa: lugar fora do guia → busca na web → cartão com WhatsApp, número não vai ao modelo', async () => {
+  resetCache();
+  const { db } = makeFakeDb(seed());
+  await db.collection('saleirinho_config').doc('main').set({ enabled: true, model: 'openai/gpt-4o-mini' });
+  await saveKey(db, KEY, 'a');
+  const web = { choices: [{ message: { content: '{"encontrado":true,"nome":"Airsoft Cabo Frio","cidade":"Cabo Frio","whatsapp":"(22) 99822-7730","fonte":"https://exemplo.com"}' } }], usage: { prompt_tokens: 10, completion_tokens: 10, cost: 0.001 } };
+  const { f, calls } = okFetch([
+    msg({ content: '', tool_calls: [{ id: 'k1', type: 'function', function: { name: 'buscar_na_web', arguments: JSON.stringify({ nome: 'airsoft', cidade: 'Cabo Frio' }) } }] }),
+    { json: web },
+    msg({ content: 'Achei na internet, ainda fora do Lagos GO. Toque no botão para chamar.' }),
+  ]);
+  const r = await answer(db, base, { fetch: f, now: NOW, env: {} });
+  assert.equal(r.ok, true);
+  assert.equal(r.cards![0].type, 'externo');
+  assert.match(r.cards![0].action!.href, /wa\.me\/5522998227730/);
+  assert.deepEqual(calls[1].body.plugins, [{ id: 'web', max_results: 5 }]);
+  assert.ok(!JSON.stringify(calls[2].body.messages).includes('99822'));
+});

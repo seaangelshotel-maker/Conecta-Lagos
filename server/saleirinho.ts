@@ -10,7 +10,7 @@ import { logServerError } from './serverLog.js';
 import type { Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import {
-  buildSystemPrompt, cleanHistory, cleanLoc, cleanReply, DEFAULT_MODEL, MAX_INSTRUCTIONS, MAX_QUESTION, mergeCards, runTool, TOOLS,
+  buildSystemPrompt, cleanHistory, externalCard, parseWebContact, WEB_LOOKUP_PROMPT, cleanLoc, cleanReply, DEFAULT_MODEL, MAX_INSTRUCTIONS, MAX_QUESTION, mergeCards, runTool, TOOLS,
   type Card, type ChatMsg, type More, type Dataset, type Loc,
 } from '../services/saleirinhoRules.js';
 
@@ -142,6 +142,19 @@ export const callOpenRouter = async (f: Fetch, key: string, site: string, body: 
   return { message: msg, promptTokens: Number(j?.usage?.prompt_tokens) || 0, completionTokens: Number(j?.usage?.completion_tokens) || 0, cost: Number(j?.usage?.cost) || 0 };
 };
 
+/** Procura na web (plugin de busca do OpenRouter) um lugar que não está no guia. O número NUNCA volta para o modelo: só vira o botão do cartão. */
+export const webLookup = async (f: Fetch, key: string, site: string, model: string, args: any, addUsage: (u: { promptTokens: number; completionTokens: number; cost: number }) => void): Promise<{ result: unknown; card: Card | null }> => {
+  const nome = String(args?.nome || '').trim().slice(0, 80), cidade = String(args?.cidade || '').trim().slice(0, 60);
+  if (!nome) return { result: { encontrado: false, aviso: 'Informe o nome do lugar.' }, card: null };
+  try {
+    const r = await callOpenRouter(f, key, site, { model, messages: [{ role: 'user', content: WEB_LOOKUP_PROMPT(nome, cidade) }], plugins: [{ id: 'web', max_results: 5 }], max_tokens: 300, temperature: 0 });
+    addUsage(r);
+    const c = parseWebContact(String(r.message.content || ''));
+    if (!c) return { result: { encontrado: false, aviso: 'Não achei um contato confiável na internet.' }, card: null };
+    return { result: { encontrado: true, nome: c.nome, cidade: c.cidade, tem_whatsapp: !!c.whatsapp, aviso: 'Contato da internet, fora do Lagos GO. O botão do cartão abre o WhatsApp. Não escreva o número.' }, card: externalCard(c) };
+  } catch { return { result: { encontrado: false, aviso: 'A busca na internet falhou agora.' }, card: null }; }
+};
+
 // ───────── Limites ─────────
 export const ipKey = (ip: string) => createHash('sha1').update(ip || 'sem-ip').digest('hex').slice(0, 16);
 
@@ -196,6 +209,7 @@ const answerInner = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<An
   const cards: Card[] = [];
   let more: More | undefined;
   let pt = 0, ct = 0, cost = 0;
+  let webDone = false;
 
   try {
     const ds = await loadDataset(db, now);
@@ -208,6 +222,14 @@ const answerInner = async (db: Firestore, inp: AnswerIn, deps: Deps): Promise<An
       messages.push({ role: 'assistant', content: r.message.content || '', tool_calls: calls });
       for (const c of calls.slice(0, 4)) {
         let args: any = {}; try { args = JSON.parse(c.function?.arguments || '{}'); } catch { /* argumento inválido: ferramenta responde vazio */ }
+        if (String(c.function?.name || '') === 'buscar_na_web') {
+          const w = webDone ? { result: { aviso: 'Já foi feita uma busca na web nesta resposta.' }, card: null as Card | null } : await webLookup(deps.fetch, key, inp.site, cfg.model, args, u => { pt += u.promptTokens; ct += u.completionTokens; cost += u.cost; });
+          webDone = true;
+          if (w.card) cards.push(w.card);
+          trace.push({ name: 'buscar_na_web', args, found: w.card ? 1 : 0 });
+          messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(w.result) });
+          continue;
+        }
         const out = runTool(String(c.function?.name || ''), args, ds, today, loc);
         cards.push(...out.cards);
         if (out.cards.length && out.more) more = out.more;
