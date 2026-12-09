@@ -39,6 +39,7 @@ const PrivacyPolicy = lazy(() => import('./pages/Legal').then(m => ({ default: m
 const TermsOfUse = lazy(() => import('./pages/Legal').then(m => ({ default: m.TermsOfUse })));
 const RatePage = lazy(() => import('./pages/Rate').then(m => ({ default: m.RatePage })));
 const LinksPage = lazy(() => import('./pages/Links').then(m => ({ default: m.LinksPage })));
+const CreatorsPage = lazy(() => import('./pages/Creators').then(m => ({ default: m.CreatorsPage })));
 const InstallIosPage = lazy(() => import('./pages/InstallIos').then(m => ({ default: m.InstallIosPage })));
 const InstallPage = lazy(() => import('./pages/Install').then(m => ({ default: m.InstallPage })));
 const DeleteAccountPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.DeleteAccountPage })));
@@ -135,6 +136,7 @@ const parseUrl = (): Route => {
     case '/excluir-conta': return { page: 'delete-account', params: null };
     case '/instalar': return { page: 'install', params: null };
     case '/links': return { page: 'links', params: null };
+    case '/criadores': return { page: 'creators', params: null };
     case '/instalar-iphone': return { page: 'install-ios', params: null };
     case '/avaliar': return { page: 'rate', params: null };
     case '/avisos': return { page: 'notifications', params: null };
@@ -183,6 +185,7 @@ const buildUrl = (page: string, params?: any): string => {
     case 'delete-account': return '/excluir-conta';
     case 'install': return '/instalar';
     case 'links': return '/links';
+    case 'creators': return '/criadores';
     case 'install-ios': return '/instalar-iphone';
     case 'rate': return '/avaliar';
     case 'notifications': return '/avisos';
@@ -224,7 +227,7 @@ const AUTH_PAGES = new Set([
 /** Telas com cabeçalho próprio em tela cheia (sem barra superior no desktop). */
 /** Telas de lista que ganham a barra fina do topo (menu, avisos, idioma) no celular. A Home já tem os três no cabeçalho dela. */
 const TOPBAR_PAGES = new Set(['guide', 'discover', 'search', 'blog', 'collections', 'tours', 'events', 'cinema', 'faq', 'opportunities', 'my-bookings', 'chat-inbox', 'user-dashboard']);
-const FULLSCREEN_PAGES = new Set(['chat', 'notifications', 'event-detail', 'tour-detail', 'business-detail', 'blog-detail', 'guide-article', 'collection-detail', 'map', 'pricing-plans', 'create-business', 'links', 'install-ios']);
+const FULLSCREEN_PAGES = new Set(['chat', 'notifications', 'event-detail', 'tour-detail', 'business-detail', 'blog-detail', 'guide-article', 'collection-detail', 'map', 'pricing-plans', 'create-business', 'links', 'install-ios', 'creators']);
 
 export default function App() {
   return (
@@ -393,6 +396,8 @@ function AppContent() {
         return <InstallPage onNavigate={handleNavigate} />;
       case 'links':
         return <LinksPage onNavigate={handleNavigate} />;
+      case 'creators':
+        return <CreatorsPage onNavigate={handleNavigate} />;
       case 'install-ios':
         return <InstallIosPage onNavigate={handleNavigate} />;
       case 'rate':
