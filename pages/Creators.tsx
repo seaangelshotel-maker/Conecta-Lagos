@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, MapPin, Link2, FileText, Megaphone, Handshake, Ticket, MessageCircle, Instagram, CheckCircle2, ArrowRight, Users } from 'lucide-react';
+import { Sparkles, MapPin, Link2, FileText, Megaphone, Handshake, Ticket, MessageCircle, Instagram, CheckCircle2, ArrowRight, Users, Store, LayoutGrid } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { getGlobalSettings } from '../services/dataService';
 
@@ -10,7 +10,14 @@ const GIVES = [
   { icon: <Users size={22} />, title: 'Seu perfil no Lagos GO', text: 'Uma página sua dentro do guia, com os lugares que você indica e seus links.' },
   { icon: <FileText size={22} />, title: 'Matérias prontas sobre os lugares', text: 'A gente escreve e publica o conteúdo do local. Você só divulga nos Stories e no feed.' },
   { icon: <Ticket size={22} />, title: 'Link e cupom só seus', text: 'Cada indicação sua é acompanhada. Resultado real pra mostrar ao seu público.' },
-  { icon: <Megaphone size={22} />, title: 'Divulgação cruzada', text: 'O Lagos GO mostra você no site, no app e no Instagram como criador parceiro.' },
+  { icon: <Megaphone size={22} />, title: 'Divulgação junto com a nossa', text: 'Seu material é divulgado ao lado do conteúdo do Lagos GO: no site, no app e no Instagram.' },
+  { icon: <LayoutGrid size={22} />, title: 'A ferramenta como sua força', text: 'O guia, o app e os cupons viram parte do seu trabalho: mais um motivo pra empresa e pro seu público confiarem em você.' },
+];
+
+const TEAM = [
+  { icon: <Store size={20} />, text: 'Quando fecharmos conteúdo com uma empresa, ela poderá ter um criador no projeto.' },
+  { icon: <LayoutGrid size={20} />, text: 'A empresa escolhe no nosso catálogo de criadores, ou a gente indica o mais combinado com o comércio ou o lugar.' },
+  { icon: <FileText size={20} />, text: 'Seu valor fica apresentado na sua página: perfil, estilo de conteúdo e matérias sobre o seu trabalho.' },
 ];
 
 const STEPS = [
@@ -79,6 +86,19 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
           </ul>
         </section>
 
+        <section className="mt-14 rounded-3xl bg-gradient-to-br from-orange-50 to-sky-50 p-5 ring-1 ring-orange-100">
+          <h2 className="text-2xl font-black leading-tight tracking-tight">Você vira parte do nosso trabalho</h2>
+          <p className="mt-2 text-sm leading-snug text-slate-600">O Lagos GO vai oferecer conteúdo e divulgação para empresas da região, e os criadores parceiros fazem parte dessa oferta.</p>
+          <ul className="mt-4 space-y-3">
+            {TEAM.map(t => (
+              <li key={t.text} className="flex items-start gap-3 text-sm leading-snug text-ocean-950">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-orange-500 shadow-sm">{t.icon}</span>
+                <span className="pt-1.5 font-semibold">{t.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section className="mt-14">
           <h2 className="text-2xl font-black tracking-tight">Como funciona</h2>
           <ol className="mt-5 space-y-4">
@@ -97,7 +117,7 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
         <section className="mt-14 rounded-3xl bg-slate-50 p-5 ring-1 ring-slate-100">
           <h2 className="flex items-center gap-2 text-lg font-black"><Handshake size={20} className="text-orange-500" /> Transparência desde o começo</h2>
           <ul className="mt-3 space-y-2.5 text-sm leading-snug text-slate-600">
-            <li className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" /> Ainda não pagamos cachê. A parceria começa com estrutura, conteúdo e comissão.</li>
+            <li className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" /> Ainda não pagamos cachê. A parceria começa com estrutura, conteúdo, divulgação e comissão. Trabalhos com empresas, quando surgirem, serão combinados à parte.</li>
             <li className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" /> O modelo de comissão está sendo finalizado e será combinado por escrito antes de começar.</li>
             <li className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" /> Toda publicidade é sinalizada como publi, como manda a regra.</li>
             <li className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" /> Estamos analisando os perfis em ordem e respondemos a todos assim que possível.</li>
