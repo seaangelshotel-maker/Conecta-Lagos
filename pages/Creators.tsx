@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, MapPin, Link2, FileText, Megaphone, Handshake, Ticket, MessageCircle, Instagram, CheckCircle2, ArrowRight, Users, Store, LayoutGrid } from 'lucide-react';
+import { Sparkles, MapPin, Link2, FileText, Megaphone, Handshake, Ticket, MessageCircle, Instagram, CheckCircle2, ArrowRight, Users, Store, LayoutGrid, Camera, Video, Tag, UserPlus, BarChart3, Clock } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { getGlobalSettings } from '../services/dataService';
 
@@ -25,6 +25,33 @@ const STEPS = [
   { n: '2', title: 'A gente analisa', text: 'Vemos nicho, público e se faz sentido para os dois lados.' },
   { n: '3', title: 'Montamos seu perfil', text: 'Você escolhe os lugares da região que quer indicar.' },
   { n: '4', title: 'Divulgue e acompanhe', text: 'Stories e posts com seu link. A comissão é calculada pelas indicações.' },
+];
+
+const HeroArt: React.FC = () => (
+  <div aria-hidden className="relative mt-6 h-44 overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-100 via-white to-orange-100 ring-1 ring-orange-100">
+    <svg viewBox="0 0 320 176" className="absolute inset-0 h-full w-full">
+      <circle cx="262" cy="46" r="26" fill="#FDBA74" opacity=".9" />
+      <path d="M0 132c40-18 70 10 110-4s70-22 110-6 70 4 100-8v62H0z" fill="#7DD3FC" opacity=".75" />
+      <path d="M0 150c50-14 80 8 130-2s90-14 190-2v30H0z" fill="#38BDF8" opacity=".55" />
+      <rect x="116" y="24" width="88" height="140" rx="16" fill="#fff" stroke="#0f2a43" strokeWidth="4" />
+      <circle cx="160" cy="62" r="18" fill="none" stroke="#F97316" strokeWidth="5" />
+      <circle cx="160" cy="62" r="10" fill="#FED7AA" />
+      <rect x="132" y="92" width="56" height="8" rx="4" fill="#E2E8F0" />
+      <rect x="132" y="108" width="40" height="8" rx="4" fill="#E2E8F0" />
+      <rect x="132" y="126" width="56" height="22" rx="11" fill="#F97316" />
+      <path d="M52 78c0-14 22-14 22 0 0 12-11 24-11 24S52 90 52 78z" fill="#F97316" /><circle cx="63" cy="78" r="4.5" fill="#fff" />
+      <path d="M244 104l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#FBBF24" />
+    </svg>
+  </div>
+);
+
+const GIVE_BACK = [
+  { icon: <Camera size={22} />, big: '4', unit: 'stories por mês', text: 'Mostrando o Lagos GO ou um lugar parceiro, sempre com o seu link.' },
+  { icon: <Video size={22} />, big: '1', unit: 'reels ou vídeo por mês', text: 'Gravado em um parceiro do guia. Podemos reaproveitar com a sua autorização.' },
+  { icon: <Tag size={22} />, big: '1', unit: 'post no feed por mês', text: 'Marcando @lagosgo e sinalizando como publi quando houver comissão.' },
+  { icon: <UserPlus size={22} />, big: '+', unit: 'indicação de empresas', text: 'Conhece um negócio que cabe no guia? Apresenta pra gente. Se fechar, entra na comissão.' },
+  { icon: <BarChart3 size={22} />, big: '1', unit: 'print de resultados por mês', text: 'Alcance e cliques dos stories, pro nosso relatório às empresas.' },
+  { icon: <Clock size={22} />, big: '60', unit: 'dias de teste', text: 'Se funcionar para os dois lados, seguimos. Se não, encerramos sem drama.' },
 ];
 
 /** Página de convite para criadores de conteúdo (parceria Lagos GO). */
@@ -64,6 +91,7 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
             O Lagos GO reúne praias, passeios, eventos, cupons e os melhores lugares de Arraial do Cabo, Cabo Frio, Búzios e região.
             Estamos começando e queremos criadores que entrem agora, no começo, e cresçam junto com o projeto.
           </p>
+          <HeroArt />
           <a href={href} target="_blank" rel="noopener noreferrer" data-testid="creators-cta"
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-4 text-base font-black text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition-transform">
             {wa ? <MessageCircle size={20} /> : <Instagram size={20} />} {cta} <ArrowRight size={18} />
@@ -97,6 +125,25 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="mt-14">
+          <h2 className="text-2xl font-black tracking-tight">O que a gente combina em troca</h2>
+          <p className="mt-2 text-sm leading-snug text-slate-500">Parceria boa é troca. Metas simples e claras, para os dois lados saberem o que esperar.</p>
+          <ul className="mt-5 grid grid-cols-1 gap-3">
+            {GIVE_BACK.map(g => (
+              <li key={g.unit} className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-slate-100 shadow-md shadow-slate-200/60">
+                <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25">
+                  <span className="text-2xl font-black leading-none">{g.big}</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-base font-black leading-tight"><span className="text-orange-500">{g.icon}</span>{g.unit}</span>
+                  <span className="mt-1 block text-sm leading-snug text-slate-500">{g.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs font-semibold text-slate-400">Metas iniciais de referência. Combinamos por escrito com cada criador antes de começar.</p>
         </section>
 
         <section className="mt-14">
