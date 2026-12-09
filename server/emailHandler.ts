@@ -21,6 +21,7 @@ import { listNewUsers, trackAccess } from './access.js';
 import { readRawBody } from './http.js';
 import { logServerError, listServerLogs, clearServerLogs } from './serverLog.js';
 import { linkOverview, recordHit } from './linkStats.js';
+import { parseCreator, saveCreator, listCreators, updateCreator } from './creators.js';
 import { handleSaleirinhoAdmin, handleSaleirinhoChat, handleSaleirinhoStatus } from './saleirinhoHandler.js';
 import { handleStudioImport, handleStudioStatus, handleStudioEvents, handleStudioEventUpdate, handleCronPublish, handlePublishDue } from './studioImport.js';
 
@@ -90,6 +91,19 @@ export default async function emailHandler(req: Req, res: Res) {
             const b = await readJsonBody<any>(req).catch(() => ({}));
             try { await recordHit(adminDb(), b); } catch { /* contagem nunca atrapalha quem navega */ }
             res.setHeader('Cache-Control', 'no-store');
+            return sendJson(res, 200, { ok: true });
+        }
+        if (action === 'creator-apply') {
+            if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+            const b = await readJsonBody<any>(req).catch(() => ({}));
+            res.setHeader('Cache-Control', 'no-store');
+            if (clip(b?.website, 20)) return sendJson(res, 200, { ok: true }); // campo-isca: robô preenche, pessoa não vê
+            const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
+            if (!(await allow(`creator_${ip}`, 20000))) return sendJson(res, 429, { error: 'Calma! Espere alguns segundos e envie de novo.' });
+            const p = parseCreator(b);
+            if (!p.ok) return sendJson(res, 400, { error: p.error });
+            const saved = await saveCreator(adminDb(), p.value);
+            if (!saved.duplicate) await notifyAdmins('Novo criador cadastrado', [['Nome', p.value.name], ['Instagram', `@${p.value.instagram}`], ['Nicho', p.value.niche], ['Público', p.value.size]], `${site}/admin-dashboard`).catch(() => undefined);
             return sendJson(res, 200, { ok: true });
         }
         if (action === 'studio-import') return await handleStudioImport(req, res);
@@ -288,6 +302,16 @@ export default async function emailHandler(req: Req, res: Res) {
         if (!(await isAdminToken(user))) return sendJson(res, 403, { error: 'Apenas administradores.' });
 
         if (action === 'saleirinho-admin') return await handleSaleirinhoAdmin(req, res, String(user.uid));
+        if (action === 'creators-list') {
+            res.setHeader('Cache-Control', 'no-store');
+            return sendJson(res, 200, { items: await listCreators(adminDb()) });
+        }
+        if (action === 'creators-update') {
+            if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+            const b = await readJsonBody<any>(req).catch(() => ({}));
+            const ok = await updateCreator(adminDb(), String(b?.id || ''), b);
+            return sendJson(res, ok ? 200 : 400, ok ? { ok: true } : { error: 'Não foi possível atualizar.' });
+        }
         if (action === 'links-stats') {
             res.setHeader('Cache-Control', 'no-store');
             return sendJson(res, 200, await linkOverview(adminDb()));

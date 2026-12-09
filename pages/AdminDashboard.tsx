@@ -68,6 +68,7 @@ import { SaleirinhoAdmin } from '../components/admin/SaleirinhoAdmin';
 import { ServerLogsAdmin } from '../components/admin/ServerLogsAdmin';
 import { NewUsersAdmin } from '../components/admin/NewUsersAdmin';
 import { LinksInsights } from '../components/admin/LinksInsights';
+import { CreatorsAdmin } from '../components/admin/CreatorsAdmin';
 import { EmailAdmin } from '../components/admin/EmailAdmin';
 import { ClientLimitsAdmin } from '../components/admin/ClientLimitsAdmin';
 import { ExpiredPlansCard } from '../components/admin/ExpiredPlansCard';
@@ -105,7 +106,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
   const [showPlanPreview, setShowPlanPreview] = useState(false);
   const NUDGE_KEY = 'lagos_menu_nudge_v1';
   const [menuNudge, setMenuNudge] = useState(false);
-  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'ADS' | 'FUNNEL' | 'SALEIRINHO' | 'SERVER_LOGS' | 'LINKS'>(() => {
+  const [view, setView] = useState<'SEO' | 'HOME' | 'COUPONS' | 'PROFILE' | 'CREATE_COUPON' | 'MENU' | 'CATEGORIES' | 'REQUESTS' | 'BUSINESSES' | 'CREATE_PLACE' | 'PLANS' | 'HIGHLIGHTS' | 'LOCATIONS' | 'USERS' | 'NEW_USERS' | 'COLLECTIONS' | 'REVIEWS' | 'MY_PLAN' | 'PAYMENT_SETTINGS' | 'REDEMPTIONS' | 'GOOGLE_DRIVE' | 'BLOG_ADS' | 'BLOG_POSTS' | 'MODERATION' | 'ECOSYSTEM' | 'HOME_DISCOVERY' | 'HOME_EDITORIAL' | 'EVENTS' | 'TOURS' | 'NOTIFICATIONS' | 'ADS' | 'FUNNEL' | 'SALEIRINHO' | 'SERVER_LOGS' | 'LINKS' | 'CREATORS'>(() => {
     try { const v = new URLSearchParams(window.location.search).get('view'); return v === 'events' ? 'EVENTS' : v === 'tours' ? 'TOURS' : 'HOME'; } catch { return 'HOME'; }
   });
   const [blogAds, setBlogAds] = useState<BlogAd[]>([]);
@@ -1024,6 +1025,7 @@ export const AdminDashboard: React.FC<{ currentUser: User; onNavigate: (page: st
       )}
       {view === 'NEW_USERS' && <NewUsersAdmin />}
       {view === 'LINKS' && <LinksInsights />}
+      {view === 'CREATORS' && <CreatorsAdmin />}
       {view === 'USERS' && (
           <div className="space-y-8">
               <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-100 shadow-sm">

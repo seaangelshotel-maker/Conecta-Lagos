@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, MapPin, Link2, FileText, Megaphone, Handshake, Ticket, MessageCircle, Instagram, CheckCircle2, ArrowRight, Users, Store, LayoutGrid, Camera, Video, Tag, UserPlus, BarChart3, Clock } from 'lucide-react';
+import { Sparkles, MapPin, FileText, Megaphone, Handshake, Ticket, CheckCircle2, ArrowRight, Users, Store, LayoutGrid, Camera, Video, Tag, UserPlus, BarChart3, Clock, Loader2, PartyPopper } from 'lucide-react';
 import { SEO } from '../components/SEO';
-import { getGlobalSettings } from '../services/dataService';
+import { submitCreator, CREATOR_NICHES, CREATOR_SIZES, CreatorForm } from '../services/creators';
 
-const ENV_WA = ((import.meta as any).env?.VITE_LAGOSGO_WHATSAPP as string | undefined)?.replace(/\D/g, '') || '';
-const IG_URL = 'https://instagram.com/lagosgo';
 
 const GIVES = [
   { icon: <Users size={22} />, title: 'Seu perfil no Lagos GO', text: 'Uma página sua dentro do guia, com os lugares que você indica e seus links.' },
@@ -55,19 +53,39 @@ const GIVE_BACK = [
 ];
 
 /** Página de convite para criadores de conteúdo (parceria Lagos GO). */
+const EMPTY: CreatorForm = { name: '', instagram: '', whatsapp: '', email: '', city: '', niche: '', size: '', otherNetworks: '', mediaKit: '', message: '', consent: false, website: '' };
+const inputCls = 'w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-ocean-950 placeholder:text-slate-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200';
+
+const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
+  <label className="block">
+    <span className="mb-1.5 block text-sm font-black text-ocean-950">{label}{hint && <span className="ml-1 font-semibold text-slate-400">{hint}</span>}</span>
+    {children}
+  </label>
+);
+
+/** Página de convite para criadores de conteúdo (parceria Lagos GO). */
 export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) => void }> = ({ onNavigate }) => {
-  const [wa, setWa] = useState(ENV_WA);
+  const [f, setF] = useState<CreatorForm>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState(false);
+  const set = (k: keyof CreatorForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF(p => ({ ...p, [k]: e.target.value }));
 
-  useEffect(() => {
-    if (ENV_WA) return;
-    let alive = true;
-    getGlobalSettings().then(s => { const d = (s.salesWhatsapp || '').replace(/\D/g, ''); if (alive && d) setWa(d); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-
-  const msg = 'Oi! Vi a página de criadores do Lagos GO e quero participar. Sou criador de conteúdo e vou te mandar meu Media Kit.';
-  const href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msg)}` : IG_URL;
-  const cta = wa ? 'Quero participar pelo WhatsApp' : 'Quero participar pelo Instagram';
+  const goForm = () => document.getElementById('cadastro')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const miss = !f.name.trim() ? 'Informe seu nome.'
+      : !f.instagram.trim() ? 'Informe seu Instagram (só o @ do seu perfil).'
+      : f.whatsapp.replace(/\D/g, '').length < 10 ? 'Informe seu WhatsApp com DDD.'
+      : !f.niche ? 'Escolha o seu nicho.'
+      : !f.size ? 'Escolha o tamanho do seu público.'
+      : !f.consent ? 'Marque a autorização para podermos entrar em contato.' : '';
+    if (miss) { setErr(miss); return; }
+    setErr(''); setBusy(true);
+    try { await submitCreator(f); setDone(true); setF(EMPTY); } catch (x: any) { setErr(x?.message || 'Não foi possível enviar agora.'); } finally { setBusy(false); }
+  };
+  const cta = 'Quero participar';
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-white font-sans text-ocean-950">
@@ -92,11 +110,11 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
             Estamos começando e queremos criadores que entrem agora, no começo, e cresçam junto com o projeto.
           </p>
           <HeroArt />
-          <a href={href} target="_blank" rel="noopener noreferrer" data-testid="creators-cta"
+          <button type="button" onClick={goForm} data-testid="creators-cta"
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-4 text-base font-black text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition-transform">
-            {wa ? <MessageCircle size={20} /> : <Instagram size={20} />} {cta} <ArrowRight size={18} />
-          </a>
-          <p className="mt-2 text-center text-xs font-semibold text-slate-400">Tenha seu Media Kit em mãos.</p>
+            <Sparkles size={20} /> {cta} <ArrowRight size={18} />
+          </button>
+          <p className="mt-2 text-center text-xs font-semibold text-slate-400">Leva 2 minutos. Se tiver Media Kit, deixa o link no formulário.</p>
         </section>
 
         <section className="mt-14">
@@ -171,14 +189,57 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
           </ul>
         </section>
 
-        <section className="mt-12 text-center">
-          <p className="inline-flex items-center gap-1 text-xs font-bold text-slate-400"><MapPin size={12} className="text-orange-500" /> Arraial • Cabo Frio • Búzios</p>
-          <a href={href} target="_blank" rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center justify-center gap-2 rounded-3xl bg-ocean-950 px-6 py-4 text-base font-black text-white active:scale-[0.98] transition-transform">
-            <Link2 size={18} /> {cta}
-          </a>
-          <p className="mt-6 text-[11px] font-semibold text-slate-400">lagosgo.com.br</p>
+        <section id="cadastro" className="mt-14 scroll-mt-6 rounded-[2rem] bg-white p-5 ring-1 ring-orange-100 shadow-xl shadow-orange-500/10">
+          {done ? (
+            <div className="py-6 text-center" data-testid="creators-done">
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-500"><PartyPopper size={30} /></span>
+              <h2 className="mt-4 text-2xl font-black tracking-tight">Cadastro recebido!</h2>
+              <p className="mt-2 text-sm leading-snug text-slate-600">Obrigado por querer fazer parte. Vamos analisar o seu perfil e entramos em contato assim que possível, em ordem de chegada.</p>
+              <button type="button" onClick={() => onNavigate('home')} className="mt-5 rounded-2xl bg-ocean-950 px-5 py-3 text-sm font-black text-white">Conhecer o Lagos GO</button>
+            </div>
+          ) : (
+            <form onSubmit={send} className="space-y-4" data-testid="creators-form" noValidate>
+              <div>
+                <h2 className="text-2xl font-black tracking-tight">Quero ser criador parceiro</h2>
+                <p className="mt-1 text-sm text-slate-500">Conta um pouco sobre você e o seu conteúdo.</p>
+              </div>
+              <Field label="Seu nome"><input className={inputCls} value={f.name} onChange={set('name')} autoComplete="name" placeholder="Nome e sobrenome" maxLength={80} /></Field>
+              <Field label="Seu Instagram"><input className={inputCls} value={f.instagram} onChange={set('instagram')} autoCapitalize="none" autoCorrect="off" placeholder="@seuperfil" maxLength={120} /></Field>
+              <Field label="WhatsApp" hint="com DDD"><input className={inputCls} value={f.whatsapp} onChange={set('whatsapp')} inputMode="tel" autoComplete="tel" placeholder="(22) 99999-9999" maxLength={20} /></Field>
+              <Field label="E-mail" hint="(opcional)"><input className={inputCls} value={f.email} onChange={set('email')} inputMode="email" autoComplete="email" placeholder="voce@email.com" maxLength={120} /></Field>
+              <Field label="Cidade onde você mora ou atua" hint="(opcional)"><input className={inputCls} value={f.city} onChange={set('city')} placeholder="Ex.: Arraial do Cabo" maxLength={80} /></Field>
+              <Field label="Seu nicho">
+                <select className={inputCls} value={f.niche} onChange={set('niche')}>
+                  <option value="">Escolha</option>
+                  {CREATOR_NICHES.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </Field>
+              <Field label="Tamanho do seu público">
+                <select className={inputCls} value={f.size} onChange={set('size')}>
+                  <option value="">Escolha</option>
+                  {CREATOR_SIZES.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </Field>
+              <Field label="Outras redes" hint="(opcional)"><input className={inputCls} value={f.otherNetworks} onChange={set('otherNetworks')} placeholder="TikTok, YouTube... com o @" maxLength={160} /></Field>
+              <Field label="Link do seu Media Kit" hint="(opcional)"><input className={inputCls} value={f.mediaKit} onChange={set('mediaKit')} inputMode="url" autoCapitalize="none" placeholder="Drive, Canva, site..." maxLength={300} /></Field>
+              <Field label="Quer contar mais?" hint="(opcional)"><textarea className={`${inputCls} min-h-[96px] resize-y`} value={f.message} onChange={set('message')} placeholder="Que tipo de conteúdo você faz e por que quer participar" maxLength={600} /></Field>
+              {/* campo-isca contra robôs: pessoas não veem nem preenchem */}
+              <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden"><label>Site<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>
+              <label className="flex items-start gap-3 text-sm leading-snug text-slate-600">
+                <input type="checkbox" checked={f.consent} onChange={e => setF(p => ({ ...p, consent: e.target.checked }))} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 accent-orange-500" />
+                <span>Autorizo o Lagos GO a entrar em contato e a usar meus dados só para analisar a parceria.</span>
+              </label>
+              {err && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{err}</p>}
+              <button type="submit" disabled={busy} data-testid="creators-submit"
+                className="flex w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-4 text-base font-black text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition-transform disabled:opacity-60">
+                {busy ? <Loader2 size={20} className="animate-spin" /> : <Sparkles size={20} />} {busy ? 'Enviando...' : 'Enviar meu cadastro'}
+              </button>
+            </form>
+          )}
         </section>
+
+        <p className="mt-10 text-center text-xs font-bold text-slate-400"><MapPin size={12} className="mr-1 inline text-orange-500" />Arraial • Cabo Frio • Búzios</p>
+        <p className="mt-2 text-center text-[11px] font-semibold text-slate-400">lagosgo.com.br</p>
       </div>
     </main>
   );

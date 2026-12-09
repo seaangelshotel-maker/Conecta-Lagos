@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Plus, Ticket, Store, Star, Settings, BarChart3, Users, Utensils, MapPin, Layers, Zap,
   PenTool, CreditCard, QrCode, ShieldAlert, Network, CalendarDays, Globe2, Ship, UserPlus,
-  LogOut, Menu, X, Bell, Filter, Home, Image as ImageIcon, LayoutGrid, Newspaper, BadgePercent, Link2
+  LogOut, Menu, X, Bell, Filter, Home, Image as ImageIcon, LayoutGrid, Newspaper, BadgePercent, Link2, Sparkles
 } from 'lucide-react';
 import { User, UserRole } from '../../types';
 
@@ -71,6 +71,7 @@ const superGroups: Group[] = [
     title: 'Crescimento',
     items: [
       { v: 'LINKS', label: 'Links (bio)', icon: I(Link2) },
+      { v: 'CREATORS', label: 'Criadores', icon: I(Sparkles) },
       { v: 'SEO', label: 'SEO', icon: I(Globe2), testid: 'tab-seo' },
       { v: 'NOTIFICATIONS', label: 'Notificações', icon: I(Bell) },
     ],
