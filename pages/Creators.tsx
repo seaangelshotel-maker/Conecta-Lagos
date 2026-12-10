@@ -213,7 +213,7 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
       {open && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Cadastro de criador">
           <button type="button" aria-label="Fechar" onClick={() => setOpen(false)} className="absolute inset-0 bg-ocean-950/60 backdrop-blur-sm" />
-          <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl sm:rounded-[2rem]">
+          <div data-testid="creators-sheet" style={{ maxHeight: 'calc(100dvh - 1rem)' }} className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white p-5 pb-[calc(7rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[2rem] sm:pb-5">
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar" data-testid="creators-close" className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600"><X size={18} /></button>
           {done ? (
                 <div className="py-6 text-center" data-testid="creators-done">
