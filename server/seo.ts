@@ -371,7 +371,7 @@ export const pageMeta = async (path: string, base: string): Promise<PageMeta> =>
   if (clean === '/criadores') {
     const t = 'Seja criador do Lagos GO | Parceria para criadores da Região dos Lagos';
     const d = 'Perfil no guia, matérias prontas e link próprio. Cadastre-se como criador parceiro e divulgue a Região dos Lagos com a gente.';
-    return { ...def, title: t, description: d, canonical, image: `${base}/og-image-criadores.jpg`, body: `<h1>${esc(t)}</h1><p>${esc(d)}</p>` };
+    return { ...def, title: t, description: d, canonical, image: `${base}/og-image-criadores-quadrada.jpg`, body: `<h1>${esc(t)}</h1><p>${esc(d)}</p>` };
   }
 
   const STATIC: Record<string, [string, string]> = {

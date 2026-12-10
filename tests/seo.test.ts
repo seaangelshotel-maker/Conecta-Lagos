@@ -196,6 +196,6 @@ test('/criadores: título próprio e imagem de preview própria', async () => {
   installFetch();
   const m = await pageMeta('/criadores', 'https://x.com');
   assert.equal(m.title, 'Seja criador do Lagos GO | Parceria para criadores da Região dos Lagos');
-  assert.equal(m.image, 'https://x.com/og-image-criadores.jpg');
+  assert.equal(m.image, 'https://x.com/og-image-criadores-quadrada.jpg');
   assert.ok(!m.noindex);
 });
