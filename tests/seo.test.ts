@@ -191,3 +191,11 @@ test('foto de compartilhamento: capa, depois galeria; guia sem foto usa a capa d
   assert.equal(mainPhoto('https://x.com', 'businesses', { id: 'z', coverImage: '', gallery: ['', 'data:image/png;base64,AA'] }, 'coverImage'), 'https://x.com/api/render?img=1&c=businesses&id=z&f=gallery&i=1');
   assert.equal(mainPhoto('https://x.com', 'businesses', { id: 'z', coverImage: '', gallery: [] }, 'coverImage'), undefined);
 });
+
+test('/criadores: título próprio e imagem de preview própria', async () => {
+  installFetch();
+  const m = await pageMeta('/criadores', 'https://x.com');
+  assert.equal(m.title, 'Seja criador do Lagos GO | Parceria para criadores da Região dos Lagos');
+  assert.equal(m.image, 'https://x.com/og-image-criadores.jpg');
+  assert.ok(!m.noindex);
+});

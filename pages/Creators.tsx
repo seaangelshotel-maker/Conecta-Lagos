@@ -97,7 +97,7 @@ export const CreatorsPage: React.FC<{ onNavigate: (page: string, params?: any) =
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-white font-sans text-ocean-950">
-      <SEO title="Seja criador parceiro do Lagos GO" description="Divulgue a Região dos Lagos com a gente: perfil no guia, matérias prontas e link próprio. Parceria para criadores de conteúdo." />
+      <SEO title="Seja criador do Lagos GO | Parceria para criadores da Região dos Lagos" description="Perfil no guia, matérias prontas e link próprio. Cadastre-se como criador parceiro e divulgue a Região dos Lagos com a gente." image="https://lagosgo.com.br/og-image-criadores.jpg" />
       <div aria-hidden className="pointer-events-none absolute -top-28 -right-24 w-80 h-80 rounded-full bg-orange-200/60 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute top-[28rem] -left-32 w-72 h-72 rounded-full bg-sky-200/60 blur-3xl" />
 
