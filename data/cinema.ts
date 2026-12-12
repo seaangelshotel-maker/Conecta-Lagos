@@ -61,15 +61,55 @@ const DAY_2026_11_28: CinemaFilm[] = [
     ] },
 ];
 
+const DAY_2026_12_12: CinemaFilm[] = [
+    { title: 'Jogos Vorazes: Amanhecer na Colheita', path: '16097/jogos-vorazes-amanhecer-na-colheita', hook: 'Antes de Katniss, houve Haymitch. O filme volta à arena pelos olhos do jovem do Distrito 12 e mostra que os Jogos escondiam bem mais do que uma disputa entre jovens. Com Ralph Fiennes, Jesse Plemons, Maya Hawke e Glenn Close.', forWho: 'Fã de saga e de aventura', rating: '16', genre: 'Aventura', duration: '2h38', sessions: [
+      { room: 'Sala 5', kind: 'DUB', format: 'Premium', times: ['15:20', '18:30', '21:40'] },
+      { room: 'Sala 2', kind: 'DUB', format: 'Laser', times: ['16:50', '20:00'] },
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['21:00'] },
+    ] },
+    { title: 'Os Farofeiros 3', path: '16672/os-farofeiros-3', hook: 'A turma embarca para o Caribe, na ilha de San Sábados, para o casamento de Anita. Tem confusão com a língua, com a moeda e com a imigração, e um segredo financeiro que ninguém quer contar à noiva.', forWho: 'Grupo de amigos, noite de risada', rating: '12', genre: 'Comédia', duration: '1h43', sessions: [
+      { room: 'Sala 5', kind: 'NAC', format: 'Premium', times: ['13:00'] },
+      { room: 'Sala 1', kind: 'NAC', format: 'Laser', times: ['19:00', '21:15'] },
+    ] },
+    { title: 'Noite Ainda Mais Infeliz', path: '16903/noite-ainda-mais-infeliz', hook: 'David Harbour volta como o Papai Noel durão: sem os poderes mágicos, ele encara um chefão do crime que aterroriza os lojistas de um shopping.', forWho: 'Quem quer Natal com pancadaria', rating: '16', genre: 'Comédia', duration: '1h41', sessions: [
+      { room: 'Sala 2', kind: 'DUB', format: 'Laser', times: ['14:20'] },
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['22:00'] },
+    ] },
+    { title: 'Shrek (25º Aniversário)', path: '247/shrek-25o-aniversario', hook: 'O ogro que só queria sossego no pântano volta à tela grande para comemorar os 25 anos, ao lado do Burro e da princesa Fiona.', forWho: 'Família e quem cresceu com o filme', rating: 'Livre', genre: 'Fantasia', duration: '1h29', sessions: [
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['17:00', '19:00'] },
+    ] },
+    { title: 'One Piece: Aventura em Dobro', path: '17563/one-piece-aventura-em-dobro', hook: 'Sessão especial com dois longas do anime, Aventura na Ilha Espiral e O Reino de Chopper na Ilha dos Animais Estranhos, dublados.', forWho: 'Fã de One Piece', rating: '14', genre: 'Animação', duration: 'Duração não informada', sessions: [
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['16:40'] },
+    ] },
+    { title: 'Homem-Aranha: Um (Novo) Novo Dia (Versão Estendida)', path: '16312/homem-aranha-um-novo-novo-dia-versao-estendida', hook: 'O relançamento traz cenas inéditas: Peter Parker mantém Nova York segura até que uma série de crimes incomuns o arrasta para um mistério maior.', forWho: 'Fã de super-herói', rating: '12', genre: 'Ação', duration: '2h25', sessions: [
+      { room: 'Sala 1', kind: 'DUB', format: 'Laser', times: ['13:30'] },
+    ] },
+    { title: 'Entrando Numa Grande Fria', path: '16872/entrando-numa-grande-fria', hook: 'Ben Stiller e Robert De Niro estão de volta no quarto filme da franquia, desta vez com Ariana Grande no elenco. Comédia para quem quer sair rindo.', forWho: 'Casal ou turma que quer rir', rating: '12', genre: 'Comédia', duration: '1h45', sessions: [
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['14:15'] },
+    ] },
+    { title: 'Enfeitiçadas: Bem-vindos a Hexe', path: '16921/enfeiticadas-bem-vindos-a-hexe', hook: 'Uma adolescente desajeitada e a mãe perfeccionista descobrem que as manias das duas são, na verdade, poderes mágicos, e que existe um reino escondido esperando por elas.', forWho: 'Família com criança', rating: '10', genre: 'Animação', duration: '1h43', sessions: [
+      { room: 'Sala 4', kind: 'DUB', format: 'Max Screen Laser', times: ['14:40'] },
+    ] },
+    { title: 'Galinha Pintadinha: O Filme', path: '16929/galinha-pintadinha-o-filme', hook: 'Na Vila de Galinhas, uma cegonha atrapalhada troca o ovo do casal Galinha Pintadinha e Galo Carijó, e o susto vira aventura. Programa livre para os pequenos.', forWho: 'Criançada pequena', rating: 'Livre', genre: 'Animação', duration: '1h23', sessions: [
+      { room: 'Sala 4', kind: 'NAC', format: 'Max Screen Laser', times: ['12:50'] },
+    ] },
+    { title: 'O Nascimento de Cristo: Zero D.C.', path: '17239/o-nascimento-de-cristo-zero-d-c', hook: 'O nascimento de Jesus contado como perseguição: o rei Herodes, vivido por Jim Caviezel, manda matar a criança e Maria luta para proteger o filho.', forWho: 'Quem gosta de histórias bíblicas', rating: '12', genre: 'Drama', duration: '1h45', sessions: [
+      { room: 'Sala 1', kind: 'DUB', format: 'Laser', times: ['16:40'] },
+    ] },
+    { title: 'A Paixão de Cristo (Relançamento)', path: '17626/a-paixao-de-cristo-relancamento', hook: 'O filme de Mel Gibson sobre as últimas horas de Jesus, com Jim Caviezel, volta às salas. Tem cenas de violência intensa.', forWho: 'Quem quer rever um filme religioso marcante', rating: '18', genre: 'Drama', duration: '2h07', sessions: [
+      { room: 'Sala 6', kind: 'DUB', format: 'Premium', times: ['19:20'] },
+    ] },
+];
+
 /**
  * Retrato da programação. `days` guarda os horários por dia (AAAA-MM-DD), só dos dias conferidos no site oficial.
  * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
  * A página nunca mostra horário de um dia que não está em `days`.
  */
 export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
-  checkedAt: '2026-11-28T17:30:00-03:00',
-  days: { '2026-11-28': DAY_2026_11_28 },
-  week: DAY_2026_11_28.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
+  checkedAt: '2026-12-12T07:30:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12 },
+  week: DAY_2026_12_12.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */
