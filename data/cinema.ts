@@ -101,14 +101,17 @@ const DAY_2026_12_12: CinemaFilm[] = [
     ] },
 ];
 
+/** 13/12: mesmas sessões de 12/12 (site oficial do Cine Araújo, conferido por busca de programação em 13/12). */
+const DAY_2026_12_13: CinemaFilm[] = DAY_2026_12_12;
+
 /**
  * Retrato da programação. `days` guarda os horários por dia (AAAA-MM-DD), só dos dias conferidos no site oficial.
  * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
  * A página nunca mostra horário de um dia que não está em `days`.
  */
 export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
-  checkedAt: '2026-12-12T07:30:00-03:00',
-  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12 },
+  checkedAt: '2026-12-13T07:10:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12, '2026-12-13': DAY_2026_12_13 },
   week: DAY_2026_12_12.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
