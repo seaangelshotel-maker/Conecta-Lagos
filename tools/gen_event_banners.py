@@ -8,7 +8,7 @@ FB = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
 FM = '/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf'
 FL = '/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf'
 MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
-CITY = {'arraial-do-cabo':'ARRAIAL DO CABO','cabo-frio':'CABO FRIO','buzios':'BÚZIOS','saquarema':'SAQUAREMA'}
+CITY = {'arraial-do-cabo':'ARRAIAL DO CABO','cabo-frio':'CABO FRIO','buzios':'BÚZIOS','saquarema':'SAQUAREMA','sao-pedro-da-aldeia':'SÃO PEDRO DA ALDEIA'}
 
 THEMES = {
  'reveillon': dict(top=(7,16,48), bot=(28,40,110), accent=(255,205,90), accent2=(255,120,160), sea=(10,22,62)),
@@ -21,6 +21,10 @@ THEMES = {
 
 # id-fragmento -> (tema, kicker, linhas do título, subtítulo, rodapé)
 SPEC = [
+ ('casa-do-papai-noel-de-sao-pedro', 'natal', 'NATAL 2026', ['CASA DO','PAPAI NOEL'], 'Visitação gratuita, das 16h às 22h', 'Casa da Cultura · Centro'),
+ ('grande-rio-e-sw', 'reveillon', 'RÉVEILLON 2027', ['GRANDE RIO','E SWING &','SIMPATIA'], 'Virada com fogos', 'Praia do Centro · 21h'),
+ ('noite-gospel-no-reveillon-de-sao', 'gospel', 'RÉVEILLON 2027', ['NOITE','GOSPEL'], 'Rebom, Cristo Soul e Samuel Eleotério', 'Praia do Centro · 19h'),
+ ('sao-pedro-da-aldeia-juliara', 'reveillon_praia', 'RÉVEILLON 2027', ['JULIARA','GHINER E','MATHEUSINHO'], 'Encerramento da festa', 'Praia do Centro · 21h'),
  ('tuca-fernandes', 'reveillon_praia', 'RÉVEILLON 2027', ['TUCA','FERNANDES'], 'Show da virada', 'Praia Grande'),
  ('imaginasamba', 'reveillon_praia', 'RÉVEILLON 2027', ['IMAGINA','SAMBA'], 'Show da virada', 'Monte Alto'),
  ('arlindinho', 'reveillon_praia', 'RÉVEILLON 2027', ['ARLINDINHO'], 'Show da virada', 'Figueira'),
