@@ -101,9 +101,6 @@ const DAY_2026_12_12: CinemaFilm[] = [
     ] },
 ];
 
-/** 13/12: mesmas sessões de 12/12 (site oficial do Cine Araújo, conferido por busca de programação em 13/12). */
-const DAY_2026_12_13: CinemaFilm[] = DAY_2026_12_12;
-
 /** 14/12: primeiro bloco ("Hoje") do site oficial do Cine Araújo, conferido em 14/12. Duna e Vingadores ficaram de fora:
  *  os horários deles colidem com as salas do dia (são de datas seguintes). */
 const s = (room: string, kind: CinemaSession['kind'], format: string, ...times: string[]): CinemaSession => ({ room, kind, format, times });
@@ -127,8 +124,8 @@ const DAY_2026_12_14: CinemaFilm[] = [
  * A página nunca mostra horário de um dia que não está em `days`.
  */
 export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
-  checkedAt: '2026-12-14T07:15:00-03:00',
-  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12, '2026-12-13': DAY_2026_12_13, '2026-12-14': DAY_2026_12_14 },
+  checkedAt: '2026-12-14T09:23:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28, '2026-12-14': DAY_2026_12_14 },
   week: DAY_2026_12_14.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
