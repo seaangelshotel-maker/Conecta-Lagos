@@ -104,15 +104,32 @@ const DAY_2026_12_12: CinemaFilm[] = [
 /** 13/12: mesmas sessões de 12/12 (site oficial do Cine Araújo, conferido por busca de programação em 13/12). */
 const DAY_2026_12_13: CinemaFilm[] = DAY_2026_12_12;
 
+/** 14/12: primeiro bloco ("Hoje") do site oficial do Cine Araújo, conferido em 14/12. Duna e Vingadores ficaram de fora:
+ *  os horários deles colidem com as salas do dia (são de datas seguintes). */
+const s = (room: string, kind: CinemaSession['kind'], format: string, ...times: string[]): CinemaSession => ({ room, kind, format, times });
+const on = (title: string, ...sessions: CinemaSession[]): CinemaFilm => ({ ...[...DAY_2026_12_12, ...DAY_2026_11_28].find(f => f.title === title)!, sessions });
+const DAY_2026_12_14: CinemaFilm[] = [
+    on('Jogos Vorazes: Amanhecer na Colheita', s('Sala 5', 'DUB', 'Premium', '15:20', '18:30', '21:40'), s('Sala 2', 'DUB', 'Laser', '16:50', '20:00'), s('Sala 4', 'DUB', 'Max Screen Laser', '21:00')),
+    on('Os Farofeiros 3', s('Sala 5', 'NAC', 'Premium', '13:00'), s('Sala 4', 'NAC', 'Max Screen Laser', '14:45'), s('Sala 1', 'NAC', 'Laser', '19:00', '21:15')),
+    on('One Piece: Aventura em Dobro', s('Sala 1', 'DUB', 'Laser', '14:00'), s('Sala 6', 'DUB', 'Premium', '16:40')),
+    on('Shrek (25º Aniversário)', s('Sala 4', 'DUB', 'Max Screen Laser', '17:00', '19:00')),
+    on('Galinha Pintadinha: O Filme', s('Sala 4', 'NAC', 'Max Screen Laser', '13:00')),
+    on('Entrando Numa Grande Fria', s('Sala 6', 'DUB', 'Premium', '14:15')),
+    on('Camisas Negras', s('Sala 2', 'NAC', 'Laser', '14:45')),
+    on('O Nascimento de Cristo: Zero D.C.', s('Sala 1', 'DUB', 'Laser', '16:40')),
+    on('A Paixão de Cristo (Relançamento)', s('Sala 6', 'DUB', 'Premium', '19:20')),
+    on('Noite Ainda Mais Infeliz', s('Sala 6', 'DUB', 'Premium', '22:00')),
+];
+
 /**
  * Retrato da programação. `days` guarda os horários por dia (AAAA-MM-DD), só dos dias conferidos no site oficial.
  * `week` é a lista de filmes em cartaz na semana (sem horários), usada quando o dia de hoje não foi conferido.
  * A página nunca mostra horário de um dia que não está em `days`.
  */
 export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
-  checkedAt: '2026-12-13T07:10:00-03:00',
-  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12, '2026-12-13': DAY_2026_12_13 },
-  week: DAY_2026_12_12.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
+  checkedAt: '2026-12-14T07:15:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28, '2026-12-12': DAY_2026_12_12, '2026-12-13': DAY_2026_12_13, '2026-12-14': DAY_2026_12_14 },
+  week: DAY_2026_12_14.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */
