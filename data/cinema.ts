@@ -101,21 +101,25 @@ const DAY_2026_12_12: CinemaFilm[] = [
     ] },
 ];
 
-/** 14/12: primeiro bloco ("Hoje") do site oficial do Cine Araújo, conferido em 14/12. Duna e Vingadores ficaram de fora:
- *  os horários deles colidem com as salas do dia (são de datas seguintes). */
+/** 17/12: primeiro bloco ("Hoje") do site oficial do Cine Araújo. As datas seguintes ficaram de fora:
+ *  a leitura da página não separa com segurança onde começa e termina cada dia. */
 const s = (room: string, kind: CinemaSession['kind'], format: string, ...times: string[]): CinemaSession => ({ room, kind, format, times });
 const on = (title: string, ...sessions: CinemaSession[]): CinemaFilm => ({ ...[...DAY_2026_12_12, ...DAY_2026_11_28].find(f => f.title === title)!, sessions });
-const DAY_2026_12_14: CinemaFilm[] = [
-    on('Jogos Vorazes: Amanhecer na Colheita', s('Sala 5', 'DUB', 'Premium', '15:20', '18:30', '21:40'), s('Sala 2', 'DUB', 'Laser', '16:50', '20:00'), s('Sala 4', 'DUB', 'Max Screen Laser', '21:00')),
-    on('Os Farofeiros 3', s('Sala 5', 'NAC', 'Premium', '13:00'), s('Sala 4', 'NAC', 'Max Screen Laser', '14:45'), s('Sala 1', 'NAC', 'Laser', '19:00', '21:15')),
-    on('One Piece: Aventura em Dobro', s('Sala 1', 'DUB', 'Laser', '14:00'), s('Sala 6', 'DUB', 'Premium', '16:40')),
-    on('Shrek (25º Aniversário)', s('Sala 4', 'DUB', 'Max Screen Laser', '17:00', '19:00')),
-    on('Galinha Pintadinha: O Filme', s('Sala 4', 'NAC', 'Max Screen Laser', '13:00')),
-    on('Entrando Numa Grande Fria', s('Sala 6', 'DUB', 'Premium', '14:15')),
-    on('Camisas Negras', s('Sala 2', 'NAC', 'Laser', '14:45')),
-    on('O Nascimento de Cristo: Zero D.C.', s('Sala 1', 'DUB', 'Laser', '16:40')),
-    on('A Paixão de Cristo (Relançamento)', s('Sala 6', 'DUB', 'Premium', '19:20')),
-    on('Noite Ainda Mais Infeliz', s('Sala 6', 'DUB', 'Premium', '22:00')),
+const DAY_2026_12_17: CinemaFilm[] = [
+    { title: 'Vingadores: Doutor Destino', path: '15049/vingadores-doutor-destino', hook: 'Heróis de três universos diferentes são jogados num confronto mortal contra uma ameaça diferente de tudo o que já viveram. Com Robert Downey Jr., Chris Hemsworth, Pedro Pascal e Anthony Mackie.', forWho: 'Fã de super-herói e de ação', rating: '14', genre: 'Aventura', duration: '2h45', sessions: [
+      s('Sala 3', 'DUB', 'Max Screen Laser', '10:45', '17:15', '20:30', '23:40'),
+      s('Sala 3', 'DUB', 'Max Screen Laser 3D', '14:00'),
+      s('Sala 2', 'DUB', 'Laser', '11:30', '15:00', '18:15', '21:30'),
+      s('Sala 6', 'DUB', 'Premium', '12:00', '15:20', '18:40'),
+      s('Sala 6', 'LEG', 'Premium', '22:00'),
+      s('Sala 4', 'DUB', 'Max Screen Laser', '12:30', '15:45', '19:00', '22:15'),
+      s('Sala 5', 'DUB', 'Premium', '13:10', '16:20', '19:30', '22:40'),
+      s('Sala 1', 'DUB', 'Laser', '17:00', '23:25'),
+    ] },
+    { title: 'Duna: Parte Três', path: '16894/duna-parte-tres', hook: 'Quase duas décadas depois de tomar o Império, Paul Atreides encara o preço do próprio poder, entre visões de colapso, traições e uma grande conspiração. Com Timothée Chalamet e Zendaya.', forWho: 'Fã de ficção científica e da saga', rating: '14', genre: 'Ficção-científica', duration: '2h20', sessions: [
+      s('Sala 1', 'DUB', 'Laser', '13:40', '20:20'),
+    ] },
+    on('Os Farofeiros 3', s('Sala 1', 'NAC', 'Laser', '11:20')),
 ];
 
 /**
@@ -124,9 +128,10 @@ const DAY_2026_12_14: CinemaFilm[] = [
  * A página nunca mostra horário de um dia que não está em `days`.
  */
 export const CINEMA_SNAPSHOT: { checkedAt: string; days: Record<string, CinemaFilm[]>; week: Pick<CinemaFilm, 'title' | 'rating' | 'genre' | 'duration' | 'path' | 'hook' | 'forWho'>[] } = {
-  checkedAt: '2026-12-14T09:23:00-03:00',
-  days: { '2026-11-28': DAY_2026_11_28, '2026-12-14': DAY_2026_12_14 },
-  week: DAY_2026_12_14.map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
+  checkedAt: '2026-12-17T09:25:00-03:00',
+  days: { '2026-11-28': DAY_2026_11_28, '2026-12-17': DAY_2026_12_17 },
+  // Galinha Pintadinha não tem sessão hoje, mas segue em cartaz nas próximas datas da página oficial.
+  week: [...DAY_2026_12_17, ...DAY_2026_11_28.filter(f => f.title === 'Galinha Pintadinha: O Filme')].map(({ title, rating, genre, duration, path, hook, forWho }) => ({ title, rating, genre, duration, path, hook, forWho })),
 };
 
 /** Eventos do shopping: só entra o que foi conferido numa fonte oficial. */
